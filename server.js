@@ -13,11 +13,21 @@ const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   : null;
 
+const USER_AGENT =
+  process.env.APP_USER_AGENT ||
+  'HomeHuntApp/3.2 (contact: nathan.twigg@icloud.com)';
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, maxAge: 0 }));
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, version: '3.2-clean', publicDir: path.join(__dirname, 'public') });
+  res.json({
+    ok: true,
+    version: '3.2-clean',
+    publicDir: path.join(__dirname, 'public'),
+    hasOpenAI: Boolean(openai),
+    hasEPC: Boolean(process.env.EPC_API_EMAIL && process.env.EPC_API_KEY)
+  });
 });
 
 // Persistent 24-hour cache (memory + cache.json)
@@ -62,7 +72,14 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        'User-Agent': USER_AGENT,
+        ...(options.headers || {})
+      }
+    });
   } finally {
     clearTimeout(timer);
   }
@@ -122,7 +139,8 @@ function buildAllTrailsUrl(lat, lng, radiusMiles = 3) {
 async function queryOverpassWithFallback(body) {
   const endpoints = [
     'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter'
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
   ];
 
   for (const url of endpoints) {
@@ -133,17 +151,26 @@ async function queryOverpassWithFallback(body) {
           {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-              'User-Agent': 'HomeHuntApp/3.2'
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              Accept: 'application/json'
             },
             body
           },
-          15000
+          25000
         );
-        if (res.ok) return await res.json();
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json?.elements)) return json;
+          console.warn('Overpass unexpected payload:', url);
+          break;
+        }
+        const snippet = (await res.text().catch(() => '')).slice(0, 180);
+        console.warn(`Overpass ${url} attempt ${attempt + 1} -> HTTP ${res.status}: ${snippet}`);
         if (res.status !== 429 && res.status !== 504 && res.status < 500) break;
-      } catch {}
-      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      } catch (err) {
+        console.warn(`Overpass ${url} attempt ${attempt + 1} -> ${err.name}: ${err.message}`);
+      }
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
     }
   }
   return null;
@@ -171,7 +198,8 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
     health: [], fitness: [], childcare: [], ev: [],
     noise: { rating: 'Unavailable', nearest_major_road: null, nearest_rail: null },
     roads: { nearest_trunk: null, nearest_primary: null },
-    walkability: { footpath_segments_800m: 0, rating: 'Unknown', alltrails_url: buildAllTrailsUrl(lat, lng) }
+    walkability: { footpath_segments_800m: 0, rating: 'Unknown', alltrails_url: buildAllTrailsUrl(lat, lng) },
+    pois_status: 'unavailable'
   };
 
   const data = await queryOverpassWithFallback('data=' + encodeURIComponent(query));
@@ -282,8 +310,26 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
       footpath_segments_800m: footpathCount,
       rating: walkRating,
       alltrails_url: buildAllTrailsUrl(lat, lng, 3)
-    }
+    },
+    pois_status: 'ok'
   };
+}
+
+function hasAnyPOIs(payload) {
+  return [
+    payload.supermarkets,
+    payload.pubs,
+    payload.cafes,
+    payload.butchers_bakeries,
+    payload.green_spaces,
+    payload.schools,
+    payload.train_stations,
+    payload.bus_stops,
+    payload.health,
+    payload.fitness,
+    payload.childcare,
+    payload.ev
+  ].some((arr) => Array.isArray(arr) && arr.length > 0);
 }
 
 async function fetchFloodRisk(lat, lng) {
@@ -307,7 +353,8 @@ async function fetchFloodRisk(lat, lng) {
 
 async function fetchAirQuality(lat, lng) {
   try {
-    const res = await fetchWithTimeout(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}¤t=pm2_5,nitrogen_dioxide,european_aqi`);
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=pm2_5,nitrogen_dioxide,european_aqi`;
+    const res = await fetchWithTimeout(url);
     if (!res.ok) return null;
     const json = await res.json();
     const c = json.current || {};
@@ -339,8 +386,7 @@ async function fetchHeritage(lat, lng) {
 async function fetchPlanningApplications(postcode) {
   try {
     const res = await fetchWithTimeout(
-      `https://www.planit.org.uk/api/applics/json?pcode=${encodeURIComponent(postcode)}&krad=1.6&pg_sz=8`,
-      { headers: { 'User-Agent': 'HomeHuntApp/3.2' } }
+      `https://www.planit.org.uk/api/applics/json?pcode=${encodeURIComponent(postcode)}&krad=1.6&pg_sz=8`
     );
     if (!res.ok) return [];
     const json = await res.json();
@@ -428,11 +474,12 @@ app.post('/api/area-brief', rateLimit(30), async (req, res) => {
   try {
     const rawPostcode = (req.body.postcode || '').trim();
     const priorities = Array.isArray(req.body.priorities) ? req.body.priorities : [];
+    const forceRefresh = Boolean(req.body.refresh);
     if (!rawPostcode) return res.status(400).json({ error: 'Please enter a UK postcode.' });
 
     const cacheKey = `${rawPostcode.toUpperCase().replace(/\s+/g, '')}|${priorities.slice().sort().join(',')}`;
     const cached = briefCache.get(cacheKey);
-    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    if (!forceRefresh && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
       return res.json({ ...cached.payload, cached: true });
     }
 
@@ -478,8 +525,12 @@ app.post('/api/area-brief', rateLimit(30), async (req, res) => {
 
     const summary = await generateSummary(payload);
     const fullPayload = { ...payload, summary };
-    briefCache.set(cacheKey, { ts: Date.now(), payload: fullPayload });
-    saveDiskCache();
+
+    if (hasAnyPOIs(fullPayload)) {
+      briefCache.set(cacheKey, { ts: Date.now(), payload: fullPayload });
+      saveDiskCache();
+    }
+
     res.json(fullPayload);
   } catch (err) {
     console.error('area-brief error:', err);
