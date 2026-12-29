@@ -305,7 +305,7 @@
         What matters most to you? <span>Select priorities to bring them to the top (all 20 stay available)</span>
       </div>
       <div class="chips" id="priorityChips">
-        <button type="button" class="chip" data-group="lifestyle">Supermarkets, Pubs & Cafés</button>
+        <button type="button" class="chip" data-group="lifestyle">Supermarkets, Pubs & Cafés
         <button type="button" class="chip" data-group="outdoors">Dog Walks & Parks</button>
         <button type="button" class="chip" data-group="family">Schools & Family</button>
         <button type="button" class="chip" data-group="peace">Quiet & Low Noise</button>
@@ -372,7 +372,7 @@
             <div class="legend no-print" id="mapLegend">
               <button type="button" class="legend-btn" data-layer="supermarkets"><span class="dot" style="background:#B99A70;"></span>Supermarkets</button>
               <button type="button" class="legend-btn" data-layer="pubs"><span class="dot" style="background:#a855f7;"></span>Pubs</button>
-              <button type="button" class="legend-btn" data-layer="cafes"><span class="dot" style="background:#d97706;"></span>Cafés</button>
+              <button type="button" class="legend-btn" data-layer="cafes"><span class="dot" style="background:#d97706;"></span>Cafés
               <button type="button" class="legend-btn" data-layer="butchers_bakeries"><span class="dot" style="background:#ec4899;"></span>Butchers/Bakeries</button>
               <button type="button" class="legend-btn" data-layer="green"><span class="dot" style="background:#4f7755;"></span>Parks</button>
               <button type="button" class="legend-btn" data-layer="schools"><span class="dot" style="background:#c07f3e;"></span>Schools</button>
@@ -397,14 +397,7 @@
   </div>
 
   <script>
-    function escapeHtml(str) {
-      return String(str == null ? '' : str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
-    }
+    function escapeHtml(str){return String(str==null?"":str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 
     var FACTORS = [
       { id: 'essentials', num: 1, title: 'Supermarkets, Pubs, Cafés & Bakeries', group: 'lifestyle' },
@@ -793,7 +786,7 @@
         '<tr><td>Flood Warnings (5km)</td><td>' + (a.flood && a.flood.active_warnings ? a.flood.active_warnings.length : 0) + '</td><td>' + (b.flood && b.flood.active_warnings ? b.flood.active_warnings.length : 0) + '</td></tr>' +
         '<tr><td>Air Quality</td><td>' + (a.air ? escapeHtml(a.air.label) + ' (' + a.air.aqi + ')' : 'N/A') + '</td><td>' + (b.air ? escapeHtml(b.air.label) + ' (' + b.air.aqi + ')' : 'N/A') + '</td></tr>' +
         '<tr><td>Latest Sold Price</td><td>' + priceA + '</td><td>' + priceB + '</td></tr>' +
-        '<tr><td>Supermarkets / Pubs / Cafés</td><td>' + (a.supermarkets ? a.supermarkets.length : 0) + ' / ' + (a.pubs ? a.pubs.length : 0) + ' / ' + (a.cafes ? a.cafes.length : 0) + '</td><td>' + (b.supermarkets ? b.supermarkets.length : 0) + ' / ' + (b.pubs ? b.pubs.length : 0) + ' / ' + (b.cafes ? b.cafes.length : 0) + '</td></tr>' +
+        '<tr><td>Supermarkets / Pubs / Cafés' + (a.supermarkets ? a.supermarkets.length : 0) + ' / ' + (a.pubs ? a.pubs.length : 0) + ' / ' + (a.cafes ? a.cafes.length : 0) + '</td><td>' + (b.supermarkets ? b.supermarkets.length : 0) + ' / ' + (b.pubs ? b.pubs.length : 0) + ' / ' + (b.cafes ? b.cafes.length : 0) + '</td></tr>' +
         '</tbody>';
       card.style.display = 'block';
     }
@@ -833,7 +826,7 @@
               buildListHtml(data.supermarkets, 'None found within 2km.', 'supermarkets', data.postcode, true, false) +
               '<p class="subheading">Pubs</p>' +
               buildListHtml(data.pubs, 'None found within 2km.', 'pubs', data.postcode, true, false) +
-              '<p class="subheading">Cafés</p>' +
+              '<p class="subheading">Cafés' +
               buildListHtml(data.cafes, 'None found within 2km.', 'cafes', data.postcode, true, false) +
               '<p class="subheading">Butchers & Bakeries</p>' +
               buildListHtml(data.butchers_bakeries, 'None found within 2km.', 'butchers_bakeries', data.postcode, true, false);
