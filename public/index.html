@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -21,8 +21,74 @@
       --border: rgba(185, 154, 112, 0.28);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 24px 16px; min-height: 100vh; }
-    .container { max-width: 1140px; margin: 0 auto; }
+    html { scroll-behavior: smooth; }
+    body {
+      background:
+        radial-gradient(ellipse 80% 45% at 50% -5%, rgba(109, 29, 44, 0.28), transparent 65%),
+        radial-gradient(ellipse 55% 35% at 88% 12%, rgba(185, 154, 112, 0.11), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Landing Hero (Above the Fold) */
+    .landing-hero {
+      border-bottom: 1px solid var(--border);
+      padding: 22px 16px 68px;
+    }
+    .hero-inner { max-width: 1140px; margin: 0 auto; }
+    .top-nav {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 18px; border-bottom: 1px solid rgba(185, 154, 112, 0.14);
+    }
+    .brand-mark { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); text-decoration: none; }
+    .brand-mark span { color: var(--gold); }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.88rem; }
+    .nav-links a { color: var(--muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--gold); }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center;
+      margin-top: 52px;
+    }
+    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; margin-top: 32px; } }
+    .eyebrow {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      background: var(--gold-soft); border: 1px solid var(--border);
+      color: var(--gold); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .hero-title {
+      margin-top: 18px; font-family: Georgia, serif; font-size: clamp(2.2rem, 5vw, 3.6rem);
+      line-height: 1.08; letter-spacing: -0.01em; color: var(--text);
+    }
+    .hero-title span { color: var(--gold); }
+    .hero-copy { margin-top: 16px; max-width: 58ch; color: var(--muted); font-size: 1rem; line-height: 1.65; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .hero-panel {
+      background: linear-gradient(160deg, rgba(48, 41, 35, 0.94), rgba(28, 25, 23, 0.96));
+      border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+    }
+    .hero-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .hero-stat {
+      background: rgba(28, 25, 23, 0.65); border: 1px solid rgba(185, 154, 112, 0.18);
+      border-radius: 10px; padding: 12px;
+    }
+    .hero-stat strong { display: block; font-size: 1.25rem; color: var(--gold); font-family: Georgia, serif; }
+    .hero-stat span { font-size: 0.78rem; color: var(--muted); }
+    .features-strip {
+      max-width: 1140px; margin: -28px auto 28px; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    }
+    @media (max-width: 860px) { .features-strip { grid-template-columns: 1fr; margin-top: 20px; } }
+    .feat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .feat-card h3 { font-size: 0.95rem; color: var(--gold); margin-bottom: 6px; }
+    .feat-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+
+    /* Tool Shell */
+    .container { max-width: 1140px; margin: 0 auto; padding: 24px 16px 56px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
     h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); font-family: Georgia, serif; }
     h1 span { color: var(--gold); }
@@ -37,11 +103,11 @@
     input.pc-input { flex: 1; min-width: 130px; text-transform: uppercase; }
     input::placeholder, textarea::placeholder { color: var(--muted); }
     input:focus, textarea:focus { outline: none; border-color: var(--gold); }
-    button {
+    button, .btn-link {
       padding: 10px 16px; background: var(--accent); color: #f5f0e8; border: 1px solid var(--gold);
-      border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap;
+      border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
-    button:hover { background: var(--accent-hover); }
+    button:hover, .btn-link:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: wait; }
     .btn-secondary { background: var(--card); color: var(--gold); border: 1px solid var(--border); }
     .btn-secondary:hover { background: var(--card-hover); border-color: var(--gold); }
@@ -170,7 +236,7 @@
 
     @media print {
       body { background: #fff; color: #1C1917; padding: 0; }
-      .search-bar, .no-print, .toolbar-actions, .chat-box, .review-link, .autocomplete { display: none !important; }
+      .landing-hero, .features-strip, .search-bar, .no-print, .toolbar-actions, .chat-box, .review-link, .autocomplete { display: none !important; }
       .card, details.factor, .summary-box, .factor-body, .insider-display {
         background: #fff !important; color: #1C1917 !important; box-shadow: none; border-color: #B99A70 !important;
       }
@@ -184,7 +250,61 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- Front Page Hero -->
+  <section class="landing-hero no-print">
+    <div class="hero-inner">
+      <nav class="top-nav">
+        <a href="#top" class="brand-mark">Home<span>Hunt</span></a>
+        <div class="nav-links">
+          <a href="#features">Data Layers</a>
+          <a href="#tool">Live Scanner</a>
+          <button type="button" class="btn-secondary" id="jumpBrandingBtn" style="padding:7px 12px; font-size:0.82rem;">Agent White-Label</button>
+        </div>
+      </nav>
+
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow">UK Street Intelligence · homehuntapp.co.uk</span>
+          <h2 class="hero-title">Know the street <span>before the viewing.</span></h2>
+          <p class="hero-copy">
+            Instant 20-layer neighbourhood briefings combining live OpenStreetMap amenities, walking routes, police crime data, flood alerts, air quality, Land Registry sales, and AI Q&A.
+          </p>
+          <div class="hero-actions">
+            <a href="#tool" class="btn-link">Launch Live Postcode Tool ↓</a>
+            <button type="button" class="btn-secondary" id="heroDemoBtn">Run Sample (NG18 1AB)</button>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <div style="font-size:0.8rem; color:var(--gold); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Intelligence Coverage</div>
+          <div class="hero-stat-grid">
+            <div class="hero-stat"><strong>20</strong><span>Live & Official Layers</span></div>
+            <div class="hero-stat"><strong>24h</strong><span>Persistent Cache</span></div>
+            <div class="hero-stat"><strong>2x</strong><span>Side-by-Side Compare</span></div>
+            <div class="hero-stat"><strong>PDF</strong><span>Agent White-Label</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features-strip no-print">
+    <div class="feat-card">
+      <h3>Interactive Route Map</h3>
+      <p>Click any supermarket, café, school, or station to draw a live walking route and 5/10-minute rings.</p>
+    </div>
+    <div class="feat-card">
+      <h3>Candid AI Briefings</h3>
+      <p>Ask follow-up questions grounded strictly in verified local figures before booking a viewing.</p>
+    </div>
+    <div class="feat-card">
+      <h3>B2B2C Estate Agent Packs</h3>
+      <p>Stamp your agency name, accent colour, logo, and insider notes onto shareable links and PDFs.</p>
+    </div>
+  </section>
+
+  <!-- Real Tool -->
+  <div class="container" id="tool">
     <header>
       <div class="brand-bar">
         <img id="headerLogo" class="brand-logo" alt="Agency logo" />
@@ -207,7 +327,7 @@
       </div>
     </header>
 
-    <details class="panel no-print">
+    <details id="brandingDetails" class="panel no-print">
       <summary style="cursor:pointer; color:var(--gold); font-size:0.86rem; font-weight:600; list-style:none;">
         ⚙ Estate Agent White-Label Branding & Insider Notes <span style="color:var(--muted); font-weight:400;">(auto-saved locally & stamped on PDF)</span>
       </summary>
@@ -231,7 +351,7 @@
         What matters most to you? <span>Select priorities to bring them to the top (all 20 stay available)</span>
       </div>
       <div class="chips" id="priorityChips">
-        <button type="button" class="chip" data-group="lifestyle">Supermarkets, Pubs & Caf\u00e9s</button>
+        <button type="button" class="chip" data-group="lifestyle">Supermarkets, Pubs & Cafés</button>
         <button type="button" class="chip" data-group="outdoors">Dog Walks & Parks</button>
         <button type="button" class="chip" data-group="family">Schools & Family</button>
         <button type="button" class="chip" data-group="peace">Quiet & Low Noise</button>
@@ -298,7 +418,7 @@
             <div class="legend no-print" id="mapLegend">
               <button type="button" class="legend-btn" data-layer="supermarkets"><span class="dot" style="background:#B99A70;"></span>Supermarkets</button>
               <button type="button" class="legend-btn" data-layer="pubs"><span class="dot" style="background:#a855f7;"></span>Pubs</button>
-              <button type="button" class="legend-btn" data-layer="cafes"><span class="dot" style="background:#d97706;"></span>Caf\u00e9s</button>
+              <button type="button" class="legend-btn" data-layer="cafes"><span class="dot" style="background:#d97706;"></span>Cafés</button>
               <button type="button" class="legend-btn" data-layer="butchers_bakeries"><span class="dot" style="background:#ec4899;"></span>Butchers/Bakeries</button>
               <button type="button" class="legend-btn" data-layer="green"><span class="dot" style="background:#4f7755;"></span>Parks</button>
               <button type="button" class="legend-btn" data-layer="schools"><span class="dot" style="background:#c07f3e;"></span>Schools</button>
@@ -323,18 +443,17 @@
   </div>
 
   <script>
-     function escapeHtml(str) {
+    function escapeHtml(str) {
       return String(str == null ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
-    
 
     var FACTORS = [
-      { id: 'essentials', num: 1, title: 'Supermarkets, Pubs, Caf\u00e9s & Bakeries', group: 'lifestyle' },
+      { id: 'essentials', num: 1, title: 'Supermarkets, Pubs, Cafés & Bakeries', group: 'lifestyle' },
       { id: 'green', num: 2, title: 'Dog Walks & Green Spaces', group: 'outdoors' },
       { id: 'schools', num: 3, title: 'Schools Nearby', group: 'family' },
       { id: 'noise', num: 4, title: 'Noise & Traffic Proximity', group: 'peace' },
@@ -726,7 +845,7 @@
         '<tr><td>Flood Warnings (5km)</td><td>' + (a.flood && a.flood.active_warnings ? a.flood.active_warnings.length : 0) + '</td><td>' + (b.flood && b.flood.active_warnings ? b.flood.active_warnings.length : 0) + '</td></tr>' +
         '<tr><td>Air Quality</td><td>' + (a.air ? escapeHtml(a.air.label) + ' (' + a.air.aqi + ')' : 'N/A') + '</td><td>' + (b.air ? escapeHtml(b.air.label) + ' (' + b.air.aqi + ')' : 'N/A') + '</td></tr>' +
         '<tr><td>Latest Sold Price</td><td>' + priceA + '</td><td>' + priceB + '</td></tr>' +
-        '<tr><td>Supermarkets / Pubs / Caf\u00e9s</td><td>' + (a.supermarkets ? a.supermarkets.length : 0) + ' / ' + (a.pubs ? a.pubs.length : 0) + ' / ' + (a.cafes ? a.cafes.length : 0) + '</td><td>' + (b.supermarkets ? b.supermarkets.length : 0) + ' / ' + (b.pubs ? b.pubs.length : 0) + ' / ' + (b.cafes ? b.cafes.length : 0) + '</td></tr>' +
+        '<tr><td>Supermarkets / Pubs / Cafés</td><td>' + (a.supermarkets ? a.supermarkets.length : 0) + ' / ' + (a.pubs ? a.pubs.length : 0) + ' / ' + (a.cafes ? a.cafes.length : 0) + '</td><td>' + (b.supermarkets ? b.supermarkets.length : 0) + ' / ' + (b.pubs ? b.pubs.length : 0) + ' / ' + (b.cafes ? b.cafes.length : 0) + '</td></tr>' +
         '</tbody>';
       card.style.display = 'block';
     }
@@ -766,7 +885,7 @@
               buildListHtml(data.supermarkets, 'None found within 2km.', 'supermarkets', data.postcode, true, false) +
               '<p class="subheading">Pubs</p>' +
               buildListHtml(data.pubs, 'None found within 2km.', 'pubs', data.postcode, true, false) +
-              '<p class="subheading">Caf\u00e9s</p>' +
+              '<p class="subheading">Cafés</p>' +
               buildListHtml(data.cafes, 'None found within 2km.', 'cafes', data.postcode, true, false) +
               '<p class="subheading">Butchers & Bakeries</p>' +
               buildListHtml(data.butchers_bakeries, 'None found within 2km.', 'butchers_bakeries', data.postcode, true, false);
@@ -996,6 +1115,18 @@
         document.getElementById('postcodeInput').value.trim(),
         document.getElementById('compareInput').value.trim()
       );
+    });
+
+    document.getElementById('heroDemoBtn').addEventListener('click', function () {
+      document.getElementById('postcodeInput').value = 'NG18 1AB';
+      document.getElementById('tool').scrollIntoView({ behavior: 'smooth' });
+      runSearch('NG18 1AB', document.getElementById('compareInput').value.trim());
+    });
+
+    document.getElementById('jumpBrandingBtn').addEventListener('click', function () {
+      var details = document.getElementById('brandingDetails');
+      details.open = true;
+      details.scrollIntoView({ behavior: 'smooth' });
     });
 
     document.getElementById('shareBtn').addEventListener('click', copyShareLink);

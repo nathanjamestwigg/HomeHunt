@@ -15,7 +15,7 @@ const openai = process.env.OPENAI_API_KEY
 
 const USER_AGENT =
   process.env.APP_USER_AGENT ||
-  'HomeHuntApp/3.2 (contact: nathan.twigg@icloud.com)';
+  'HomeHuntApp/3.2 (contact: hello@homehuntapp.co.uk)';
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, maxAge: 0 }));
@@ -317,18 +317,9 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
 
 function hasAnyPOIs(payload) {
   return [
-    payload.supermarkets,
-    payload.pubs,
-    payload.cafes,
-    payload.butchers_bakeries,
-    payload.green_spaces,
-    payload.schools,
-    payload.train_stations,
-    payload.bus_stops,
-    payload.health,
-    payload.fitness,
-    payload.childcare,
-    payload.ev
+    payload.supermarkets, payload.pubs, payload.cafes, payload.butchers_bakeries,
+    payload.green_spaces, payload.schools, payload.train_stations, payload.bus_stops,
+    payload.health, payload.fitness, payload.childcare, payload.ev
   ].some((arr) => Array.isArray(arr) && arr.length > 0);
 }
 
@@ -353,7 +344,7 @@ async function fetchFloodRisk(lat, lng) {
 
 async function fetchAirQuality(lat, lng) {
   try {
-    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=pm2_5,nitrogen_dioxide,european_aqi`;
+    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}¤t=pm2_5,nitrogen_dioxide,european_aqi`;
     const res = await fetchWithTimeout(url);
     if (!res.ok) return null;
     const json = await res.json();
