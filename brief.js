@@ -26,88 +26,88 @@ const OVERPASS_ENDPOINTS = [
 /**
  * Fetch nearby POIs from OpenStreetMap Overpass API (free, no key needed)
  */
-async function fetchNearbyPOIs(lat, lng, radius = 2000) {
+const poiCache = new Map();
+const POI_CACHE_TTL_MS = 30 * 60 * 1000;
+
+async function fetchNearbyPOIs(lat, lng, radius = 1500) {
+  const cacheKey = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
+  const cached = poiCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < POI_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
   const query = `
-    [out:json][timeout:12];
+    [out:json][timeout:8];
     (
-      nwr["shop"~"supermarket|convenience|bakery|butcher"](around:${radius},${lat},${lng});
-      nwr["amenity"~"cafe|pub|pharmacy|doctors|school"](around:${radius},${lat},${lng});
-      nwr["leisure"~"park|nature_reserve|playground"](around:${radius},${lat},${lng});
+      node(around:${radius},${lat},${lng})["amenity"~"supermarket|convenience|cafe|pub|pharmacy|doctors|school"];
+      way(around:${radius},${lat},${lng})["amenity"~"school"];
+      node(around:${radius},${lat},${lng})["leisure"~"park|playground|nature_reserve"];
+      way(around:${radius},${lat},${lng})["leisure"~"park|playground|nature_reserve"];
     );
-    out center;
-  `;
+    out center 60;
+  `.trim();
 
-  try {
-    let data = null;
-    for (const endpoint of OVERPASS_ENDPOINTS) {
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': 'HomeHunt/1.0 (contact@homehuntapp.co.uk)'
-          },
-          body: `data=${encodeURIComponent(query)}`,
-          signal: AbortSignal.timeout(12000)
-        });
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'User-Agent': 'HomeHuntAreaBrief/1.0 (https://homehuntapp.co.uk; contact@homehuntapp.co.uk)'
+        },
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(8000)
+      });
 
-        if (!res.ok) {
-          console.warn(`Overpass ${endpoint} returned HTTP ${res.status}`);
-          if (res.status === 429) {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-          }
-          continue;
+      if (!res.ok) {
+        console.warn(`Overpass ${endpoint} returned HTTP ${res.status}`);
+        if (res.status === 429) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
         }
-
-        data = await res.json();
-        break;
-      } catch (err) {
-        console.warn(`Overpass fetch failed (${endpoint}):`, err.message);
+        continue;
       }
-    }
 
-    if (!data) {
-      return { essentials: [], green_spaces: [], schools: [] };
-    }
+      const json = await res.json();
+      const elements = json?.elements || [];
 
-    console.log(`(Overpass returned ${data.elements?.length || 0} raw places within ${radius}m)`);    const essentials = [];
-    const green_spaces = [];
-    const schools = [];
+      const essentials = [];
+      const green_spaces = [];
+      const schools = [];
 
-    for (const el of data.elements || []) {
-      const elLat = el.lat ?? el.center?.lat;
-      const elLon = el.lon ?? el.center?.lon;
-      if (!elLat || !elLon) continue;
+      for (const el of elements) {
+        const name = el.tags?.name;
+        if (!name) continue;
+        const amenity = el.tags?.amenity || '';
+        const leisure = el.tags?.leisure || '';
 
-      const tags = el.tags || {};
-      const name = tags.name || tags.shop || tags.amenity || tags.leisure;
-      if (!name) continue;
+        if (amenity === 'school') {
+          schools.push({
+            name,
+            type: el.tags?.['school:type'] || 'School',
+            distance: `Within ${(radius / 1000).toFixed(1)} km`,
+            rating: 'OSM'
+          });
+        } else if (['park', 'playground', 'nature_reserve'].includes(leisure)) {
+          green_spaces.push(name);
+        } else if (['supermarket', 'convenience', 'cafe', 'pub', 'pharmacy', 'doctors'].includes(amenity)) {
+          essentials.push(`${name} (${amenity})`);
+        }
+      }
 
-      const dist = distanceMeters(lat, lng, elLat, elLon);
-      const entry = {
-        name,
-        type: tags.shop || tags.amenity || tags.leisure,
-        distance_m: dist,
-        approx_walk_mins: Math.max(1, Math.round(dist / 80))
+      const data = {
+        essentials: [...new Set(essentials)].slice(0, 8),
+        green_spaces: [...new Set(green_spaces)].slice(0, 8),
+        schools: schools.slice(0, 8)
       };
 
-      if (tags.leisure) green_spaces.push(entry);
-      else if (tags.amenity === 'school') schools.push(entry);
-      else essentials.push(entry);
+      poiCache.set(cacheKey, { ts: Date.now(), data });
+      return data;
+    } catch (err) {
+      console.warn(`Overpass fetch failed (${endpoint}):`, err.message);
     }
-
-    const sortAndTrim = (arr, limit = 5) =>
-      arr.sort((a, b) => a.distance_m - b.distance_m).slice(0, limit);
-
-    return {
-      essentials: sortAndTrim(essentials, 6),
-      green_spaces: sortAndTrim(green_spaces, 5),
-      schools: sortAndTrim(schools, 4)
-    };
-  } catch (err) {
-    console.error('Overpass fetch failed:', err.message);
-    return { essentials: [], green_spaces: [], schools: [] };
   }
+
+  return { essentials: [], green_spaces: [], schools: [] };
 }
 
 /**
