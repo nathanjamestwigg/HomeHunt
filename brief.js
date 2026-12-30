@@ -17,12 +17,17 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
+];
+
 /**
  * Fetch nearby POIs from OpenStreetMap Overpass API (free, no key needed)
  */
 async function fetchNearbyPOIs(lat, lng, radius = 2000) {
   const query = `
-    [out:json][timeout:20];
+    [out:json][timeout:12];
     (
       nwr["shop"~"supermarket|convenience|bakery|butcher"](around:${radius},${lat},${lng});
       nwr["amenity"~"cafe|pub|pharmacy|doctors|school"](around:${radius},${lat},${lng});
@@ -32,24 +37,36 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
   `;
 
   try {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'AreaBriefPrototype/1.0'
-      },
-      body: `data=${encodeURIComponent(query)}`
-    });
+    let data = null;
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'HomeHunt/1.0 (contact@homehuntapp.co.uk)'
+          },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: AbortSignal.timeout(12000)
+        });
 
-    if (!res.ok) {
-      console.error(`Overpass API error: HTTP ${res.status} ${res.statusText}`);
+        if (!res.ok) {
+          console.warn(`Overpass ${endpoint} returned HTTP ${res.status}`);
+          continue;
+        }
+
+        data = await res.json();
+        break;
+      } catch (err) {
+        console.warn(`Overpass fetch failed (${endpoint}):`, err.message);
+      }
+    }
+
+    if (!data) {
       return { essentials: [], green_spaces: [], schools: [] };
     }
 
-    const data = await res.json();
-    console.log(`(Overpass returned ${data.elements?.length || 0} raw places within ${radius}m)`);
-
-    const essentials = [];
+    console.log(`(Overpass returned ${data.elements?.length || 0} raw places within ${radius}m)`);    const essentials = [];
     const green_spaces = [];
     const schools = [];
 
