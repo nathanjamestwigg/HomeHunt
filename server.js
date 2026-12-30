@@ -249,53 +249,6 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
 });
-
-
-    postcode: formatted,
-    isSample: false,
-    street: `${formatted} Micro-Location`,
-    town: district,
-    county,
-    district,
-    ward,
-    coordinates: {
-      lat,
-      lng,
-      easting,
-      northing,
-      osGrid: geo ? `${geo.outcode} / ${geo.incode}` : formatted
-    },
-    roadProfile: {
-      type: 'Residential street corridor',
-      lengthMeters: 280,
-      propertiesCount: 'Verified on full Land Registry sync',
-      elevationAvgMeters: null,
-      elevationRangeMeters: 'Available in full terrain layer'
-    },
-    indices: {
-      deprivationScore: 'Live ONS / IMD layer ready',
-      incomeBand: 'Connect API key for granular band',
-      primaryAgeBand: 'Census 2021 profile linked',
-      householdType: 'Family & executive mix'
-    },
-    schools: [
-      { name: `Primary Catchment (${ward})`, distance: '< 0.8 miles', rating: 'Verify Ofsted', type: 'Primary' },
-      { name: `${district} Secondary Provision`, distance: '1.4 miles', rating: 'Verify Ofsted', type: 'Secondary' }
-    ],
-    transport: [
-      { name: `Nearest Rail Hub (${geo ? geo.outcode : 'Local'})`, distance: 'Regional link', walk: 'Calculated on export', note: 'National Rail' }
-    ],
-    recentSales: [
-      { address: `${formatted} Comparable A`, date: 'Recent', price: 'Connect HM Land Registry API' },
-      { address: `${formatted} Comparable B`, date: 'Recent', price: 'Connect HM Land Registry API' }
-    ],
-    insiderNote: `Add your bespoke local agent perspective for ${formatted} (${ward}, ${district}) before exporting the white-label brief.`,
-    summaryNarrative: `${formatted} sits within the ${ward} ward of ${district} (${county}). Coordinates verified at ${lat}, ${lng}.`,
-    generatedAt: new Date().toISOString(),
-    remainingReports: Math.max(0, record.limit - record.used)
-  });
-});
-
 app.get('/{*splat}', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
