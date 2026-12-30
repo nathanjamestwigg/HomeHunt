@@ -521,28 +521,69 @@
       }
     }
 
-    async function generateLiveReport() {
-      if (!partnerToken) { openPartnerModal(); return; }
-      const postcode = document.getElementById('studioPostcodeInput').value.trim();
-      if (!postcode) return;
-      try {
-        const res = await fetch('/api/report/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${partnerToken}` },
-          body: JSON.stringify({ postcode })
-        });
-        const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Could not generate report.'); return; }
-        activeReport = data;
-        renderReport(data);
-        if (typeof data.remainingReports === 'number') {
-          document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
-        }
-        scrollToSample();
-      } catch (_err) {
-        alert('Network error generating report.');
-      }
+async function generateLiveReport() {
+  if (!partnerToken) { openPartnerModal(); return; }
+  const postcode = document.getElementById('postcodeInput').value.trim();
+  if (!postcode) return;
+
+  try {
+    const res = await fetch('/api/report/generate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${partnerToken}`
+      },
+      body: JSON.stringify({ postcode })
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Could not generate report.'); return; }
+
+    const loc = data.rawData?.location || {};
+    const crime = data.rawData?.crime_latest_month;
+    const crimeSummary = crime
+      ? `Latest crime (${crime.latest_month}): ${crime.total_reported_nearby} reported nearby (${(crime.top_categories || []).join(', ')}).`
+      : '';
+
+    const adapted = {
+      ...data,
+      street: data.rawData?.parish || loc.parish || data.postcode,
+      coordinates: {
+        lat: data.rawData?.coordinates?.lat ?? data.rawData?.lat ?? '',
+        lng: data.rawData?.coordinates?.lng ?? data.rawData?.lng ?? data.rawData?.lon ?? '',
+        osGrid: data.rawData?.coordinates?.osGrid ?? data.rawData?.osGrid ?? ''
+      },
+      summaryNarrative: [data.brief, crimeSummary].filter(Boolean).join('\n\n'),
+      roadProfile: {
+        type: data.rawData?.roadProfile?.type || 'Live OSM / Postcode Brief',
+        lengthMeters: data.rawData?.roadProfile?.lengthMeters || null,
+        propertiesCount: data.rawData?.roadProfile?.propertiesCount || 'N/A',
+        elevationAvgMeters: data.rawData?.roadProfile?.elevationAvgMeters || null,
+        elevationRangeMeters: data.rawData?.roadProfile?.elevationRangeMeters || ''
+      },
+      indices: {
+        deprivationScore: data.rawData?.indices?.deprivationScore || 'N/A',
+        householdType: data.rawData?.indices?.householdType || 'Live data pending',
+        primaryAgeBand: data.rawData?.indices?.primaryAgeBand || ''
+      },
+      insiderNote: data.rawData?.insiderNote || 'Generated from live postcode, crime, and brief data.',
+      schools: (data.rawData?.schools_within_2km || []).map((s) => ({
+        name: s.name || 'Unnamed school',
+        type: s.type || 'School',
+        distance: s.distance || '',
+        rating: s.rating || 'OSM'
+      }))
+    };
+
+    activeReport = adapted;
+    renderReport(adapted);
+    if (typeof data.remainingReports === 'number') {
+      document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
     }
+    scrollToSample();
+  } catch (_err) {
+    alert('Network error generating report.');
+  }
+}
 
     function renderReport(r) {
       document.getElementById('sectionPostcodeHeading').textContent = r.postcode;
