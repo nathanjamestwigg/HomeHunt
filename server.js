@@ -1,3 +1,4 @@
+import { fetchPostcodeData, generateAreaBrief } from './brief.js';
 const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -231,39 +232,25 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
 
   const formatted = formatPostcode(compact);
 
-  if (compact === 'NG185FH') {
+  try {
+    const rawData = await fetchPostcodeData(formatted);
+    const brief = await generateAreaBrief(rawData);
     record.used += 1;
+
     return res.json({
-      ...SAMPLE_REPORT_NG18_5FH,
+      postcode: formatted,
+      brief,
+      rawData,
       isSample: false,
       remainingReports: Math.max(0, record.limit - record.used)
     });
-  }
-
-  let geo = null;
-  try {
-    const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}`);
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.status === 200 && data.result) {
-        geo = data.result;
-      }
-    }
   } catch (err) {
-    console.warn('Postcodes.io lookup failed:', err.message);
+    console.error('Report generation failed:', err);
+    return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
+});
 
-  record.used += 1;
 
-  const district = geo ? geo.admin_district || geo.parliamentary_constituency || 'UK District' : 'Local Authority';
-  const ward = geo ? geo.admin_ward || 'Local Ward' : 'Residential Ward';
-  const county = geo ? geo.admin_county || geo.region || 'United Kingdom' : 'United Kingdom';
-  const lat = geo ? Number(geo.latitude.toFixed(6)) : 53.126248;
-  const lng = geo ? Number(geo.longitude.toFixed(6)) : -1.197439;
-  const easting = geo ? geo.eastings : 453697;
-  const northing = geo ? geo.northings : 359120;
-
-  res.json({
     postcode: formatted,
     isSample: false,
     street: `${formatted} Micro-Location`,
