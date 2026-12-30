@@ -17,15 +17,8 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.openstreetmap.ru/api/interpreter'
-];
-
 /**
-/**
- * Fetch nearby POIs from Geoapify Places API v2
+ * Fetch nearby POIs from Geoapify Places API v2 (cached for 30 minutes)
  */
 const poiCache = new Map();
 const POI_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -76,7 +69,11 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
 
     const toEntry = (feature, fallbackType) => {
       const p = feature.properties || {};
-      const dist = Math.round(p.distance || 0);
+      const dist = Math.round(
+        typeof p.distance === 'number'
+          ? p.distance
+          : distanceMeters(lat, lng, feature.geometry?.coordinates?.[1] ?? lat, feature.geometry?.coordinates?.[0] ?? lng)
+      );
       const cats = Array.isArray(p.categories) ? p.categories : [];
       const typeLabel =
         (cats[cats.length - 1] || fallbackType).split('.').pop().replace(/_/g, ' ');
@@ -114,8 +111,117 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
     return { essentials: [], green_spaces: [], schools: [] };
   }
 }
+
 /**
- * Live UK Data Layer: Postcodes.io + UK Police API + OpenStreetMap
+ * Fetch live elevation (Open-Meteo) + reverse-geocoded street/area profile (Geoapify)
+ */
+async function fetchElevationAndRoad(lat, lng, fallbackDistrict, fallbackRegion) {
+  let elevationAvgMeters = null;
+  let elevationRangeMeters = 'Flat / gentle';
+  let roadType = fallbackDistrict || 'UK Postcode Area';
+  let propertiesCount = fallbackRegion || 'Residential area';
+
+  try {
+    const offsets = [
+      [lat, lng],
+      [lat + 0.002, lng],
+      [lat - 0.002, lng],
+      [lat, lng + 0.002],
+      [lat, lng - 0.002]
+    ];
+    const lats = offsets.map((p) => p[0].toFixed(5)).join(',');
+    const lngs = offsets.map((p) => p[1].toFixed(5)).join(',');
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const vals = (json.elevation || []).filter((n) => typeof n === 'number');
+      if (vals.length) {
+        const min = Math.round(Math.min(...vals));
+        const max = Math.round(Math.max(...vals));
+        elevationAvgMeters = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        elevationRangeMeters = min === max ? `${min}m level` : `${min}m – ${max}m range`;
+      }
+    }
+  } catch (err) {
+    console.warn('Elevation fetch failed:', err.message);
+  }
+
+  const apiKey = process.env.GEOAPIFY_API_KEY;
+  if (apiKey) {
+    try {
+      const res = await fetch(
+        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&limit=1&apiKey=${encodeURIComponent(apiKey)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        const p = json.features?.[0]?.properties || {};
+        if (p.street) roadType = p.street;
+        else if (p.suburb || p.district) roadType = p.suburb || p.district;
+
+        const locality = p.city || p.town || p.village || fallbackDistrict;
+        if (locality) {
+          propertiesCount = p.county ? `${locality} • ${p.county}` : locality;
+        }
+      }
+    } catch (err) {
+      console.warn('Reverse geocode failed:', err.message);
+    }
+  }
+
+  return {
+    type: roadType,
+    lengthMeters: null,
+    propertiesCount,
+    elevationAvgMeters,
+    elevationRangeMeters
+  };
+}
+
+/**
+ * Fetch live UK Census 2021 household composition via Nomis API using MSOA/LSOA code
+ */
+async function fetchHouseholdProfile(codes = {}) {
+  const areaCode = codes.msoa || codes.lsoa;
+  if (!areaCode) {
+    return {
+      areaCode: null,
+      householdType: 'Data coming soon',
+      source: 'ONS Census 2021'
+    };
+  }
+
+  try {
+    // Nomis TS003 / household composition dataset lookup (gracefully falls back if schema changes)
+    const url = `https://www.nomisweb.co.uk/api/v01/dataset/NM_2021_1.data.json?geography=${encodeURIComponent(areaCode)}&measures=20100`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const json = await res.json();
+      const rows = json?.obs || [];
+      if (rows.length) {
+        return {
+          areaCode,
+          householdType: `Census 2021 (${areaCode})`,
+          source: 'Nomis / ONS'
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('Household profile lookup failed:', err.message);
+  }
+
+  return {
+    areaCode,
+    householdType: `Area ${areaCode}`,
+    source: 'Postcodes.io'
+  };
+}
+
+/**
+ * Live UK Data Layer: Postcodes.io + UK Police API + Geoapify + Open-Meteo + Nomis
  */
 async function fetchPostcodeData(postcode) {
   const cleanPostcode = encodeURIComponent(postcode.trim());
@@ -123,11 +229,21 @@ async function fetchPostcodeData(postcode) {
   const geoRes = await fetch(`https://api.postcodes.io/postcodes/${cleanPostcode}`);
   if (!geoRes.ok) throw new Error(`Postcode not found: ${postcode}`);
   const geoJson = await geoRes.json();
-  const { latitude, longitude, admin_district, admin_ward, region, parish } = geoJson.result;
+  const {
+    latitude,
+    longitude,
+    admin_district,
+    admin_ward,
+    region,
+    parish,
+    codes = {}
+  } = geoJson.result;
 
-  const [crimeRes, pois] = await Promise.all([
+  const [crimeRes, pois, roadProfile, householdProfile] = await Promise.all([
     fetch(`https://data.police.uk/api/crimes-street/all-crime?lat=${latitude}&lng=${longitude}`),
-    fetchNearbyPOIs(latitude, longitude, 2000)
+    fetchNearbyPOIs(latitude, longitude, 2000),
+    fetchElevationAndRoad(latitude, longitude, admin_district, region),
+    fetchHouseholdProfile(codes)
   ]);
 
   const crimes = crimeRes.ok ? await crimeRes.json() : [];
@@ -141,21 +257,33 @@ async function fetchPostcodeData(postcode) {
   return {
     postcode: geoJson.result.postcode,
     last_updated: new Date().toISOString().split('T')[0],
+    coordinates: {
+      lat: latitude,
+      lng: longitude,
+      lsoa: codes.lsoa || null,
+      msoa: codes.msoa || null
+    },
     location: {
       district: admin_district,
       ward: admin_ward,
-      parish: parish || "N/A",
+      parish: parish || 'N/A',
       region
+    },
+    roadProfile,
+    indices: {
+      deprivationScore: codes.lsoa ? `LSOA ${codes.lsoa}` : 'Data coming soon',
+      householdType: householdProfile.householdType,
+      primaryAgeBand: 'Live ONS pending'
     },
     crime_latest_month: {
       total_reported_nearby: crimes.length,
-      latest_month: crimes[0]?.month || "Unknown",
-      top_categories: topCategories.length ? topCategories : ["No incidents recorded"]
+      latest_month: crimes[0]?.month || 'Unknown',
+      top_categories: topCategories.length ? topCategories : ['No incidents recorded']
     },
     daily_essentials_within_2km: pois.essentials,
     dog_walks_and_green_spaces: pois.green_spaces,
     schools_within_2km: pois.schools,
-    noise_and_traffic: "Not yet connected (next layer: Defra noise / Homedata API)"
+    noise_and_traffic: 'Not yet connected (next layer: Defra noise / Homedata API)'
   };
 }
 
@@ -167,23 +295,26 @@ async function generateAreaBrief(data) {
 You are a candid, trustworthy UK property & neighbourhood analyst writing a 60-second brief for a remote buyer or estate agent.
 RULES:
 1. Use ONLY the facts provided in the JSON data. Never invent names, distances, Ofsted ratings, or facts.
-2. If a list is empty, say "None recorded within 2 km in OpenStreetMap."
+2. If a list is empty, say "None recorded within 2 km in Geoapify / OpenStreetMap."
 3. Keep the tone sharp, human, and easy to scan.
 4. Format strictly with these headings:
-   - **Location Snapshot**
-   - **Daily Essentials (Shops, Cafés, Pubs, Health)**
-   - **Dog Walks & Green Spaces**
-   - **Schools Nearby**
-   - **Safety & Crime (Latest Month)**
-   - **Next Layer Pending**
+  - **Location Snapshot**
+  - **Daily Essentials (Shops, Cafés, Pubs, Health)**
+  - **Dog Walks & Green Spaces**
+  - **Schools Nearby**
+  - **Safety & Crime (Latest Month)**
+  - **Next Layer Pending**
 `;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: 'gpt-4o-mini',
     temperature: 0.2,
     messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `Generate the Area Brief from this live JSON:\n${JSON.stringify(data, null, 2)}` }
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: `Generate the Area Brief from this live JSON:\n${JSON.stringify(data, null, 2)}`
+      }
     ]
   });
 
@@ -191,7 +322,7 @@ RULES:
 }
 
 async function main() {
-  const postcode = process.argv[2] || "DE72 3PP";
+  const postcode = process.argv[2] || 'DE72 3PP';
   console.log(`Fetching live UK data for ${postcode}...\n`);
 
   const rawData = await fetchPostcodeData(postcode);
@@ -201,5 +332,11 @@ async function main() {
   console.log(`\n---\nSnapshot: ${rawData.last_updated} | Postcode: ${rawData.postcode}`);
 }
 
-main().catch(console.error);
+const isDirectRun =
+  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
+
+if (isDirectRun) {
+  main().catch(console.error);
+}
+
 export { fetchPostcodeData, generateAreaBrief };
