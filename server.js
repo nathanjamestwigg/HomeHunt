@@ -241,12 +241,20 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     const brief = await generateAreaBrief(rawData);
     record.used += 1;
 
+    const location = rawData?.location || rawData?.postcodeData || {};
+    const remainingReports = Math.max(0, record.limit - record.used);
+
     return res.json({
+      ok: true,
       postcode: formatted,
+      town: location.admin_district || location.region || rawData?.town || '',
+      county: location.admin_county || location.country || rawData?.county || '',
+      ward: location.admin_ward || rawData?.ward || '',
       brief,
       rawData,
       isSample: false,
-      remainingReports: Math.max(0, record.limit - record.used)
+      remainingReports
+
     });
   } catch (err) {
     console.error('Report generation failed:', err);
