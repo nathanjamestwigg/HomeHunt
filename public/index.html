@@ -594,7 +594,14 @@ async function generateLiveReport() {
       coordParts.push(`${r.coordinates.lat}, ${r.coordinates.lng}`);
   }
       if (r.coordinates?.osGrid) coordParts.push(r.coordinates.osGrid);
-      document.getElementById('docCoords').textContent = coordParts.join(' • ');      document.getElementById('docSummary').textContent = r.summaryNarrative;
+      document.getElementById('docCoords').textContent = coordParts.join(' • ');      
+const escapedSummary = String(r.summaryNarrative || '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+  .replace(/\n/g, '<br>');
+document.getElementById('docSummary').innerHTML = escapedSummary;
       document.getElementById('statRoadType').textContent = r.roadProfile.type;
       document.getElementById('statRoadLength').textContent = r.roadProfile.lengthMeters ? `~${r.roadProfile.lengthMeters}m • ${r.roadProfile.propertiesCount} properties` : r.roadProfile.propertiesCount;
       document.getElementById('statElevation').textContent = r.roadProfile.elevationAvgMeters ? `${r.roadProfile.elevationAvgMeters}m avg` : 'Terrain Layer';
