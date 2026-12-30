@@ -1,8 +1,12 @@
 import { fetchPostcodeData, generateAreaBrief } from './brief.js';
-const express = require('express');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+import express from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -249,7 +253,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
 });
-app.get('/{*splat}', (_req, res) => {
+sapp.get('/{*splat}', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
