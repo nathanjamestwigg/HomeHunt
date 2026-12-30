@@ -429,8 +429,42 @@
   </div>
 
   <script>
+    const FALLBACK_SAMPLE_REPORT = {
+      postcode: 'NG18 5FH',
+      street: 'High Oakham Park',
+      town: 'Mansfield',
+      county: 'Nottinghamshire',
+      ward: 'Lindhurst',
+      coordinates: { lat: 53.126248, lng: -1.197439, osGrid: 'SK537591' },
+      summaryNarrative:
+        'NG18 5FH sits within the Lindhurst ward of Mansfield District Council, elevated at roughly 151 metres above sea level along a private, un-adopted residential road of around 26 properties. While central Mansfield contains varied pockets, this immediate micro-location scores 1/10 for deprivation, placing it firmly among the town’s premier executive and family enclaves.',
+      roadProfile: {
+        type: 'Private residential road',
+        lengthMeters: 348,
+        propertiesCount: 26,
+        elevationAvgMeters: 151.4,
+        elevationRangeMeters: '142.5m - 159.5m'
+      },
+      indices: {
+        deprivationScore: '1 / 10',
+        householdType: 'Families with young children (29%)',
+        primaryAgeBand: '40-59 (34%)'
+      },
+      schools: [
+        { name: 'High Oakham Primary School', type: 'Primary', distance: '0.4 km', rating: 'Reference' }
+      ],
+      transport: [
+        { name: 'Mansfield Station', distance: '1.6 km', walk: '~20 min walk', note: 'Robin Hood Line' }
+      ],
+      recentSales: [
+        { address: 'High Oakham Park, NG18 5FH', date: 'Recent', price: 'Reference Showcase' }
+      ],
+      insiderNote:
+        'Tucked off High Oakham Drive, High Oakham Park is one of Mansfield’s most discreet private addresses—combining elevated, leafy plots with a short walk to High Oakham Primary School and quick access down Nottingham Road toward the A60 and M1 corridor.'
+    };
+
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
-    let activeReport = null;
+    let activeReport = FALLBACK_SAMPLE_REPORT;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -448,6 +482,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
+      renderReport(FALLBACK_SAMPLE_REPORT);
       await loadSampleReport();
       if (partnerToken) await verifyExistingSession();
       wireEvents();
@@ -528,9 +563,18 @@
     async function loadSampleReport() {
       try {
         const res = await fetch('/api/sample-report');
+        if (!res.ok) return;
         const data = await res.json();
-        activeReport = data;
-        renderReport(data);
+        if (!data || typeof data !== 'object') return;
+        const merged = {
+          ...FALLBACK_SAMPLE_REPORT,
+          ...data,
+          coordinates: { ...FALLBACK_SAMPLE_REPORT.coordinates, ...(data.coordinates || {}) },
+          roadProfile: { ...FALLBACK_SAMPLE_REPORT.roadProfile, ...(data.roadProfile || {}) },
+          indices: { ...FALLBACK_SAMPLE_REPORT.indices, ...(data.indices || {}) }
+        };
+        activeReport = merged;
+        renderReport(merged);
       } catch (err) {
         console.error('Failed to load sample report:', err);
       }
@@ -566,27 +610,9 @@
         const coords = raw.coordinates || sec.overview?.coordinates || {};
         const crime = raw.crime_latest_month || sec.overview?.crime_latest_month;
 
-        const schoolsSource =
-          raw.schools ||
-          sec.schools ||
-          raw.schools_within_2km ||
-          data.schools ||
-          [];
-
-        const transportSource =
-          raw.transport ||
-          sec.transport ||
-          raw.public_transport_within_2km ||
-          data.transport ||
-          [];
-
-        const salesSource =
-          raw.recentSales ||
-          sec.soldComparables ||
-          raw.soldComparables ||
-          raw.recent_sales ||
-          data.recentSales ||
-          [];
+        const schoolsSource = raw.schools || sec.schools || raw.schools_within_2km || data.schools || [];
+        const transportSource = raw.transport || sec.transport || raw.public_transport_within_2km || data.transport || [];
+        const salesSource = raw.recentSales || sec.soldComparables || raw.soldComparables || raw.recent_sales || data.recentSales || [];
 
         const cleanedBrief = stripCrimeTail(data.brief || data.summaryNarrative || '');
         const crimeNote = crime
@@ -662,6 +688,7 @@
     }
 
     function renderReport(r) {
+      if (!r || typeof r !== 'object') return;
       document.getElementById('sectionPostcodeHeading').textContent = r.postcode || '';
       document.getElementById('docStreet').textContent = r.street || r.postcode || '';
 

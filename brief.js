@@ -3,9 +3,6 @@ import OpenAI from 'openai';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-/**
- * Helper: Calculate straight-line distance in metres between two coordinates
- */
 function distanceMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const toRad = (d) => (d * Math.PI) / 180;
@@ -17,9 +14,6 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-/**
- * Fetch nearby POIs & public transport from Geoapify Places API v2 (cached for 30 minutes)
- */
 const poiCache = new Map();
 const POI_CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -36,7 +30,6 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
     return cached.data;
   }
 
-  // Geoapify expects lon,lat order
   const filter = `circle:${lng},${lat},${radius}`;
   const bias = `proximity:${lng},${lat}`;
 
@@ -98,8 +91,8 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
       const seen = new Set();
       return arr
         .filter((item) => {
-          const key = item.name.toLowerCase();
-          if (seen.has(key)) return false;
+          const key = String(item.name || '').toLowerCase();
+          if (!key || seen.has(key)) return false;
           seen.add(key);
           return true;
         })
@@ -122,9 +115,6 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
   }
 }
 
-/**
- * Fetch live elevation (Open-Meteo) + reverse-geocoded street/area profile (Geoapify)
- */
 async function fetchElevationAndRoad(lat, lng, fallbackDistrict, fallbackRegion) {
   let elevationAvgMeters = null;
   let elevationRangeMeters = 'Flat / gentle';
@@ -191,17 +181,10 @@ async function fetchElevationAndRoad(lat, lng, fallbackDistrict, fallbackRegion)
   };
 }
 
-/**
- * Fetch live UK Census 2021 household composition via Nomis API using MSOA/LSOA code
- */
 async function fetchHouseholdProfile(codes = {}) {
   const areaCode = codes.msoa || codes.lsoa;
   if (!areaCode) {
-    return {
-      areaCode: null,
-      householdType: 'Data coming soon',
-      source: 'ONS Census 2021'
-    };
+    return { areaCode: null, householdType: 'Data coming soon', source: 'ONS Census 2021' };
   }
 
   try {
@@ -211,27 +194,16 @@ async function fetchHouseholdProfile(codes = {}) {
       const json = await res.json();
       const rows = json?.obs || [];
       if (rows.length) {
-        return {
-          areaCode,
-          householdType: `Census 2021 (${areaCode})`,
-          source: 'Nomis / ONS'
-        };
+        return { areaCode, householdType: `Census 2021 (${areaCode})`, source: 'Nomis / ONS' };
       }
     }
   } catch (err) {
     console.warn('Household profile lookup failed:', err.message);
   }
 
-  return {
-    areaCode,
-    householdType: `Area ${areaCode}`,
-    source: 'Postcodes.io'
-  };
+  return { areaCode, householdType: `Area ${areaCode}`, source: 'Postcodes.io' };
 }
 
-/**
- * Fetch recent sold comparables from HM Land Registry Price Paid Data (SPARQL)
- */
 const salesCache = new Map();
 const SALES_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -271,9 +243,7 @@ async function fetchSoldComparables(postcode, limit = 8) {
       headers: { Accept: 'application/sparql-results+json' },
       signal: AbortSignal.timeout(8000)
     });
-    if (!res.ok) {
-      throw new Error(`Land Registry HTTP ${res.status}`);
-    }
+    if (!res.ok) throw new Error(`Land Registry HTTP ${res.status}`);
     const json = await res.json();
     const bindings = json?.results?.bindings || [];
 
@@ -298,11 +268,8 @@ async function fetchSoldComparables(postcode, limit = 8) {
   }
 }
 
-/**
- * Live UK Data Layer: Postcodes.io + UK Police API + Geoapify + Open-Meteo + Nomis + Land Registry
- */
 async function fetchPostcodeData(postcode) {
-  const cleanPostcode = encodeURIComponent(postcode.trim());
+  const cleanPostcode = encodeURIComponent(String(postcode || '').trim());
 
   const geoRes = await fetch(`https://api.postcodes.io/postcodes/${cleanPostcode}`);
   if (!geoRes.ok) throw new Error(`Postcode not found: ${postcode}`);
@@ -350,15 +317,6 @@ async function fetchPostcodeData(postcode) {
     note: t.note
   }));
 
-  const sales = recentSales.map((sale) => ({
-    address: sale.address,
-    postcode: sale.postcode,
-    date: sale.date,
-    price: sale.price,
-    priceNumeric: sale.priceNumeric,
-    propertyType: sale.propertyType
-  }));
-
   const sections = {
     overview: {
       location: {
@@ -390,7 +348,7 @@ async function fetchPostcodeData(postcode) {
     },
     schools,
     transport,
-    soldComparables: sales
+    soldComparables: recentSales
   };
 
   return {
@@ -407,24 +365,26 @@ async function fetchPostcodeData(postcode) {
     schools,
     public_transport_within_2km: transport,
     transport,
-    recent_sales: sales,
-    recentSales: sales,
-    soldComparables: sales,
+    recent_sales: recentSales,
+    recentSales,
+    soldComparables: recentSales,
     sections,
     noise_and_traffic: 'Not yet connected (next layer: Defra noise / Homedata API)'
   };
 }
 
-/**
- * AI Summary Layer (Editorial prose matching the reference showcase)
- */
 async function generateAreaBrief(data) {
+  if (!process.env.OPENAI_API_KEY) {
+    const loc = data?.location || {};
+    return `${data?.postcode || 'This area'} sits within ${loc.ward || 'the local ward'} of ${loc.district || 'the district'}, ${loc.region || 'UK'}.`;
+  }
+
   const systemPrompt = `
 You are a candid, trustworthy UK property & neighbourhood analyst writing a concise executive summary for a remote buyer or estate agent.
 RULES:
 1. Use ONLY the facts provided in the JSON data. Never invent names, distances, Ofsted ratings, deprivation scores, or facts.
 2. Write 1 short paragraph (3–5 sentences) of flowing editorial prose.
-3. NO bullet lists, NO headings, NO "Next Layer Pending", NO raw crime breakdowns, and NO lists of schools, bus stops, or sold prices (those live in the tabs below).
+3. NO bullet lists, NO headings, NO "Next Layer Pending", NO raw crime breakdowns, and NO lists of schools, bus stops, or sold prices.
 4. Cover the postcode/ward/district context, elevation if available, local amenities/walkability, and a high-level safety or sales takeaway.
 `;
 
@@ -440,18 +400,14 @@ RULES:
     ]
   });
 
-  return response.choices[0].message.content.trim();
+  return (response.choices?.[0]?.message?.content || '').trim();
 }
 
 async function main() {
   const postcode = process.argv[2] || 'DE72 3PP';
-  console.log(`Fetching live UK data for ${postcode}...\n`);
-
   const rawData = await fetchPostcodeData(postcode);
   const brief = await generateAreaBrief(rawData);
-
   console.log(brief);
-  console.log(`\n---\nSnapshot: ${rawData.last_updated} | Postcode: ${rawData.postcode}`);
 }
 
 const isDirectRun =
