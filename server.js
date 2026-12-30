@@ -14,14 +14,8 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Public demo code removed; add/override codes anytime via PARTNER_CODES env var in Render
 const DEFAULT_CODES = {
-  'HH-PILOT-2026': {
-    agency: 'Founding Partner Demo',
-    limit: 50,
-    used: 0,
-    expiresAt: '2027-12-31T23:59:59Z',
-    active: true
-  },
   'MANSFIELD-01': {
     agency: 'Mansfield Founding Branch',
     limit: 15,
@@ -63,6 +57,49 @@ function savePilotRequest(entry) {
   } catch (err) {
     console.error('Could not write pilot_requests.json:', err.message);
   }
+}
+
+/**
+ * Send Founding Partner Pilot request notification via Resend
+ */
+async function sendPilotEmail(entry) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const toEmail = process.env.LEAD_NOTIFY_EMAIL;
+  const fromEmail = process.env.RESEND_FROM || 'HomeHunt <onboarding@resend.dev>';
+
+  if (!apiKey || !toEmail) {
+    console.warn('Resend skipped: missing RESEND_API_KEY or LEAD_NOTIFY_EMAIL');
+    return false;
+  }
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [toEmail],
+      reply_to: entry.email,
+      subject: `New HomeHunt Pilot Request: ${entry.agency} (${entry.branchPostcode})`,
+      text: [
+        `Reference: ${entry.id}`,
+        `Name: ${entry.name}`,
+        `Agency: ${entry.agency}`,
+        `Branch Postcode: ${entry.branchPostcode}`,
+        `Work Email: ${entry.email}`,
+        `Submitted: ${entry.submittedAt}`
+      ].join('\n')
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Resend HTTP ${res.status}: ${errText}`);
+  }
+
+  return true;
 }
 
 const SAMPLE_REPORT_NG18_5FH = {
@@ -148,7 +185,7 @@ app.get('/api/sample-report', (_req, res) => {
   res.json(SAMPLE_REPORT_NG18_5FH);
 });
 
-app.post('/api/pilot-request', (req, res) => {
+app.post('/api/pilot-request', async (req, res) => {
   const { name, agency, postcode, email } = req.body || {};
   if (!name || !agency || !postcode || !email) {
     return res.status(400).json({ error: 'Please complete Name, Agency, Branch Postcode, and Email.' });
@@ -168,6 +205,13 @@ app.post('/api/pilot-request', (req, res) => {
   };
 
   savePilotRequest(entry);
+
+  try {
+    await sendPilotEmail(entry);
+  } catch (err) {
+    console.error('Failed to send pilot request email via Resend:', err.message);
+  }
+
   res.status(201).json({
     ok: true,
     referenceId: entry.id,
@@ -241,7 +285,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     const brief = await generateAreaBrief(rawData);
     record.used += 1;
 
-const location = rawData?.location || rawData?.postcodeData || {};
+    const location = rawData?.location || rawData?.postcodeData || {};
     const remainingReports = Math.max(0, record.limit - record.used);
 
     const town =
@@ -278,12 +322,12 @@ const location = rawData?.location || rawData?.postcodeData || {};
       isSample: false,
       remainingReports
     });
-
   } catch (err) {
     console.error('Report generation failed:', err);
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
 });
+
 app.get('/{*splat}', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
