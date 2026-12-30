@@ -19,7 +19,8 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.ru/api/interpreter'
 ];
 
 /**
@@ -52,6 +53,9 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
 
         if (!res.ok) {
           console.warn(`Overpass ${endpoint} returned HTTP ${res.status}`);
+          if (res.status === 429) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+          }
           continue;
         }
 
