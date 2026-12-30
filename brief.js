@@ -334,6 +334,31 @@ async function fetchPostcodeData(postcode) {
     .slice(0, 4)
     .map(([cat, count]) => `${cat.replace(/-/g, ' ')}: ${count}`);
 
+  const schools = pois.schools.map((s) => ({
+    name: s.name,
+    type: s.type,
+    distance: s.distance,
+    walk: s.walk,
+    rating: 'Geoapify'
+  }));
+
+  const transport = pois.transport.map((t) => ({
+    name: t.name,
+    type: t.type,
+    distance: t.distance,
+    walk: t.walk,
+    note: t.note
+  }));
+
+  const sales = recentSales.map((sale) => ({
+    address: sale.address,
+    postcode: sale.postcode,
+    date: sale.date,
+    price: sale.price,
+    priceNumeric: sale.priceNumeric,
+    propertyType: sale.propertyType
+  }));
+
   return {
     postcode: resolvedPostcode,
     last_updated: new Date().toISOString().split('T')[0],
@@ -362,49 +387,42 @@ async function fetchPostcodeData(postcode) {
     },
     daily_essentials_within_2km: pois.essentials,
     dog_walks_and_green_spaces: pois.green_spaces,
-    schools_within_2km: pois.schools,
-    public_transport_within_2km: pois.transport,
-    transport: pois.transport,
-    recent_sales: recentSales,
-    recentSales,
+    schools_within_2km: schools,
+    schools,
+    public_transport_within_2km: transport,
+    transport,
+    recent_sales: sales,
+    recentSales: sales,
     noise_and_traffic: 'Not yet connected (next layer: Defra noise / Homedata API)'
   };
 }
 
 /**
- * AI Summary Layer (Strictly Grounded)
+ * AI Summary Layer (Editorial prose matching the reference showcase)
  */
 async function generateAreaBrief(data) {
   const systemPrompt = `
-You are a candid, trustworthy UK property & neighbourhood analyst writing a 60-second brief for a remote buyer or estate agent.
+You are a candid, trustworthy UK property & neighbourhood analyst writing a concise executive summary for a remote buyer or estate agent.
 RULES:
-1. Use ONLY the facts provided in the JSON data. Never invent names, distances, Ofsted ratings, or facts.
-2. If a list is empty, say "None recorded within 2 km in Geoapify / OpenStreetMap."
-3. Keep the tone sharp, human, and easy to scan.
-4. Format strictly with these headings:
-  - **Location Snapshot**
-  - **Daily Essentials (Shops, Cafés, Pubs, Health)**
-  - **Dog Walks & Green Spaces**
-  - **Schools Nearby**
-  - **Public Transport**
-  - **Recent Sold Comparables**
-  - **Safety & Crime (Latest Month)**
-  - **Next Layer Pending**
+1. Use ONLY the facts provided in the JSON data. Never invent names, distances, Ofsted ratings, deprivation scores, or facts.
+2. Write 1 short paragraph (3–5 sentences) of flowing editorial prose.
+3. NO bullet lists, NO headings, NO "Next Layer Pending", NO raw crime breakdowns, and NO lists of schools, bus stops, or sold prices (those live in the tabs below).
+4. Cover the postcode/ward/district context, elevation if available, local amenities/walkability, and a high-level safety or sales takeaway.
 `;
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
-    temperature: 0.2,
+    temperature: 0.25,
     messages: [
       { role: 'system', content: systemPrompt },
       {
         role: 'user',
-        content: `Generate the Area Brief from this live JSON:\n${JSON.stringify(data, null, 2)}`
+        content: `Write the executive summary from this live JSON:\n${JSON.stringify(data, null, 2)}`
       }
     ]
   });
 
-  return response.choices[0].message.content;
+  return response.choices[0].message.content.trim();
 }
 
 async function main() {
