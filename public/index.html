@@ -589,8 +589,12 @@ async function generateLiveReport() {
       document.getElementById('sectionPostcodeHeading').textContent = r.postcode;
       document.getElementById('docStreet').textContent = r.street;
       document.getElementById('docSubtitle').textContent = `${r.postcode} • ${r.town}, ${r.county} • ${r.ward} Ward`;
-      document.getElementById('docCoords').textContent = `${r.coordinates.lat}, ${r.coordinates.lng} • ${r.coordinates.osGrid}`;
-      document.getElementById('docSummary').textContent = r.summaryNarrative;
+      const coordParts = [];
+      if (r.coordinates?.lat && r.coordinates?.lng) {
+      coordParts.push(`${r.coordinates.lat}, ${r.coordinates.lng}`);
+  }
+      if (r.coordinates?.osGrid) coordParts.push(r.coordinates.osGrid);
+      document.getElementById('docCoords').textContent = coordParts.join(' • ');      document.getElementById('docSummary').textContent = r.summaryNarrative;
       document.getElementById('statRoadType').textContent = r.roadProfile.type;
       document.getElementById('statRoadLength').textContent = r.roadProfile.lengthMeters ? `~${r.roadProfile.lengthMeters}m • ${r.roadProfile.propertiesCount} properties` : r.roadProfile.propertiesCount;
       document.getElementById('statElevation').textContent = r.roadProfile.elevationAvgMeters ? `${r.roadProfile.elevationAvgMeters}m avg` : 'Terrain Layer';
@@ -628,6 +632,7 @@ async function generateLiveReport() {
     }
 
     async function verifyExistingSession() {
+    if (!partnerToken) return;
       try {
         const res = await fetch('/api/partner/status', { headers: { 'Authorization': `Bearer ${partnerToken}` } });
         if (!res.ok) { localStorage.removeItem('hh_partner_token'); partnerToken = null; return; }
