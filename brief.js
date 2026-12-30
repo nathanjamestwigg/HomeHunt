@@ -24,92 +24,96 @@ const OVERPASS_ENDPOINTS = [
 ];
 
 /**
- * Fetch nearby POIs from OpenStreetMap Overpass API (free, no key needed)
+/**
+ * Fetch nearby POIs from Geoapify Places API v2
  */
 const poiCache = new Map();
 const POI_CACHE_TTL_MS = 30 * 60 * 1000;
 
-async function fetchNearbyPOIs(lat, lng, radius = 1500) {
+async function fetchNearbyPOIs(lat, lng, radius = 2000) {
+  const apiKey = process.env.GEOAPIFY_API_KEY;
+  if (!apiKey) {
+    console.warn('GEOAPIFY_API_KEY is missing in environment variables.');
+    return { essentials: [], green_spaces: [], schools: [] };
+  }
+
   const cacheKey = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
   const cached = poiCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < POI_CACHE_TTL_MS) {
     return cached.data;
   }
 
-  const query = `
-    [out:json][timeout:8];
-    (
-      node(around:${radius},${lat},${lng})["amenity"~"supermarket|convenience|cafe|pub|pharmacy|doctors|school"];
-      way(around:${radius},${lat},${lng})["amenity"~"school"];
-      node(around:${radius},${lat},${lng})["leisure"~"park|playground|nature_reserve"];
-      way(around:${radius},${lat},${lng})["leisure"~"park|playground|nature_reserve"];
-    );
-    out center 60;
-  `.trim();
+  // Geoapify expects lon,lat order
+  const filter = `circle:${lng},${lat},${radius}`;
+  const bias = `proximity:${lng},${lat}`;
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          'User-Agent': 'HomeHuntAreaBrief/1.0 (https://homehuntapp.co.uk; contact@homehuntapp.co.uk)'
-        },
-        body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(8000)
-      });
+  const fetchCategory = async (categories, limit = 10) => {
+    const url =
+      `https://api.geoapify.com/v2/places?` +
+      `categories=${encodeURIComponent(categories)}` +
+      `&filter=${encodeURIComponent(filter)}` +
+      `&bias=${encodeURIComponent(bias)}` +
+      `&limit=${limit}` +
+      `&apiKey=${encodeURIComponent(apiKey)}`;
 
-      if (!res.ok) {
-        console.warn(`Overpass ${endpoint} returned HTTP ${res.status}`);
-        if (res.status === 429) {
-          await new Promise((resolve) => setTimeout(resolve, 1500));
-        }
-        continue;
-      }
-
-      const json = await res.json();
-      const elements = json?.elements || [];
-
-      const essentials = [];
-      const green_spaces = [];
-      const schools = [];
-
-      for (const el of elements) {
-        const name = el.tags?.name;
-        if (!name) continue;
-        const amenity = el.tags?.amenity || '';
-        const leisure = el.tags?.leisure || '';
-
-        if (amenity === 'school') {
-          schools.push({
-            name,
-            type: el.tags?.['school:type'] || 'School',
-            distance: `Within ${(radius / 1000).toFixed(1)} km`,
-            rating: 'OSM'
-          });
-        } else if (['park', 'playground', 'nature_reserve'].includes(leisure)) {
-          green_spaces.push(name);
-        } else if (['supermarket', 'convenience', 'cafe', 'pub', 'pharmacy', 'doctors'].includes(amenity)) {
-          essentials.push(`${name} (${amenity})`);
-        }
-      }
-
-      const data = {
-        essentials: [...new Set(essentials)].slice(0, 8),
-        green_spaces: [...new Set(green_spaces)].slice(0, 8),
-        schools: schools.slice(0, 8)
-      };
-
-      poiCache.set(cacheKey, { ts: Date.now(), data });
-      return data;
-    } catch (err) {
-      console.warn(`Overpass fetch failed (${endpoint}):`, err.message);
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) {
+      throw new Error(`Geoapify HTTP ${res.status} for ${categories}`);
     }
+    const json = await res.json();
+    return json.features || [];
+  };
+
+  try {
+    const [essentialsRaw, greenRaw, schoolsRaw] = await Promise.all([
+      fetchCategory(
+        'commercial.supermarket,commercial.convenience,catering.cafe,catering.pub,healthcare.pharmacy,healthcare.clinic_or_praxis',
+        12
+      ),
+      fetchCategory('leisure.park,leisure.playground,national_park', 10),
+      fetchCategory('education.school', 8)
+    ]);
+
+    const toEntry = (feature, fallbackType) => {
+      const p = feature.properties || {};
+      const dist = Math.round(p.distance || 0);
+      const cats = Array.isArray(p.categories) ? p.categories : [];
+      const typeLabel =
+        (cats[cats.length - 1] || fallbackType).split('.').pop().replace(/_/g, ' ');
+      return {
+        name: p.name || p.address_line1 || fallbackType,
+        type: typeLabel,
+        distance_m: dist,
+        approx_walk_mins: Math.max(1, Math.round(dist / 80))
+      };
+    };
+
+    const dedupe = (arr, limit) => {
+      const seen = new Set();
+      return arr
+        .filter((item) => {
+          const key = item.name.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort((a, b) => a.distance_m - b.distance_m)
+        .slice(0, limit);
+    };
+
+    const data = {
+      essentials: dedupe(essentialsRaw.map((f) => toEntry(f, 'Local amenity')), 6),
+      green_spaces: dedupe(greenRaw.map((f) => toEntry(f, 'Green space')), 5),
+      schools: dedupe(schoolsRaw.map((f) => toEntry(f, 'School')), 4)
+    };
+
+    poiCache.set(cacheKey, { ts: Date.now(), data });
+    return data;
+  } catch (err) {
+    console.warn('Geoapify fetch failed:', err.message);
+    return { essentials: [], green_spaces: [], schools: [] };
   }
-
-  return { essentials: [], green_spaces: [], schools: [] };
 }
-
 /**
  * Live UK Data Layer: Postcodes.io + UK Police API + OpenStreetMap
  */
