@@ -241,21 +241,44 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     const brief = await generateAreaBrief(rawData);
     record.used += 1;
 
-    const location = rawData?.location || rawData?.postcodeData || {};
+const location = rawData?.location || rawData?.postcodeData || {};
     const remainingReports = Math.max(0, record.limit - record.used);
+
+    const town =
+      location.district ||
+      location.admin_district ||
+      location.parish ||
+      rawData?.town ||
+      '';
+
+    const county =
+      location.county ||
+      location.admin_county ||
+      location.region ||
+      rawData?.county ||
+      '';
+
+    const ward =
+      location.ward ||
+      location.admin_ward ||
+      rawData?.ward ||
+      '';
 
     return res.json({
       ok: true,
       postcode: formatted,
-      town: location.admin_district || location.region || rawData?.town || '',
-      county: location.admin_county || location.country || rawData?.county || '',
-      ward: location.admin_ward || rawData?.ward || '',
+      town,
+      county,
+      ward,
+      region: location.region || '',
+      parish: location.parish || '',
+      crime: rawData?.crime_latest_month || null,
       brief,
       rawData,
       isSample: false,
       remainingReports
-
     });
+
   } catch (err) {
     console.error('Report generation failed:', err);
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
