@@ -241,7 +241,7 @@
             <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Generate Any UK Postcode</label>
             <div class="flex gap-2">
               <input id="studioPostcodeInput" type="text" placeholder="e.g. SW3 4LY" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs uppercase text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
-              <button onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0">Run</button>
+              <button id="runReportBtn" onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0">Run</button>
             </div>
           </div>
           <div>
@@ -306,7 +306,7 @@
               <div class="rounded-xl border border-gold/30 bg-white p-4">
                 <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Deprivation Index</p>
                 <p id="statDeprivation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
-                <p class="text-xs text-obsidian/60">Non-deprived enclave</p>
+                <p id="statDeprivationNote" class="text-xs text-obsidian/60">ONS small-area code</p>
               </div>
               <div class="rounded-xl border border-gold/30 bg-white p-4">
                 <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Household Profile</p>
@@ -432,6 +432,21 @@
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let activeReport = null;
 
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
+    }
+
+    function stripCrimeTail(text) {
+      return String(text || '')
+        .replace(/\n*\s*Latest crime \([^)]+\):[^\n]*$/i, '')
+        .trim();
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       await loadSampleReport();
       if (partnerToken) await verifyExistingSession();
@@ -450,7 +465,7 @@
           openPartnerModal(`Enter a Partner Code to generate a live brief for ${raw}.`);
           return;
         }
-        document.getElementById('studioPostcodeInput').value = raw;
+        document.getElementById('studioPostcodeInput').value = document.getElementById('heroPostcodeInput').value.trim().toUpperCase();
         await generateLiveReport();
       });
 
@@ -521,144 +536,221 @@
       }
     }
 
-async function generateLiveReport() {
-  if (!partnerToken) { openPartnerModal(); return; }
-  const postcode = document.getElementById('studioPostcodeInput').value.trim();
-  if (!postcode) return;
+    async function generateLiveReport() {
+      if (!partnerToken) { openPartnerModal(); return; }
+      const postcode = document.getElementById('studioPostcodeInput').value.trim();
+      if (!postcode) return;
 
-  try {
-    const res = await fetch('/api/report/generate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${partnerToken}`
-      },
-      body: JSON.stringify({ postcode })
-    });
-    const data = await res.json();
-    if (!res.ok) { alert(data.error || 'Could not generate report.'); return; }
+      const runBtn = document.getElementById('runReportBtn');
+      const prevLabel = runBtn ? runBtn.textContent : 'Run';
+      if (runBtn) {
+        runBtn.disabled = true;
+        runBtn.textContent = '...';
+      }
 
-    const loc = data.rawData?.location || {};
-    const crime = data.rawData?.crime_latest_month;
-    const crimeSummary = crime
-      ? `Latest crime (${crime.latest_month}): ${crime.total_reported_nearby} reported nearby (${(crime.top_categories || []).join(', ')}).`
-      : '';
+      try {
+        const res = await fetch('/api/report/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${partnerToken}`
+          },
+          body: JSON.stringify({ postcode })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error || 'Could not generate report.'); return; }
 
-    const adapted = {
-      ...data,
-      street: data.rawData?.parish || loc.parish || data.postcode,
-      coordinates: {
-        lat: data.rawData?.coordinates?.lat ?? data.rawData?.lat ?? '',
-        lng: data.rawData?.coordinates?.lng ?? data.rawData?.lng ?? data.rawData?.lon ?? '',
-        osGrid: data.rawData?.coordinates?.osGrid ?? data.rawData?.osGrid ?? ''
-      },
-      summaryNarrative: [data.brief, crimeSummary].filter(Boolean).join('\n\n'),
-      roadProfile: {
-        type: data.rawData?.roadProfile?.type || 'Live OSM / Postcode Brief',
-        lengthMeters: data.rawData?.roadProfile?.lengthMeters || null,
-        propertiesCount: data.rawData?.roadProfile?.propertiesCount || 'N/A',
-        elevationAvgMeters: data.rawData?.roadProfile?.elevationAvgMeters || null,
-        elevationRangeMeters: data.rawData?.roadProfile?.elevationRangeMeters || ''
-      },
-      indices: {
-        deprivationScore: data.rawData?.indices?.deprivationScore || 'N/A',
-        householdType: data.rawData?.indices?.householdType || 'Live data pending',
-        primaryAgeBand: data.rawData?.indices?.primaryAgeBand || ''
-      },
-      insiderNote: data.rawData?.insiderNote || 'Generated from live postcode, crime, and brief data.',
-      schools: (data.rawData?.schools_within_2km || []).map((s) => ({
-        name: s.name || 'Unnamed school',
-        type: s.type || 'School',
-        distance: s.distance || '',
-        rating: s.rating || 'OSM'
-      }))
-    };
+        const raw = data.rawData || {};
+        const sec = raw.sections || {};
+        const loc = raw.location || sec.overview?.location || {};
+        const coords = raw.coordinates || sec.overview?.coordinates || {};
+        const crime = raw.crime_latest_month || sec.overview?.crime_latest_month;
 
-    activeReport = adapted;
-    renderReport(adapted);
-    if (typeof data.remainingReports === 'number') {
-      document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
+        const schoolsSource =
+          raw.schools ||
+          sec.schools ||
+          raw.schools_within_2km ||
+          data.schools ||
+          [];
+
+        const transportSource =
+          raw.transport ||
+          sec.transport ||
+          raw.public_transport_within_2km ||
+          data.transport ||
+          [];
+
+        const salesSource =
+          raw.recentSales ||
+          sec.soldComparables ||
+          raw.soldComparables ||
+          raw.recent_sales ||
+          data.recentSales ||
+          [];
+
+        const cleanedBrief = stripCrimeTail(data.brief || data.summaryNarrative || '');
+        const crimeNote = crime
+          ? `Latest police data (${crime.latest_month}): ${crime.total_reported_nearby} reported nearby.`
+          : 'Generated from live postcode, POI, transit, and Land Registry data.';
+
+        const adapted = {
+          ...data,
+          postcode: data.postcode || raw.postcode || postcode.toUpperCase(),
+          street:
+            data.street ||
+            (loc.parish && loc.parish !== 'N/A' ? loc.parish : null) ||
+            loc.ward ||
+            loc.district ||
+            data.postcode ||
+            postcode.toUpperCase(),
+          town: data.town || loc.district || '',
+          county: data.county || loc.region || '',
+          ward: data.ward || loc.ward || '',
+          coordinates: {
+            lat: coords.lat ?? raw.lat ?? '',
+            lng: coords.lng ?? raw.lng ?? raw.lon ?? '',
+            osGrid: coords.osGrid ?? raw.osGrid ?? '',
+            lsoa: coords.lsoa ?? ''
+          },
+          summaryNarrative: cleanedBrief,
+          roadProfile: {
+            type: raw.roadProfile?.type || 'UK Postcode Area',
+            lengthMeters: raw.roadProfile?.lengthMeters || null,
+            propertiesCount: raw.roadProfile?.propertiesCount || '',
+            elevationAvgMeters: raw.roadProfile?.elevationAvgMeters ?? null,
+            elevationRangeMeters: raw.roadProfile?.elevationRangeMeters || ''
+          },
+          indices: {
+            deprivationScore: raw.indices?.deprivationScore || 'Data coming soon',
+            householdType: raw.indices?.householdType || 'Data coming soon',
+            primaryAgeBand: raw.indices?.primaryAgeBand || ''
+          },
+          insiderNote: raw.insiderNote || crimeNote,
+          schools: schoolsSource.map((s) => ({
+            name: s.name || 'Unnamed school',
+            type: s.type || 'School',
+            distance: s.distance || s.walk || (typeof s.distance_m === 'number' ? `${s.distance_m} m` : ''),
+            rating: s.rating || 'Geoapify'
+          })),
+          transport: transportSource.map((t) => ({
+            name: t.name || 'Transit stop',
+            distance: t.distance || (typeof t.distance_m === 'number' ? `${t.distance_m} m` : ''),
+            walk: t.walk || (typeof t.approx_walk_mins === 'number' ? `~${t.approx_walk_mins} min walk` : ''),
+            note: t.note || t.type || 'Public transport'
+          })),
+          recentSales: salesSource.map((sale) => ({
+            address: sale.address || sale.postcode || 'Property',
+            date: sale.date || '',
+            price: sale.price || (typeof sale.priceNumeric === 'number' ? `£${sale.priceNumeric.toLocaleString('en-GB')}` : 'N/A')
+          }))
+        };
+
+        activeReport = adapted;
+        renderReport(adapted);
+        if (typeof data.remainingReports === 'number') {
+          document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
+        }
+        scrollToSample();
+      } catch (_err) {
+        alert('Network error generating report.');
+      } finally {
+        if (runBtn) {
+          runBtn.disabled = false;
+          runBtn.textContent = prevLabel;
+        }
+      }
     }
-    scrollToSample();
-  } catch (_err) {
-    alert('Network error generating report.');
-  }
-}
 
     function renderReport(r) {
-      document.getElementById('sectionPostcodeHeading').textContent = r.postcode;
-      document.getElementById('docStreet').textContent = r.street;
-      document.getElementById('docSubtitle').textContent = `${r.postcode} • ${r.town}, ${r.county} • ${r.ward} Ward`;
+      document.getElementById('sectionPostcodeHeading').textContent = r.postcode || '';
+      document.getElementById('docStreet').textContent = r.street || r.postcode || '';
+
+      const subtitleParts = [r.postcode, [r.town, r.county].filter(Boolean).join(', '), r.ward ? `${r.ward} Ward` : ''].filter(Boolean);
+      document.getElementById('docSubtitle').textContent = subtitleParts.join(' • ');
+
       const coordParts = [];
-      if (r.coordinates?.lat && r.coordinates?.lng) {
-      coordParts.push(`${r.coordinates.lat}, ${r.coordinates.lng}`);
-  }
+      if (r.coordinates?.lat !== '' && r.coordinates?.lng !== '' && r.coordinates?.lat != null && r.coordinates?.lng != null) {
+        coordParts.push(`${r.coordinates.lat}, ${r.coordinates.lng}`);
+      }
       if (r.coordinates?.osGrid) coordParts.push(r.coordinates.osGrid);
-      document.getElementById('docCoords').textContent = coordParts.join(' • ');      
-const escapedSummary = String(r.summaryNarrative || '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-  .replace(/\n/g, '<br>');
-document.getElementById('docSummary').innerHTML = escapedSummary;
-const rp = r.roadProfile || {};
-const idx = r.indices || {};
+      document.getElementById('docCoords').textContent = coordParts.join(' • ');
 
-document.getElementById('statRoadType').textContent =
-  rp.type && rp.type !== 'Live OSM / Postcode Brief' ? rp.type : 'UK Postcode Area';
-document.getElementById('statRoadLength').textContent = rp.lengthMeters
-  ? `~${rp.lengthMeters}m • ${rp.propertiesCount} properties`
-  : (rp.propertiesCount && rp.propertiesCount !== 'N/A' ? rp.propertiesCount : 'Live Places & Crime');
+      const cleanedNarrative = stripCrimeTail(r.summaryNarrative || '');
+      const escapedSummary = escapeHtml(cleanedNarrative)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+      document.getElementById('docSummary').innerHTML = escapedSummary;
 
-document.getElementById('statElevation').textContent = rp.elevationAvgMeters
-  ? `${rp.elevationAvgMeters}m avg`
-  : 'Data coming soon';
-document.getElementById('statElevRange').textContent =
-  rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : '';
+      const rp = r.roadProfile || {};
+      const idx = r.indices || {};
 
-const depScore = (idx.deprivationScore || '').trim();
-document.getElementById('statDeprivation').textContent =
-  depScore && !depScore.startsWith('N/A')
-    ? depScore.split(' ')[0] + (depScore.includes('/ 10') ? ' / 10' : '')
-    : 'Data coming soon';
+      document.getElementById('statRoadType').textContent =
+        rp.type && rp.type !== 'Live OSM / Postcode Brief' ? rp.type : 'UK Postcode Area';
+      document.getElementById('statRoadLength').textContent = rp.lengthMeters
+        ? `~${rp.lengthMeters}m • ${rp.propertiesCount} properties`
+        : (rp.propertiesCount && rp.propertiesCount !== 'N/A' ? rp.propertiesCount : 'Live Places & Crime');
 
-document.getElementById('statHousehold').textContent =
-  idx.householdType && idx.householdType !== 'Live data pending'
-    ? idx.householdType
-    : 'Data coming soon';
-      document.getElementById('statAge').textContent = r.indices.primaryAgeBand;
-      document.getElementById('docInsiderNote').textContent = `“${r.insiderNote}”`;
-      document.getElementById('insiderNoteEditor').value = r.insiderNote;
+      document.getElementById('statElevation').textContent =
+        typeof rp.elevationAvgMeters === 'number'
+          ? `${rp.elevationAvgMeters}m avg`
+          : 'Data coming soon';
+      document.getElementById('statElevRange').textContent =
+        rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : '';
 
-      document.getElementById('schoolsTableBody').innerHTML = (r.schools || []).map(s => `
-        <tr>
-          <td class="px-5 py-3 font-medium text-obsidian">${s.name}</td>
-          <td class="px-5 py-3 text-obsidian/70">${s.type}</td>
-          <td class="px-5 py-3 text-obsidian/70">${s.distance}</td>
-          <td class="px-5 py-3"><span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-obsidian">${s.rating}</span></td>
-        </tr>
-      `).join('');
+      const depScore = String(idx.deprivationScore || '').trim();
+      document.getElementById('statDeprivation').textContent =
+        depScore && !depScore.startsWith('N/A')
+          ? depScore.split(' ')[0] + (depScore.includes('/ 10') ? ' / 10' : depScore.startsWith('LSOA') ? ` ${depScore.slice(5)}` : '')
+          : 'Data coming soon';
+      document.getElementById('statDeprivationNote').textContent =
+        depScore.startsWith('LSOA') ? 'ONS LSOA reference' : 'Non-deprived enclave';
 
-      document.getElementById('transportList').innerHTML = (r.transport || []).map(t => `
-        <div class="rounded-xl border border-gold/30 bg-white p-4">
-          <p class="font-serif text-lg font-semibold text-obsidian">${t.name}</p>
-          <p class="text-xs text-obsidian/70 mt-1">${t.distance} • ${t.walk}</p>
-          <p class="text-[11px] text-gold mt-2 font-medium">${t.note}</p>
-        </div>
-      `).join('');
+      document.getElementById('statHousehold').textContent =
+        idx.householdType && idx.householdType !== 'Live data pending'
+          ? idx.householdType
+          : 'Data coming soon';
+      document.getElementById('statAge').textContent = idx.primaryAgeBand || '';
 
-      document.getElementById('salesTableBody').innerHTML = (r.recentSales || []).map(s => `
-        <tr>
-          <td class="px-5 py-3 font-medium text-obsidian">${s.address}</td>
-          <td class="px-5 py-3 text-obsidian/70">${s.date}</td>
-          <td class="px-5 py-3 text-right font-semibold brand-accent-text">${s.price}</td>
-        </tr>
-      `).join('');
+      document.getElementById('docInsiderNote').textContent = `“${r.insiderNote || ''}”`;
+      document.getElementById('insiderNoteEditor').value = r.insiderNote || '';
+
+      const schools = Array.isArray(r.schools) ? r.schools : [];
+      document.getElementById('schoolsTableBody').innerHTML = schools.length
+        ? schools.map(s => `
+            <tr>
+              <td class="px-5 py-3 font-medium text-obsidian">${escapeHtml(s.name)}</td>
+              <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.type)}</td>
+              <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.distance)}</td>
+              <td class="px-5 py-3"><span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-obsidian">${escapeHtml(s.rating)}</span></td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" class="px-5 py-5 text-center text-obsidian/60">No schools recorded within 2 km for this postcode.</td></tr>';
+
+      const transport = Array.isArray(r.transport) ? r.transport : [];
+      document.getElementById('transportList').innerHTML = transport.length
+        ? transport.map(t => `
+            <div class="rounded-xl border border-gold/30 bg-white p-4">
+              <p class="font-serif text-lg font-semibold text-obsidian">${escapeHtml(t.name)}</p>
+              <p class="text-xs text-obsidian/70 mt-1">${escapeHtml([t.distance, t.walk].filter(Boolean).join(' • '))}</p>
+              <p class="text-[11px] text-gold mt-2 font-medium">${escapeHtml(t.note)}</p>
+            </div>
+          `).join('')
+        : '<div class="sm:col-span-3 rounded-xl border border-gold/30 bg-white p-5 text-center text-sm text-obsidian/60">No public transport stops recorded within 2 km for this postcode.</div>';
+
+      const sales = Array.isArray(r.recentSales) ? r.recentSales : [];
+      document.getElementById('salesTableBody').innerHTML = sales.length
+        ? sales.map(s => `
+            <tr>
+              <td class="px-5 py-3 font-medium text-obsidian">${escapeHtml(s.address)}</td>
+              <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.date)}</td>
+              <td class="px-5 py-3 text-right font-semibold brand-accent-text">${escapeHtml(s.price)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="3" class="px-5 py-5 text-center text-obsidian/60">No Land Registry sold comparables found for this exact postcode.</td></tr>';
     }
 
     async function verifyExistingSession() {
-    if (!partnerToken) return;
+      if (!partnerToken) return;
       try {
         const res = await fetch('/api/partner/status', { headers: { 'Authorization': `Bearer ${partnerToken}` } });
         if (!res.ok) { localStorage.removeItem('hh_partner_token'); partnerToken = null; return; }

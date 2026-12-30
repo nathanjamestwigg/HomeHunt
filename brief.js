@@ -359,32 +359,48 @@ async function fetchPostcodeData(postcode) {
     propertyType: sale.propertyType
   }));
 
+  const sections = {
+    overview: {
+      location: {
+        postcode: resolvedPostcode,
+        district: admin_district,
+        ward: admin_ward,
+        parish: parish || 'N/A',
+        region
+      },
+      coordinates: {
+        lat: latitude,
+        lng: longitude,
+        lsoa: codes.lsoa || null,
+        msoa: codes.msoa || null
+      },
+      roadProfile,
+      indices: {
+        deprivationScore: codes.lsoa ? `LSOA ${codes.lsoa}` : 'Data coming soon',
+        householdType: householdProfile.householdType,
+        primaryAgeBand: 'Live ONS pending'
+      },
+      crime_latest_month: {
+        total_reported_nearby: crimes.length,
+        latest_month: crimes[0]?.month || 'Unknown',
+        top_categories: topCategories.length ? topCategories : ['No incidents recorded']
+      },
+      essentials: pois.essentials,
+      green_spaces: pois.green_spaces
+    },
+    schools,
+    transport,
+    soldComparables: sales
+  };
+
   return {
     postcode: resolvedPostcode,
     last_updated: new Date().toISOString().split('T')[0],
-    coordinates: {
-      lat: latitude,
-      lng: longitude,
-      lsoa: codes.lsoa || null,
-      msoa: codes.msoa || null
-    },
-    location: {
-      district: admin_district,
-      ward: admin_ward,
-      parish: parish || 'N/A',
-      region
-    },
+    coordinates: sections.overview.coordinates,
+    location: sections.overview.location,
     roadProfile,
-    indices: {
-      deprivationScore: codes.lsoa ? `LSOA ${codes.lsoa}` : 'Data coming soon',
-      householdType: householdProfile.householdType,
-      primaryAgeBand: 'Live ONS pending'
-    },
-    crime_latest_month: {
-      total_reported_nearby: crimes.length,
-      latest_month: crimes[0]?.month || 'Unknown',
-      top_categories: topCategories.length ? topCategories : ['No incidents recorded']
-    },
+    indices: sections.overview.indices,
+    crime_latest_month: sections.overview.crime_latest_month,
     daily_essentials_within_2km: pois.essentials,
     dog_walks_and_green_spaces: pois.green_spaces,
     schools_within_2km: schools,
@@ -393,6 +409,8 @@ async function fetchPostcodeData(postcode) {
     transport,
     recent_sales: sales,
     recentSales: sales,
+    soldComparables: sales,
+    sections,
     noise_and_traffic: 'Not yet connected (next layer: Defra noise / Homedata API)'
   };
 }
