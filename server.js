@@ -253,7 +253,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
 });
-sapp.get('/{*splat}', (_req, res) => {
+app.get('/{*splat}', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
