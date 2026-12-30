@@ -523,7 +523,7 @@
 
 async function generateLiveReport() {
   if (!partnerToken) { openPartnerModal(); return; }
-  const postcode = document.getElementById('postcodeInput').value.trim();
+  const postcode = document.getElementById('studioPostcodeInput').value.trim();
   if (!postcode) return;
 
   try {
