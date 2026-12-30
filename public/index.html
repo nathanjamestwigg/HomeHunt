@@ -602,12 +602,31 @@ const escapedSummary = String(r.summaryNarrative || '')
   .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
   .replace(/\n/g, '<br>');
 document.getElementById('docSummary').innerHTML = escapedSummary;
-      document.getElementById('statRoadType').textContent = r.roadProfile.type;
-      document.getElementById('statRoadLength').textContent = r.roadProfile.lengthMeters ? `~${r.roadProfile.lengthMeters}m • ${r.roadProfile.propertiesCount} properties` : r.roadProfile.propertiesCount;
-      document.getElementById('statElevation').textContent = r.roadProfile.elevationAvgMeters ? `${r.roadProfile.elevationAvgMeters}m avg` : 'Terrain Layer';
-      document.getElementById('statElevRange').textContent = r.roadProfile.elevationRangeMeters;
-      document.getElementById('statDeprivation').textContent = r.indices.deprivationScore.split(' ')[0] + (r.indices.deprivationScore.includes('/ 10') ? ' / 10' : '');
-      document.getElementById('statHousehold').textContent = r.indices.householdType;
+const rp = r.roadProfile || {};
+const idx = r.indices || {};
+
+document.getElementById('statRoadType').textContent =
+  rp.type && rp.type !== 'Live OSM / Postcode Brief' ? rp.type : 'UK Postcode Area';
+document.getElementById('statRoadLength').textContent = rp.lengthMeters
+  ? `~${rp.lengthMeters}m • ${rp.propertiesCount} properties`
+  : (rp.propertiesCount && rp.propertiesCount !== 'N/A' ? rp.propertiesCount : 'Live Places & Crime');
+
+document.getElementById('statElevation').textContent = rp.elevationAvgMeters
+  ? `${rp.elevationAvgMeters}m avg`
+  : 'Data coming soon';
+document.getElementById('statElevRange').textContent =
+  rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : '';
+
+const depScore = (idx.deprivationScore || '').trim();
+document.getElementById('statDeprivation').textContent =
+  depScore && !depScore.startsWith('N/A')
+    ? depScore.split(' ')[0] + (depScore.includes('/ 10') ? ' / 10' : '')
+    : 'Data coming soon';
+
+document.getElementById('statHousehold').textContent =
+  idx.householdType && idx.householdType !== 'Live data pending'
+    ? idx.householdType
+    : 'Data coming soon';
       document.getElementById('statAge').textContent = r.indices.primaryAgeBand;
       document.getElementById('docInsiderNote').textContent = `“${r.insiderNote}”`;
       document.getElementById('insiderNoteEditor').value = r.insiderNote;
