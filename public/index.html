@@ -1,1125 +1,697 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HomeHunt — Bespoke UK Neighbourhood Intelligence</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <title>HomeHunt — Find a home, not just a house.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#1C1917',
+            burgundy: '#6D1D2C',
+            burgundyDark: '#521521',
+            gold: '#B99A70',
+            goldLight: '#D4BE9B',
+            cream: '#F5F0E8',
+            alabaster: '#FAF8F4',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
   <style>
     :root {
-      --bg: #1C1917;
-      --card: #302923;
-      --card-hover: #3a3129;
-      --text: #f5f0e8;
-      --muted: #b8aa99;
-      --accent: #6D1D2C;
-      --accent-hover: #832537;
+      --obsidian: #1C1917;
+      --burgundy: #6D1D2C;
       --gold: #B99A70;
-      --gold-soft: rgba(185, 154, 112, 0.16);
-      --border: rgba(185, 154, 112, 0.28);
+      --cream: #F5F0E8;
+      --alabaster: #FAF8F4;
+      --brand-accent: #6D1D2C;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html { scroll-behavior: smooth; }
     body {
-      background:
-        radial-gradient(ellipse 80% 45% at 50% -5%, rgba(109, 29, 44, 0.28), transparent 65%),
-        radial-gradient(ellipse 55% 35% at 88% 12%, rgba(185, 154, 112, 0.11), transparent 60%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--obsidian);
+      color: var(--cream);
+      overflow-x: hidden;
     }
-
-    .landing-hero { border-bottom: 1px solid var(--border); padding: 22px 16px 68px; }
-    .hero-inner { max-width: 1140px; margin: 0 auto; }
-    .top-nav {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding-bottom: 18px; border-bottom: 1px solid rgba(185, 154, 112, 0.14);
+    .hero-grid {
+      background-image:
+        radial-gradient(circle at 75% 30%, rgba(185, 154, 112, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(109, 29, 44, 0.18) 0%, transparent 50%),
+        linear-gradient(rgba(185, 154, 112, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(185, 154, 112, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
     }
-    .brand-mark { font-family: Georgia, serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); text-decoration: none; }
-    .brand-mark span { color: var(--gold); }
-    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.88rem; }
-    .nav-links a { color: var(--muted); text-decoration: none; }
-    .nav-links a:hover { color: var(--gold); }
-    .hero-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center; margin-top: 52px; }
-    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; margin-top: 32px; } }
-    .eyebrow {
-      display: inline-block; padding: 5px 12px; border-radius: 999px;
-      background: var(--gold-soft); border: 1px solid var(--border);
-      color: var(--gold); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    .glass-dark {
+      background: rgba(28, 25, 23, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(185, 154, 112, 0.22);
     }
-    .hero-title { margin-top: 18px; font-family: Georgia, serif; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.08; color: var(--text); }
-    .hero-title span { color: var(--gold); }
-    .hero-copy { margin-top: 16px; max-width: 58ch; color: var(--muted); font-size: 1rem; line-height: 1.65; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-    .hero-panel {
-      background: linear-gradient(160deg, rgba(48, 41, 35, 0.94), rgba(28, 25, 23, 0.96));
-      border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+    .editorial-paper {
+      background-color: var(--alabaster);
+      color: var(--obsidian);
+      box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.45);
     }
-    .hero-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-    .hero-stat { background: rgba(28, 25, 23, 0.65); border: 1px solid rgba(185, 154, 112, 0.18); border-radius: 10px; padding: 12px; }
-    .hero-stat strong { display: block; font-size: 1.25rem; color: var(--gold); font-family: Georgia, serif; }
-    .hero-stat span { font-size: 0.78rem; color: var(--muted); }
-    .features-strip {
-      max-width: 1140px; margin: -28px auto 28px; padding: 0 16px;
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    .watermark-overlay { position: relative; }
+    .watermark-overlay::after {
+      content: "SAMPLE PREVIEW • HOMEHUNT";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: clamp(1.5rem, 4vw, 3rem);
+      letter-spacing: 0.28em;
+      color: rgba(109, 29, 44, 0.055);
+      transform: rotate(-18deg);
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
     }
-    @media (max-width: 860px) { .features-strip { grid-template-columns: 1fr; margin-top: 20px; } }
-    .feat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
-    .feat-card h3 { font-size: 0.95rem; color: var(--gold); margin-bottom: 6px; }
-    .feat-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
-
-    .container { max-width: 1140px; margin: 0 auto; padding: 24px 16px 56px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
-    h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text); font-family: Georgia, serif; }
-    h1 span { color: var(--gold); }
-    .brand-bar { display: flex; align-items: center; gap: 12px; }
-    .brand-logo { max-height: 44px; max-width: 140px; border-radius: 6px; display: none; object-fit: contain; }
-    .agent-meta { font-size: 0.8rem; color: var(--gold); margin-top: 2px; }
-    .search-bar { display: flex; gap: 8px; flex: 1; max-width: 640px; flex-wrap: wrap; position: relative; }
-    input, textarea {
-      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
-      font-size: 0.92rem; background: var(--card); color: var(--text);
-    }
-    input.pc-input { flex: 1; min-width: 130px; text-transform: uppercase; }
-    input::placeholder, textarea::placeholder { color: var(--muted); }
-    input:focus, textarea:focus { outline: none; border-color: var(--gold); }
-    button, .btn-link {
-      padding: 10px 16px; background: var(--accent); color: #f5f0e8; border: 1px solid var(--gold);
-      border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-    }
-    button:hover, .btn-link:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: wait; }
-    .btn-secondary { background: var(--card); color: var(--gold); border: 1px solid var(--border); }
-    .btn-secondary:hover { background: var(--card-hover); border-color: var(--gold); }
-
-    .autocomplete {
-      position: absolute; top: 46px; left: 0; width: 220px; z-index: 1000;
-      background: var(--card); border: 1px solid var(--gold); border-radius: 10px;
-      overflow: hidden; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    }
-    .autocomplete div { padding: 8px 12px; font-size: 0.85rem; cursor: pointer; }
-    .autocomplete div:hover { background: var(--accent); }
-
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.28); }
-    .panel-title { font-size: 0.85rem; font-weight: 600; color: var(--gold); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .panel-title span { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-      background: rgba(28, 25, 23, 0.55); color: var(--text); font-size: 0.82rem; font-weight: 500;
-      cursor: pointer; transition: 0.15s; user-select: none;
-    }
-    .chip:hover { border-color: var(--gold); color: var(--gold); }
-    .chip.active { background: var(--accent); color: #f5f0e8; border-color: var(--gold); }
-
-    .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
-    .status { margin-bottom: 14px; color: var(--muted); font-size: 0.92rem; }
-    .error { color: #fecaca; background: #5a1824; border: 1px solid #9e3346; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; display: none; }
-    .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; align-items: start; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.3); margin-bottom: 14px; break-inside: avoid; }
-    #map { height: 440px; width: 100%; border-radius: 10px; border: 1px solid var(--border); }
-    .leaflet-tile-pane.dark-map-filter { filter: invert(100%) hue-rotate(180deg) brightness(0.92) contrast(1.05) sepia(0.18); }
-    .leaflet-control-layers { background: var(--card) !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
-    .summary-box { background: linear-gradient(135deg, #3c1720 0%, #302923 100%); border-color: var(--gold); }
-    .score-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 12px; }
-    .badge {
-      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem;
-      font-weight: 600; background: var(--gold-soft); color: var(--gold);
-      border: 1px solid rgba(185, 154, 112, 0.35); margin-bottom: 6px; letter-spacing: 0.03em;
-    }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .toolbar-title { font-size: 0.9rem; font-weight: 600; color: var(--gold); letter-spacing: 0.03em; text-transform: uppercase; }
-    .toolbar-actions button { padding: 5px 10px; font-size: 0.78rem; margin-left: 6px; }
-
-    .chat-box { background: rgba(28, 25, 23, 0.45); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; }
-    .chat-row { display: flex; gap: 8px; margin-top: 8px; }
-    .chat-row input { flex: 1; background: var(--bg); }
-    .chat-answer { margin-top: 10px; padding: 10px 12px; background: var(--card); border-left: 3px solid var(--gold); border-radius: 6px; font-size: 0.88rem; line-height: 1.5; display: none; }
-
-    .cmp-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
-    .cmp-table th, .cmp-table td { padding: 8px 10px; border-bottom: 1px solid rgba(185, 154, 112, 0.2); text-align: left; }
-    .cmp-table th { color: var(--gold); font-weight: 600; }
-
-    details.factor { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; break-inside: avoid; }
-    details.factor.is-priority { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(185, 154, 112, 0.3); }
-    details.factor summary {
-      list-style: none; cursor: pointer; padding: 12px 14px; font-size: 0.9rem; font-weight: 600;
-      display: flex; justify-content: space-between; align-items: center; user-select: none; gap: 8px; color: var(--text);
-    }
-    details.factor summary::-webkit-details-marker { display: none; }
-    details.factor summary:hover { background: var(--card-hover); }
-    .factor-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .chevron { transition: transform 0.2s ease; color: var(--gold); font-size: 0.72rem; }
-    details.factor[open] .chevron { transform: rotate(90deg); }
-    .pill {
-      font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: rgba(28, 25, 23, 0.65); color: var(--muted); white-space: nowrap;
-      border: 1px solid rgba(185, 154, 112, 0.2);
-    }
-    .pill.live { background: var(--gold-soft); color: var(--gold); border-color: rgba(185, 154, 112, 0.45); }
-    .priority-tag {
-      font-size: 0.66rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;
-      background: var(--accent); color: #f5f0e8; border: 1px solid var(--gold);
-      text-transform: uppercase; letter-spacing: 0.04em;
-    }
-    .factor-body { padding: 0 14px 12px 14px; border-top: 1px solid var(--border); font-size: 0.87rem; color: var(--text); line-height: 1.5; background: rgba(28, 25, 23, 0.28); }
-    ul { list-style: none; margin-top: 6px; }
-    li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(185, 154, 112, 0.14); font-size: 0.85rem; gap: 8px; }
-    li:last-child { border-bottom: none; }
-    .meta { color: var(--muted); font-size: 0.79rem; white-space: nowrap; }
-    .poi-link { color: var(--text); font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(185, 154, 112, 0.55); cursor: pointer; }
-    .poi-link:hover { color: var(--gold); border-bottom: 1px solid var(--gold); }
-    .review-link {
-      color: var(--gold); font-size: 0.74rem; text-decoration: none; margin-left: 6px;
-      padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(185, 154, 112, 0.35);
-      background: rgba(185, 154, 112, 0.1); white-space: nowrap;
-    }
-    .review-link:hover { background: var(--gold); color: #1C1917; }
-    .ext-link { color: var(--gold); text-decoration: none; font-weight: 600; }
-    .ext-link:hover { text-decoration: underline; }
-    .subheading { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold); margin-top: 10px; font-weight: 600; }
-    .disclaimer { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
-    .results { display: none; }
-    .legend { display: flex; gap: 8px; font-size: 0.78rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; align-items: center; }
-    .legend-btn {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
-      background: rgba(28,25,23,0.55); border: 1px solid var(--border); color: var(--text);
-      font-size: 0.75rem; cursor: pointer;
-    }
-    .legend-btn.off { opacity: 0.4; text-decoration: line-through; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .insider-display { display: none; margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--gold); background: rgba(185,154,112,0.1); border-radius: 6px; font-size: 0.88rem; }
-    .cta-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-
+    .watermark-overlay.unlocked::after { display: none; }
+    .brand-accent-text { color: var(--brand-accent); }
+    .brand-accent-bg { background-color: var(--brand-accent); }
+    .brand-accent-border { border-color: var(--brand-accent); }
     @media print {
-      body { background: #fff; color: #1C1917; padding: 0; }
-      .landing-hero, .features-strip, .search-bar, .no-print, .toolbar-actions, .chat-box, .review-link, .autocomplete { display: none !important; }
-      .card, details.factor, .summary-box, .factor-body, .insider-display { background: #fff !important; color: #1C1917 !important; box-shadow: none; border-color: #B99A70 !important; }
-      .leaflet-tile-pane { filter: none !important; }
-      h1, h1 span, .toolbar-title, .badge, .pill.live, .poi-link, .ext-link, details.factor summary, .subheading, .agent-meta { color: #1C1917 !important; }
-      .grid { grid-template-columns: 1fr 1fr; }
-      #map { height: 300px; }
+      body { background: #FFFFFF !important; color: #1C1917 !important; }
+      .no-print { display: none !important; }
+      #report-section { padding: 0 !important; background: #FFFFFF !important; }
+      .editorial-paper { box-shadow: none !important; border: none !important; }
+      .watermark-overlay::after { display: none !important; }
     }
   </style>
 </head>
-<body id="top">
-  <section class="landing-hero no-print">
-    <div class="hero-inner">
-      <nav class="top-nav">
-        <a href="#top" class="brand-mark">Home<span>Hunt</span></a>
-        <div class="nav-links">
-          <a href="#features">Data Layers</a>
-          <a href="#tool">Live Scanner</a>
-          <button type="button" class="btn-secondary" id="jumpBrandingBtn" style="padding:7px 12px; font-size:0.82rem;">Agent White-Label</button>
+<body class="antialiased selection:bg-burgundy selection:text-cream">
+  <header class="no-print sticky top-0 z-40 border-b border-gold/15 bg-obsidian/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+      <a href="#" class="flex items-center gap-3">
+        <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="HomeHunt Logo">
+          <path d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
+          <path d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
+          <path d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+        <div class="leading-none">
+          <span class="block font-serif text-2xl font-semibold tracking-wide text-cream">HomeHunt</span>
+          <span class="block text-[9px] font-medium uppercase tracking-[0.22em] text-gold">Find a home, not just a house</span>
         </div>
+      </a>
+      <nav class="hidden md:flex items-center gap-8 text-sm text-cream/80">
+        <a href="#platform" class="hover:text-gold transition">Platform</a>
+        <a href="#report-section" class="hover:text-gold transition">Sample Brief</a>
+        <a href="#pilot" class="hover:text-gold transition">Founding Pilot</a>
       </nav>
-
-      <div class="hero-grid">
-        <div>
-          <span class="eyebrow">UK Street Intelligence · homehuntapp.co.uk</span>
-          <h2 class="hero-title">Know the street <span>before the viewing.</span></h2>
-          <p class="hero-copy">
-            Instant 20-layer neighbourhood briefings combining live OpenStreetMap amenities, walking routes, police crime data, flood alerts, air quality, Land Registry sales, and AI Q&A.
-          </p>
-          <div class="hero-actions">
-            <a href="#tool" class="btn-link">Launch Live Postcode Tool ↓</a>
-            <button type="button" class="btn-secondary" id="heroDemoBtn">Run Sample (NG18 1AB)</button>
-          </div>
-        </div>
-
-        <div class="hero-panel">
-          <div style="font-size:0.8rem; color:var(--gold); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Intelligence Coverage</div>
-          <div class="hero-stat-grid">
-            <div class="hero-stat"><strong>20</strong><span>Live & Official Layers</span></div>
-            <div class="hero-stat"><strong>24h</strong><span>Persistent Cache</span></div>
-            <div class="hero-stat"><strong>2x</strong><span>Side-by-Side Compare</span></div>
-            <div class="hero-stat"><strong>PDF</strong><span>Agent White-Label</span></div>
-          </div>
-        </div>
+      <div class="flex items-center gap-3">
+        <button id="partnerBtn" onclick="openPartnerModal()" class="rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian">Partner Access</button>
+        <a href="#pilot" class="hidden sm:inline-flex rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream transition hover:bg-burgundyDark">Request Pilot</a>
       </div>
     </div>
-  </section>
+  </header>
 
-  <section id="features" class="features-strip no-print">
-    <div class="feat-card">
-      <h3>Interactive Route Map</h3>
-      <p>Click any supermarket, café, school, or station to draw a live walking route and 5/10-minute rings.</p>
-    </div>
-    <div class="feat-card">
-      <h3>Candid AI Briefings</h3>
-      <p>Ask follow-up questions grounded strictly in verified local figures before booking a viewing.</p>
-    </div>
-    <div class="feat-card">
-      <h3>B2B2C Estate Agent Packs</h3>
-      <p>Stamp your agency name, accent colour, logo, and insider notes onto shareable links and PDFs.</p>
-    </div>
-  </section>
-
-  <div class="container" id="tool">
-    <header>
-      <div class="brand-bar">
-        <img id="headerLogo" class="brand-logo" alt="Agency logo" />
-        <div>
-          <h1 id="headerBrand">Home<span>Hunt</span></h1>
-          <p id="headerSub" style="color: var(--muted); font-size: 0.86rem;">Bespoke UK Neighbourhood Intelligence</p>
-          <p id="headerAgentMeta" class="agent-meta"></p>
+  <section class="no-print hero-grid relative overflow-hidden border-b border-gold/15">
+    <div class="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-12 lg:py-28 items-center">
+      <div class="lg:col-span-7 space-y-7">
+        <div class="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gold">
+          <span class="h-1.5 w-1.5 rounded-full bg-gold animate-pulse"></span>
+          UK Neighbourhood Intelligence • Founding Rollout
         </div>
-      </div>
-
-      <div class="search-bar">
-        <form id="searchForm" style="display:flex; gap:8px; flex:1; flex-wrap:wrap;" autocomplete="off">
-          <input class="pc-input" type="text" id="postcodeInput" placeholder="Postcode (e.g. DE72 3PP)" value="DE72 3PP" required />
-          <div id="autocompleteBox" class="autocomplete"></div>
-          <input class="pc-input" type="text" id="compareInput" placeholder="Compare postcode (optional)" />
-          <button type="submit" id="submitBtn">Generate</button>
-        </form>
-        <button type="button" id="shareBtn" class="btn-secondary" style="display:none;">Copy Link</button>
-        <button type="button" id="printBtn" class="btn-secondary" style="display:none;">Save PDF</button>
-      </div>
-    </header>
-
-    <details id="brandingDetails" class="panel no-print">
-      <summary style="cursor:pointer; color:var(--gold); font-size:0.86rem; font-weight:600; list-style:none;">
-        ⚙ Estate Agent White-Label Branding & Insider Notes <span style="color:var(--muted); font-weight:400;">(auto-saved locally & stamped on PDF)</span>
-      </summary>
-      <div class="agent-grid">
-        <input type="text" id="agencyName" placeholder="Agency name (e.g. Smith & Co)" />
-        <input type="text" id="agentContact" placeholder="Agent name / phone / email" />
-        <div style="display:flex; align-items:center; gap:8px;">
-          <label for="agencyColor" style="font-size:0.8rem; color:var(--muted);">Accent:</label>
-          <input type="color" id="agencyColor" value="#6D1D2C" style="padding:2px; height:38px; width:56px; cursor:pointer;" />
-        </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <label for="agencyLogo" style="font-size:0.8rem; color:var(--muted);">Logo:</label>
-          <input type="file" id="agencyLogo" accept="image/*" style="font-size:0.75rem; padding:6px;" />
-        </div>
-      </div>
-      <textarea id="insiderNotes" rows="2" placeholder="Agent's Local Insider Notes..." style="width:100%; margin-top:8px;"></textarea>
-    </details>
-
-    <div class="panel no-print">
-      <div class="panel-title">
-        What matters most to you? <span>Select priorities to bring them to the top (all 20 stay available)</span>
-      </div>
-      <div class="chips" id="priorityChips">
-        <button type="button" class="chip" data-group="lifestyle">Supermarkets, Pubs & Cafés
-        <button type="button" class="chip" data-group="outdoors">Dog Walks & Parks</button>
-        <button type="button" class="chip" data-group="family">Schools & Family</button>
-        <button type="button" class="chip" data-group="peace">Quiet & Low Noise</button>
-        <button type="button" class="chip" data-group="safety">Safety & Crime</button>
-        <button type="button" class="chip" data-group="commute">Transport & Broadband</button>
-        <button type="button" class="chip" data-group="property">Property Value & Risk</button>
-      </div>
-    </div>
-
-    <div id="errorBox" class="error"></div>
-    <div id="statusText" class="status no-print">Press <strong>/</strong> to focus postcode, pick priorities, and generate your brief.</div>
-
-    <div id="results" class="results">
-      <div class="card summary-box">
-        <span class="badge" id="postcodeBadge"></span>
-        <h2 id="locationTitle" style="font-size:1.1rem; margin-bottom:6px; font-family: Georgia, serif;"></h2>
-        <p id="aiSummary" style="line-height: 1.55; font-size: 0.94rem;"></p>
-
-        <div class="score-row">
-          <div style="width:170px; height:170px; flex-shrink:0;">
-            <canvas id="scoreChart"></canvas>
-          </div>
-          <div id="scoreBreakdown" style="flex:1; min-width:200px; font-size:0.86rem; line-height:1.8;"></div>
-        </div>
-
-        <div id="insiderDisplay" class="insider-display">
-          <strong style="color:var(--gold);">Agent's Local Insider Note:</strong>
-          <p id="insiderText" style="margin-top:4px;"></p>
-        </div>
-
-        <div class="chat-box no-print">
-          <div style="font-size:0.82rem; font-weight:600; color:var(--gold); margin-bottom:6px;">Ask HomeHunt about this postcode</div>
-          <div class="chips" id="presetChips">
-            <button type="button" class="chip" data-q="Is this a good spot for someone with a dog?">Good for dogs?</button>
-            <button type="button" class="chip" data-q="How noisy is it near main roads or rail lines?">How noisy is it?</button>
-            <button type="button" class="chip" data-q="What is the nearest train station and commute access?">Train commute?</button>
-            <button type="button" class="chip" data-q="Is there anything I should be cautious about before viewing?">Any watch-outs?</button>
-          </div>
-          <form class="chat-row" id="askForm">
-            <input type="text" id="askInput" placeholder="Ask a specific question grounded in this brief..." />
-            <button type="submit" id="askBtn">Ask</button>
+        <h1 class="font-serif text-5xl font-semibold leading-[1.06] tracking-tight text-cream sm:text-6xl lg:text-7xl">
+          Find a home, <br /><span class="italic text-gold">not just a house.</span>
+        </h1>
+        <p class="max-w-xl text-base leading-relaxed text-cream/75 sm:text-lg">
+          Property portals show you four walls and a floorplan. HomeHunt delivers curated, AI-structured neighbourhood briefings for homebuyers and white-label reports for UK estate agencies.
+        </p>
+        <div class="glass-dark rounded-2xl p-2 sm:p-2.5 max-w-xl shadow-2xl">
+          <form id="heroPostcodeForm" class="flex flex-col sm:flex-row gap-2">
+            <input id="heroPostcodeInput" type="text" value="NG18 5FH" placeholder="Enter UK postcode (e.g. NG18 5FH)" class="flex-1 rounded-xl bg-transparent px-4 py-3 text-sm font-medium uppercase tracking-wider text-cream placeholder:text-cream/40 focus:outline-none focus:ring-1 focus:ring-gold/50" />
+            <button type="submit" class="rounded-xl bg-burgundy px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-cream transition hover:bg-burgundyDark shrink-0">View Brief →</button>
           </form>
-          <div id="chatAnswer" class="chat-answer"></div>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[11px] text-cream/55">
+            <span>Public showcase unlocked: <button type="button" onclick="scrollToSample()" class="text-gold underline hover:text-goldLight">NG18 5FH (High Oakham Park)</button></span>
+            <span id="heroGateLabel">Other postcodes require Partner Code</span>
+          </div>
         </div>
       </div>
 
-      <div class="card cta-card no-print">
-        <div>
-          <strong style="color:var(--gold); font-size:0.95rem;">Interested in viewing around <span id="ctaPostcode"></span>?</strong>
-          <p id="ctaContactLine" style="color:var(--muted); font-size:0.84rem; margin-top:2px;">Copy a pre-filled viewing enquiry for your agent.</p>
+      <div class="lg:col-span-5">
+        <div class="glass-dark rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+          <div class="flex items-center justify-between border-b border-gold/20 pb-4">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Live Engine Status</p>
+              <p class="font-serif text-xl text-cream">Dual-Surface Architecture</p>
+            </div>
+            <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">Online</span>
+          </div>
+          <div class="mt-5 space-y-3 text-sm">
+            <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
+              <span class="text-cream/75">B2C Discovery Layer</span>
+              <span class="font-medium text-gold">Dark Obsidian UI</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
+              <span class="text-cream/75">Agency Export Layer</span>
+              <span class="font-medium text-cream">Editorial Light PDF</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
+              <span class="text-cream/75">Reference Showcase</span>
+              <span class="font-medium text-gold">NG18 5FH • Mansfield</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
+              <span class="text-cream/75">White-Label Control</span>
+              <span id="statusCardMode" class="font-medium text-cream/60">Partner Code Locked</span>
+            </div>
+          </div>
+          <div class="mt-6 flex items-center justify-between pt-4 border-t border-gold/15 text-xs text-cream/60">
+            <span>Built in the UK for estate agencies</span>
+            <button onclick="openPartnerModal()" class="text-gold hover:underline font-medium">Unlock Studio →</button>
+          </div>
         </div>
-        <button type="button" class="btn-secondary" id="enquiryBtn">Copy Viewing Enquiry</button>
       </div>
+    </div>
+  </section>
 
-      <div id="compareCard" class="card" style="display:none;">
-        <h2 style="font-size:1rem; color:var(--gold); margin-bottom:6px;">Side-by-Side Comparison</h2>
-        <table class="cmp-table" id="compareTable"></table>
+  <section id="platform" class="no-print border-b border-gold/15 bg-[#171412] py-20">
+    <div class="mx-auto max-w-7xl px-6">
+      <div class="max-w-2xl">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Why Agencies Partner With Us</p>
+        <h2 class="mt-3 font-serif text-4xl font-semibold text-cream sm:text-5xl">Turning raw local data into client trust.</h2>
+        <p class="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">Buyers don’t just purchase a property—they buy a street, a school catchment, a commute, and a sense of belonging.</p>
       </div>
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
+          <h3 class="font-serif text-2xl text-cream">Win Valuation Pitches</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Leave vendors with a bespoke neighbourhood brief branded to your agency.</p>
+        </div>
+        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
+          <h3 class="font-serif text-2xl text-cream">100% White-Label Control</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Swap in your agency’s logo, brand colour, and Local Insider Note for unwatermarked PDFs.</p>
+        </div>
+        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
+          <h3 class="font-serif text-2xl text-cream">Better-Informed Viewings</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Surface schools, elevation, road status, rail links, and demographics before viewings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <div class="grid">
+  <section id="report-section" class="bg-cream py-20 px-4 sm:px-6">
+    <div class="mx-auto max-w-5xl">
+      <div class="no-print mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div class="card" style="padding: 12px;">
-            <div id="map"></div>
-            <div class="legend no-print" id="mapLegend">
-              <button type="button" class="legend-btn" data-layer="supermarkets"><span class="dot" style="background:#B99A70;"></span>Supermarkets</button>
-              <button type="button" class="legend-btn" data-layer="pubs"><span class="dot" style="background:#a855f7;"></span>Pubs</button>
-              <button type="button" class="legend-btn" data-layer="cafes"><span class="dot" style="background:#d97706;"></span>Cafés
-              <button type="button" class="legend-btn" data-layer="butchers_bakeries"><span class="dot" style="background:#ec4899;"></span>Butchers/Bakeries</button>
-              <button type="button" class="legend-btn" data-layer="green"><span class="dot" style="background:#4f7755;"></span>Parks</button>
-              <button type="button" class="legend-btn" data-layer="schools"><span class="dot" style="background:#c07f3e;"></span>Schools</button>
-              <button type="button" class="legend-btn" data-layer="other"><span class="dot" style="background:#8e7d9b;"></span>Transport & Other</button>
-              <button type="button" class="btn-secondary" style="padding:3px 9px; font-size:0.75rem; margin-left:auto;" id="resetMapBtn">Reset map</button>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-burgundy">Editorial Light-Theme Output</p>
+          <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="toggleBrandingBtn" onclick="handleGatedAction('branding')" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy">
+            <span id="brandingLockIcon">🔒</span> White-Label Customiser
+          </button>
+          <button id="exportPdfBtn" onclick="handleGatedAction('export')" class="inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm transition hover:bg-burgundyDark">
+            <span id="exportLockIcon">🔒</span> Export Clean PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="partnerStudioBar" class="no-print mb-6 hidden rounded-2xl border border-gold/40 bg-obsidian p-5 text-cream shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gold/20 pb-4">
+          <div class="flex items-center gap-3">
+            <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">Partner Unlocked</span>
+            <span id="activePartnerName" class="text-sm font-medium text-cream">Founding Partner</span>
+            <span id="remainingReportsBadge" class="text-xs text-gold"></span>
+          </div>
+          <button onclick="logoutPartner()" class="text-xs text-cream/60 hover:text-gold underline">Lock Studio</button>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Generate Any UK Postcode</label>
+            <div class="flex gap-2">
+              <input id="studioPostcodeInput" type="text" placeholder="e.g. SW3 4LY" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs uppercase text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+              <button onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0">Run</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Name (White-Label)</label>
+            <input id="customAgencyName" type="text" placeholder="e.g. Savills Mansfield" oninput="applyWhiteLabel()" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Brand Colour</label>
+              <input id="customBrandColor" type="color" value="#6D1D2C" oninput="applyWhiteLabel()" class="h-8 w-full cursor-pointer rounded-lg border border-gold/30 bg-transparent p-0.5" />
+            </div>
+            <div class="flex-1">
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Logo</label>
+              <label class="flex h-8 cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10">
+                Upload
+                <input id="customLogoUpload" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+              </label>
             </div>
           </div>
         </div>
+      </div>
 
-        <div>
-          <div class="toolbar">
-            <span class="toolbar-title">20 Neighbourhood Factors</span>
-            <div class="toolbar-actions">
-              <button type="button" class="btn-secondary" id="expandAllBtn">Expand all</button>
-              <button type="button" class="btn-secondary" id="collapseAllBtn">Collapse all</button>
+      <article id="editorialDocument" class="editorial-paper watermark-overlay rounded-2xl border border-gold/40 overflow-hidden">
+        <div class="border-b border-gold/30 bg-white px-6 py-8 sm:px-10">
+          <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div class="flex items-center gap-3">
+                <img id="docAgencyLogo" src="" alt="" class="hidden h-9 w-auto object-contain" />
+                <p id="docAgencyBadge" class="text-[11px] font-semibold uppercase tracking-[0.22em] brand-accent-text">HomeHunt Reference Showcase</p>
+              </div>
+              <h3 id="docStreet" class="mt-2 font-serif text-4xl font-semibold text-obsidian sm:text-5xl">High Oakham Park</h3>
+              <p id="docSubtitle" class="mt-1 text-sm text-obsidian/70">NG18 5FH • Mansfield, Nottinghamshire • Lindhurst Ward</p>
+            </div>
+            <div class="text-left sm:text-right">
+              <span class="inline-block rounded-full border border-gold/50 bg-cream px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian">Neighbourhood Brief</span>
+              <p id="docCoords" class="mt-2 font-mono text-xs text-obsidian/55">53.126248, -1.197439 • SK537591</p>
             </div>
           </div>
-          <div id="factorsList"></div>
+          <p id="docSummary" class="mt-6 max-w-3xl text-sm leading-relaxed text-obsidian/80 sm:text-base"></p>
         </div>
+
+        <div class="no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
+          <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap">Overview</button>
+          <button onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Schools & Education</button>
+          <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Transport & Access</button>
+          <button onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Sold Comparables</button>
+        </div>
+
+        <div class="px-6 py-8 sm:px-10 space-y-8">
+          <div id="tab-overview" class="tab-panel space-y-6">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div class="rounded-xl border border-gold/30 bg-white p-4">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Road Status</p>
+                <p id="statRoadType" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                <p id="statRoadLength" class="text-xs text-obsidian/60"></p>
+              </div>
+              <div class="rounded-xl border border-gold/30 bg-white p-4">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Elevation</p>
+                <p id="statElevation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                <p id="statElevRange" class="text-xs text-obsidian/60"></p>
+              </div>
+              <div class="rounded-xl border border-gold/30 bg-white p-4">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Deprivation Index</p>
+                <p id="statDeprivation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                <p class="text-xs text-obsidian/60">Non-deprived enclave</p>
+              </div>
+              <div class="rounded-xl border border-gold/30 bg-white p-4">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Household Profile</p>
+                <p id="statHousehold" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                <p id="statAge" class="text-xs text-obsidian/60"></p>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-schools" class="tab-panel hidden">
+            <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
+              <table class="w-full text-left text-sm">
+                <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
+                  <tr>
+                    <th class="px-5 py-3">Institution</th>
+                    <th class="px-5 py-3">Type</th>
+                    <th class="px-5 py-3">Distance</th>
+                    <th class="px-5 py-3">Rating / Note</th>
+                  </tr>
+                </thead>
+                <tbody id="schoolsTableBody" class="divide-y divide-gold/15"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tab-transport" class="tab-panel hidden">
+            <div id="transportList" class="grid gap-4 sm:grid-cols-3"></div>
+          </div>
+
+          <div id="tab-sales" class="tab-panel hidden">
+            <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
+              <table class="w-full text-left text-sm">
+                <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
+                  <tr>
+                    <th class="px-5 py-3">Address</th>
+                    <th class="px-5 py-3">Last Sold</th>
+                    <th class="px-5 py-3 text-right">Recorded Price</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody" class="divide-y divide-gold/15"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] brand-accent-text">Agent’s Local Insider Note</p>
+              <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline">🔒 Edit with Partner Code</button>
+            </div>
+            <p id="docInsiderNote" class="mt-2.5 font-serif text-lg italic leading-relaxed text-obsidian/85"></p>
+            <textarea id="insiderNoteEditor" rows="3" oninput="syncInsiderNote()" class="no-print mt-3 hidden w-full rounded-lg border border-gold/40 bg-cream/40 p-3 text-sm text-obsidian focus:border-burgundy focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-gold/25 bg-cream/60 px-6 py-4 sm:px-10 text-[11px] text-obsidian/60">
+          <span>Prepared via <strong class="text-obsidian">HomeHunt</strong> • Find a home, not just a house.</span>
+          <span id="docFooterRight">homehuntapp.co.uk • Intelligence Report</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="pilot" class="no-print border-t border-gold/15 bg-obsidian py-24 px-6">
+    <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-12 items-center">
+      <div class="lg:col-span-5 space-y-5">
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Founding Rollout</p>
+        <h2 class="font-serif text-4xl font-semibold text-cream sm:text-5xl">Request a Founding Partner Pilot</h2>
+        <p class="text-sm leading-relaxed text-cream/70 sm:text-base">Send us your branch details and we’ll issue a private Partner Access Code and prepare your first three listing briefs.</p>
       </div>
+      <div class="lg:col-span-7">
+        <form id="pilotForm" class="glass-dark rounded-3xl p-7 sm:p-9 space-y-5">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label for="pilotName" class="block text-[11px] font-semibold uppercase tracking-wider text-gold mb-2">Full Name</label>
+              <input id="pilotName" name="name" type="text" required placeholder="e.g. James Bennett" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+            </div>
+            <div>
+              <label for="pilotAgency" class="block text-[11px] font-semibold uppercase tracking-wider text-gold mb-2">Estate Agency</label>
+              <input id="pilotAgency" name="agency" type="text" required placeholder="e.g. Bennett & Co." class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label for="pilotPostcode" class="block text-[11px] font-semibold uppercase tracking-wider text-gold mb-2">Branch Postcode</label>
+              <input id="pilotPostcode" name="postcode" type="text" required placeholder="e.g. NG18 1HA" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm uppercase text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+            </div>
+            <div>
+              <label for="pilotEmail" class="block text-[11px] font-semibold uppercase tracking-wider text-gold mb-2">Work Email</label>
+              <input id="pilotEmail" name="email" type="email" required placeholder="you@agency.co.uk" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+            </div>
+          </div>
+          <button id="pilotSubmitBtn" type="submit" class="w-full rounded-xl bg-burgundy py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Request Founding Partner Pilot</button>
+          <p id="pilotFeedback" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
+    <p class="font-serif text-lg text-cream">HomeHunt</p>
+    <p class="mt-1 tracking-wide">Find a home, not just a house. • homehuntapp.co.uk</p>
+  </footer>
+
+  <div id="partnerModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-dark w-full max-w-md rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Studio</p>
+          <h3 class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
+        </div>
+        <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none">×</button>
+      </div>
+      <p class="mt-3 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, unwatermarked PDF exports, and custom Insider Notes.</p>
+      <form id="partnerLoginForm" class="mt-5 space-y-4">
+        <input id="partnerCodeInput" type="text" required placeholder="Enter code (demo: HH-PILOT-2026)" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+        <p id="partnerError" class="hidden text-xs text-red-400"></p>
+        <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Unlock Partner Studio</button>
+      </form>
     </div>
   </div>
 
   <script>
-    function escapeHtml(str){return String(str==null?"":str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+    let partnerToken = localStorage.getItem('hh_partner_token') || null;
+    let activeReport = null;
 
-    var FACTORS = [
-      { id: 'essentials', num: 1, title: 'Supermarkets, Pubs, Cafés & Bakeries', group: 'lifestyle' },
-      { id: 'green', num: 2, title: 'Dog Walks & Green Spaces', group: 'outdoors' },
-      { id: 'schools', num: 3, title: 'Schools Nearby', group: 'family' },
-      { id: 'noise', num: 4, title: 'Noise & Traffic Proximity', group: 'peace' },
-      { id: 'crime', num: 5, title: 'Safety & Crime', group: 'safety' },
-      { id: 'broadband', num: 6, title: 'Broadband & Fibre Speeds', group: 'commute' },
-      { id: 'mobile', num: 7, title: 'Mobile Signal (4G / 5G)', group: 'commute' },
-      { id: 'flood', num: 8, title: 'Flood Risk (Live EA Alerts)', group: 'property' },
-      { id: 'transport', num: 9, title: 'Train Stations & Public Transport', group: 'commute' },
-      { id: 'roads', num: 10, title: 'Road Accessibility & Motorways', group: 'commute' },
-      { id: 'air', num: 11, title: 'Air Quality Index', group: 'peace' },
-      { id: 'health', num: 12, title: 'GP Surgeries, Dentists & Hospitals', group: 'family' },
-      { id: 'fitness', num: 13, title: 'Gyms, Pools & Leisure Centres', group: 'lifestyle' },
-      { id: 'childcare', num: 14, title: 'Childcare & Nurseries', group: 'family' },
-      { id: 'ev', num: 15, title: 'EV Charging Points', group: 'commute' },
-      { id: 'planning', num: 16, title: 'Local Plans to Build (Within 1 Mile)', group: 'property' },
-      { id: 'heritage', num: 17, title: 'Conservation Areas & Heritage', group: 'property' },
-      { id: 'tax', num: 18, title: 'Council Tax Band & Authority', group: 'property' },
-      { id: 'prices', num: 19, title: 'Sold Prices & EPC Ratings', group: 'property' },
-      { id: 'walkability', num: 20, title: 'Walkability & AllTrails Paths', group: 'outdoors' }
-    ];
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadSampleReport();
+      if (partnerToken) await verifyExistingSession();
+      wireEvents();
+    });
 
-    var selectedGroups = new Set();
-    var lastData = null;
+    function wireEvents() {
+      document.getElementById('heroPostcodeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('heroPostcodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
+        if (!raw || raw === 'NG185FH') {
+          scrollToSample();
+          return;
+        }
+        if (!partnerToken) {
+          openPartnerModal(`Enter a Partner Code to generate a live brief for ${raw}.`);
+          return;
+        }
+        document.getElementById('studioPostcodeInput').value = raw;
+        await generateLiveReport();
+      });
 
-    function applyBranding() {
-      var agency = document.getElementById('agencyName').value.trim();
-      var contact = document.getElementById('agentContact').value.trim();
-      var color = document.getElementById('agencyColor').value;
-      var notes = document.getElementById('insiderNotes').value.trim();
+      document.getElementById('partnerLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('partnerCodeInput').value.trim();
+        const errEl = document.getElementById('partnerError');
+        errEl.classList.add('hidden');
+        try {
+          const res = await fetch('/api/partner/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Verification failed.');
+          partnerToken = data.token;
+          localStorage.setItem('hh_partner_token', partnerToken);
+          unlockPartnerUI(data.agency, data.remainingReports);
+          closePartnerModal();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        }
+      });
 
-      document.documentElement.style.setProperty('--accent', color);
-      var brandEl = document.getElementById('headerBrand');
-      if (agency) {
-        brandEl.textContent = agency;
-        document.getElementById('headerSub').textContent = 'Powered by HomeHunt Neighbourhood Intelligence';
-      } else {
-        brandEl.innerHTML = 'Home<span>Hunt</span>';
-        document.getElementById('headerSub').textContent = 'Bespoke UK Neighbourhood Intelligence';
-      }
-      document.getElementById('headerAgentMeta').textContent = contact;
-      document.getElementById('ctaContactLine').textContent = contact
-        ? 'Agent contact: ' + contact
-        : 'Copy a pre-filled viewing enquiry for your agent.';
-
-      var insiderBox = document.getElementById('insiderDisplay');
-      if (notes) {
-        document.getElementById('insiderText').textContent = notes;
-        insiderBox.style.display = 'block';
-      } else {
-        insiderBox.style.display = 'none';
-      }
-
-      try {
-        var existing = JSON.parse(localStorage.getItem('hh_branding') || '{}');
-        existing.agency = agency;
-        existing.contact = contact;
-        existing.color = color;
-        existing.notes = notes;
-        localStorage.setItem('hh_branding', JSON.stringify(existing));
-      } catch (e) {}
+      document.getElementById('pilotForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('pilotSubmitBtn');
+        const feedback = document.getElementById('pilotFeedback');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        const payload = {
+          name: document.getElementById('pilotName').value.trim(),
+          agency: document.getElementById('pilotAgency').value.trim(),
+          postcode: document.getElementById('pilotPostcode').value.trim(),
+          email: document.getElementById('pilotEmail').value.trim()
+        };
+        try {
+          const res = await fetch('/api/pilot-request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Could not submit request.');
+          feedback.textContent = `${data.message} (Ref: ${data.referenceId})`;
+          feedback.className = 'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200';
+          e.target.reset();
+        } catch (err) {
+          feedback.textContent = err.message;
+          feedback.className = 'rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-200';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Request Founding Partner Pilot';
+        }
+      });
     }
 
-    function loadLogo(e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        var dataUrl = ev.target.result;
-        var img = document.getElementById('headerLogo');
-        img.src = dataUrl;
-        img.style.display = 'block';
-        if (typeof dataUrl === 'string' && dataUrl.length < 350000) {
-          try {
-            var existing = JSON.parse(localStorage.getItem('hh_branding') || '{}');
-            existing.logo = dataUrl;
-            localStorage.setItem('hh_branding', JSON.stringify(existing));
-          } catch (err) {}
+    async function loadSampleReport() {
+      try {
+        const res = await fetch('/api/sample-report');
+        const data = await res.json();
+        activeReport = data;
+        renderReport(data);
+      } catch (err) {
+        console.error('Failed to load sample report:', err);
+      }
+    }
+
+    async function generateLiveReport() {
+      if (!partnerToken) { openPartnerModal(); return; }
+      const postcode = document.getElementById('studioPostcodeInput').value.trim();
+      if (!postcode) return;
+      try {
+        const res = await fetch('/api/report/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${partnerToken}` },
+          body: JSON.stringify({ postcode })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error || 'Could not generate report.'); return; }
+        activeReport = data;
+        renderReport(data);
+        if (typeof data.remainingReports === 'number') {
+          document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
         }
+        scrollToSample();
+      } catch (_err) {
+        alert('Network error generating report.');
+      }
+    }
+
+    function renderReport(r) {
+      document.getElementById('sectionPostcodeHeading').textContent = r.postcode;
+      document.getElementById('docStreet').textContent = r.street;
+      document.getElementById('docSubtitle').textContent = `${r.postcode} • ${r.town}, ${r.county} • ${r.ward} Ward`;
+      document.getElementById('docCoords').textContent = `${r.coordinates.lat}, ${r.coordinates.lng} • ${r.coordinates.osGrid}`;
+      document.getElementById('docSummary').textContent = r.summaryNarrative;
+      document.getElementById('statRoadType').textContent = r.roadProfile.type;
+      document.getElementById('statRoadLength').textContent = r.roadProfile.lengthMeters ? `~${r.roadProfile.lengthMeters}m • ${r.roadProfile.propertiesCount} properties` : r.roadProfile.propertiesCount;
+      document.getElementById('statElevation').textContent = r.roadProfile.elevationAvgMeters ? `${r.roadProfile.elevationAvgMeters}m avg` : 'Terrain Layer';
+      document.getElementById('statElevRange').textContent = r.roadProfile.elevationRangeMeters;
+      document.getElementById('statDeprivation').textContent = r.indices.deprivationScore.split(' ')[0] + (r.indices.deprivationScore.includes('/ 10') ? ' / 10' : '');
+      document.getElementById('statHousehold').textContent = r.indices.householdType;
+      document.getElementById('statAge').textContent = r.indices.primaryAgeBand;
+      document.getElementById('docInsiderNote').textContent = `“${r.insiderNote}”`;
+      document.getElementById('insiderNoteEditor').value = r.insiderNote;
+
+      document.getElementById('schoolsTableBody').innerHTML = (r.schools || []).map(s => `
+        <tr>
+          <td class="px-5 py-3 font-medium text-obsidian">${s.name}</td>
+          <td class="px-5 py-3 text-obsidian/70">${s.type}</td>
+          <td class="px-5 py-3 text-obsidian/70">${s.distance}</td>
+          <td class="px-5 py-3"><span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-obsidian">${s.rating}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('transportList').innerHTML = (r.transport || []).map(t => `
+        <div class="rounded-xl border border-gold/30 bg-white p-4">
+          <p class="font-serif text-lg font-semibold text-obsidian">${t.name}</p>
+          <p class="text-xs text-obsidian/70 mt-1">${t.distance} • ${t.walk}</p>
+          <p class="text-[11px] text-gold mt-2 font-medium">${t.note}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('salesTableBody').innerHTML = (r.recentSales || []).map(s => `
+        <tr>
+          <td class="px-5 py-3 font-medium text-obsidian">${s.address}</td>
+          <td class="px-5 py-3 text-obsidian/70">${s.date}</td>
+          <td class="px-5 py-3 text-right font-semibold brand-accent-text">${s.price}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function verifyExistingSession() {
+      try {
+        const res = await fetch('/api/partner/status', { headers: { 'Authorization': `Bearer ${partnerToken}` } });
+        if (!res.ok) { localStorage.removeItem('hh_partner_token'); partnerToken = null; return; }
+        const data = await res.json();
+        unlockPartnerUI(data.agency, data.remainingReports);
+      } catch (_err) { partnerToken = null; }
+    }
+
+    function unlockPartnerUI(agency, remaining) {
+      document.getElementById('partnerBtn').textContent = 'Partner Unlocked';
+      document.getElementById('partnerStudioBar').classList.remove('hidden');
+      document.getElementById('activePartnerName').textContent = agency || 'Founding Partner';
+      document.getElementById('remainingReportsBadge').textContent = typeof remaining === 'number' ? `${remaining} pilot reports remaining` : '';
+      document.getElementById('statusCardMode').textContent = 'Unlocked • Active';
+      document.getElementById('statusCardMode').className = 'font-medium text-emerald-300';
+      document.getElementById('heroGateLabel').textContent = 'Partner Studio Unlocked';
+      document.getElementById('editorialDocument').classList.add('unlocked');
+      document.getElementById('brandingLockIcon').textContent = '✓';
+      document.getElementById('exportLockIcon').textContent = '↓';
+      document.getElementById('editNoteBtn').textContent = 'Edit Note';
+    }
+
+    function logoutPartner() {
+      if (partnerToken) {
+        fetch('/api/partner/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${partnerToken}` } }).catch(() => {});
+      }
+      localStorage.removeItem('hh_partner_token');
+      partnerToken = null;
+      location.reload();
+    }
+
+    function handleGatedAction(action) {
+      if (!partnerToken) { openPartnerModal(); return; }
+      if (action === 'export') window.print();
+      else if (action === 'note') {
+        const editor = document.getElementById('insiderNoteEditor');
+        editor.classList.toggle('hidden');
+        if (!editor.classList.contains('hidden')) editor.focus();
+      } else if (action === 'branding') {
+        document.getElementById('partnerStudioBar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('customAgencyName').focus();
+      }
+    }
+
+    function applyWhiteLabel() {
+      const name = document.getElementById('customAgencyName').value.trim();
+      const color = document.getElementById('customBrandColor').value;
+      document.documentElement.style.setProperty('--brand-accent', color);
+      if (name) {
+        document.getElementById('docAgencyBadge').textContent = name;
+        document.getElementById('docFooterRight').textContent = `${name} • Intelligence powered by HomeHunt`;
+      } else {
+        document.getElementById('docAgencyBadge').textContent = 'HomeHunt Reference Showcase';
+        document.getElementById('docFooterRight').textContent = 'homehuntapp.co.uk • Intelligence Report';
+      }
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById('docAgencyLogo');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
       };
       reader.readAsDataURL(file);
     }
 
-    function copyShareLink() {
-      if (!lastData) return;
-      var params = new URLSearchParams();
-      params.set('pc', lastData.postcode);
-      var cmp = document.getElementById('compareInput').value.trim();
-      if (cmp) params.set('cmp', cmp);
-      var agency = document.getElementById('agencyName').value.trim();
-      if (agency) params.set('agency', agency);
-      var contact = document.getElementById('agentContact').value.trim();
-      if (contact) params.set('contact', contact);
-      var notes = document.getElementById('insiderNotes').value.trim();
-      if (notes) params.set('notes', notes);
+    function syncInsiderNote() {
+      const val = document.getElementById('insiderNoteEditor').value;
+      document.getElementById('docInsiderNote').textContent = `“${val}”`;
+    }
 
-      var url = window.location.origin + window.location.pathname + '?' + params.toString();
-      navigator.clipboard.writeText(url).then(function () {
-        var btn = document.getElementById('shareBtn');
-        btn.textContent = 'Link Copied!';
-        setTimeout(function () { btn.textContent = 'Copy Link'; }, 2000);
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle('brand-accent-border', active);
+        b.classList.toggle('brand-accent-text', active);
+        b.classList.toggle('border-transparent', !active);
+        b.classList.toggle('text-obsidian/55', !active);
       });
     }
 
-    function copyViewingEnquiry() {
-      if (!lastData) return;
-      var agency = document.getElementById('agencyName').value.trim() || 'your team';
-      var msg = 'Hi ' + agency + ", I've just reviewed the HomeHunt neighbourhood brief for " + lastData.postcode + ' (' + lastData.location.ward + ') and would love to arrange a viewing.';
-      navigator.clipboard.writeText(msg).then(function () { alert('Viewing enquiry copied to clipboard.'); });
+    function openPartnerModal(customHint) {
+      const modal = document.getElementById('partnerModal');
+      const errEl = document.getElementById('partnerError');
+      if (customHint) { errEl.textContent = customHint; errEl.classList.remove('hidden'); }
+      else { errEl.classList.add('hidden'); }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('partnerCodeInput').focus();
     }
 
-    document.querySelectorAll('.chip[data-group]').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        var g = chip.dataset.group;
-        if (selectedGroups.has(g)) { selectedGroups.delete(g); chip.classList.remove('active'); }
-        else { selectedGroups.add(g); chip.classList.add('active'); }
-        if (lastData) renderFactors(lastData);
-      });
-    });
-
-    function toggleAll(open) {
-      document.querySelectorAll('details.factor').forEach(function (el) { el.open = open; });
+    function closePartnerModal() {
+      const modal = document.getElementById('partnerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    async function sendQuestion(question) {
-      if (!lastData || !question.trim()) return;
-      var ansEl = document.getElementById('chatAnswer');
-      var btn = document.getElementById('askBtn');
-      btn.disabled = true;
-      ansEl.style.display = 'block';
-      ansEl.textContent = 'Checking verified neighbourhood data...';
-      try {
-        var res = await fetch('/api/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: question, context: lastData })
-        });
-        var data = await res.json();
-        ansEl.textContent = data.answer || data.error || 'No answer returned.';
-      } catch (err) {
-        ansEl.textContent = 'Could not reach the assistant right now.';
-      } finally {
-        btn.disabled = false;
-      }
+    function scrollToSample() {
+      document.getElementById('report-section').scrollIntoView({ behavior: 'smooth' });
     }
-
-    document.getElementById('presetChips').addEventListener('click', function (e) {
-      var chip = e.target.closest('.chip[data-q]');
-      if (!chip) return;
-      var q = chip.dataset.q;
-      document.getElementById('askInput').value = q;
-      sendQuestion(q);
-    });
-
-    document.getElementById('askForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      sendQuestion(document.getElementById('askInput').value);
-    });
-
-    var acTimer;
-    var pcInput = document.getElementById('postcodeInput');
-    var acBox = document.getElementById('autocompleteBox');
-    pcInput.addEventListener('input', function () {
-      clearTimeout(acTimer);
-      var q = pcInput.value.trim();
-      if (q.length < 2) { acBox.style.display = 'none'; return; }
-      acTimer = setTimeout(async function () {
-        try {
-          var r = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(q) + '/autocomplete');
-          if (!r.ok) return;
-          var j = await r.json();
-          var list = (j.result || []).slice(0, 6);
-          if (!list.length) { acBox.style.display = 'none'; return; }
-          acBox.innerHTML = list.map(function (pc) {
-            return '<div data-pc="' + escapeHtml(pc) + '">' + escapeHtml(pc) + '</div>';
-          }).join('');
-          acBox.querySelectorAll('div').forEach(function (el) {
-            el.addEventListener('click', function () {
-              pcInput.value = el.dataset.pc;
-              acBox.style.display = 'none';
-            });
-          });
-          acBox.style.display = 'block';
-        } catch (err) {}
-      }, 220);
-    });
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest('#autocompleteBox') && e.target !== pcInput) acBox.style.display = 'none';
-    });
-
-    var map, ringsLayer, routeLine, scoreChart;
-    var layerGroups = {};
-    var hiddenLayers = new Set();
-    var markersByKey = new Map();
-
-    function initMap(lat, lng) {
-      if (!map) {
-        map = L.map('map').setView([lat, lng], 14);
-        var darkOsmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 });
-        var streetTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 });
-        var satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 19 });
-        darkOsmTiles.addTo(map);
-        map.getPane('tilePane').classList.add('dark-map-filter');
-        L.control.layers({ 'Luxury Dark': darkOsmTiles, 'Street Map': streetTiles, 'Satellite': satTiles }).addTo(map);
-        map.on('baselayerchange', function (e) {
-          map.getPane('tilePane').classList.toggle('dark-map-filter', e.name === 'Luxury Dark');
-        });
-        ringsLayer = L.layerGroup().addTo(map);
-      } else {
-        map.setView([lat, lng], 14);
-        ringsLayer.clearLayers();
-      }
-
-      Object.keys(layerGroups).forEach(function (k) {
-        map.removeLayer(layerGroups[k]);
-        delete layerGroups[k];
-      });
-      ['postcode', 'supermarkets', 'pubs', 'cafes', 'butchers_bakeries', 'green', 'schools', 'other'].forEach(function (name) {
-        var g = L.layerGroup();
-        if (!hiddenLayers.has(name)) g.addTo(map);
-        layerGroups[name] = g;
-      });
-
-      if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-      markersByKey.clear();
-
-      [
-        { r: 400, label: '5 min walk', color: '#B99A70' },
-        { r: 800, label: '10 min walk', color: '#832537' }
-      ].forEach(function (ring) {
-        L.circle([lat, lng], {
-          radius: ring.r, color: ring.color, weight: 1.5, dashArray: '4, 6',
-          fillColor: ring.color, fillOpacity: 0.05
-        }).bindTooltip(ring.label, { permanent: false, direction: 'top' }).addTo(ringsLayer);
-      });
-    }
-
-    function toggleLayer(name) {
-      var btn = document.querySelector('.legend-btn[data-layer="' + name + '"]');
-      var group = layerGroups[name];
-      if (!group || !btn) return;
-      if (hiddenLayers.has(name)) {
-        hiddenLayers.delete(name);
-        group.addTo(map);
-        btn.classList.remove('off');
-      } else {
-        hiddenLayers.add(name);
-        map.removeLayer(group);
-        btn.classList.add('off');
-      }
-    }
-
-    function addMarker(layerName, key, lat, lng, color, popupHtml) {
-      var target = layerGroups[layerName] || layerGroups.other;
-      var marker = L.circleMarker([lat, lng], {
-        radius: 7, fillColor: color, color: '#1C1917', weight: 2, opacity: 1, fillOpacity: 0.92
-      }).bindPopup(popupHtml).addTo(target);
-      if (key) markersByKey.set(key, marker);
-      return marker;
-    }
-
-    async function focusOnPoi(key, lat, lng) {
-      if (!map || !lastData) return;
-      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-
-      var oLat = lastData.location.lat, oLng = lastData.location.lng;
-      var coords = [[oLat, oLng], [lat, lng]];
-      try {
-        var r = await fetch('https://router.project-osrm.org/route/v1/foot/' + oLng + ',' + oLat + ';' + lng + ',' + lat + '?overview=full&geometries=geojson');
-        if (r.ok) {
-          var j = await r.json();
-          var geom = j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
-          if (geom && geom.length) coords = geom.map(function (c) { return [c[1], c[0]]; });
-        }
-      } catch (err) {}
-
-      routeLine = L.polyline(coords, { color: '#B99A70', weight: 3.5, opacity: 0.95 }).addTo(map);
-      map.flyToBounds(routeLine.getBounds().pad(0.35), { duration: 0.6, maxZoom: 17 });
-      var marker = markersByKey.get(key);
-      if (marker) {
-        marker.setRadius(11);
-        marker.openPopup();
-        setTimeout(function () { marker.setRadius(7); }, 1800);
-      }
-    }
-
-    function resetMap() {
-      if (!map || !lastData) return;
-      if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-      map.flyTo([lastData.location.lat, lastData.location.lng], 14, { duration: 0.5 });
-      map.closePopup();
-    }
-
-    function googleReviewUrl(name, postcode) {
-      return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name + ' ' + postcode);
-    }
-
-    function formatDist(item, showDrive) {
-      if (item.distance_m >= 1600 && showDrive) {
-        return (item.distance_m / 1609.34).toFixed(1) + ' mi · ~' + item.approx_drive_mins + ' min drive';
-      }
-      return item.distance_m + 'm · ~' + item.approx_walk_mins + ' min';
-    }
-
-    function buildListHtml(items, emptyMsg, groupKey, postcode, withReviews, showDrive) {
-      if (!items || !items.length) return '<ul><li style="color:var(--muted);">' + escapeHtml(emptyMsg) + '</li></ul>';
-      return '<ul>' + items.map(function (i, idx) {
-        var key = groupKey + '-' + idx;
-        var hasCoords = typeof i.lat === 'number' && typeof i.lng === 'number';
-        var safeName = escapeHtml(i.name);
-        var safeType = escapeHtml(i.type);
-        var label = hasCoords
-          ? '<a href="#map" class="poi-link" title="Zoom in & show street route" data-poi-key="' + escapeHtml(key) + '" data-lat="' + i.lat + '" data-lng="' + i.lng + '">' + safeName + '</a>'
-          : '<strong>' + safeName + '</strong>';
-        var rev = withReviews
-          ? '<a class="review-link no-print" href="' + googleReviewUrl(i.name, postcode) + '" target="_blank" rel="noopener">Reviews ↗</a>'
-          : '';
-        return '<li><span>' + label + ' <span style="color:var(--muted);">(' + safeType + ')</span>' + rev + '</span><span class="meta">' + formatDist(i, showDrive) + '</span></li>';
-      }).join('') + '</ul>';
-    }
-
-    function renderScoreChart(data) {
-      var totalEssentials =
-        (data.supermarkets ? data.supermarkets.length : 0) +
-        (data.pubs ? data.pubs.length : 0) +
-        (data.cafes ? data.cafes.length : 0) +
-        (data.butchers_bakeries ? data.butchers_bakeries.length : 0);
-      var essentials = Math.min(100, totalEssentials * 12);
-      var green = Math.min(100, (data.green_spaces ? data.green_spaces.length : 0) * 22);
-      var trainDist = data.train_stations && data.train_stations[0] ? data.train_stations[0].distance_m : 9000;
-      var commute = Math.max(15, Math.min(100, Math.round(100 - trainDist / 90)));
-      var safety = Math.max(20, Math.min(100, Math.round(100 - ((data.crime && data.crime.total) || 0) * 1.4)));
-      var air = data.air && data.air.aqi != null ? Math.max(20, Math.min(100, 110 - data.air.aqi)) : 70;
-      var overall = Math.round((essentials + green + commute + safety + air) / 5);
-
-      document.getElementById('scoreBreakdown').innerHTML =
-        '<div style="font-size:1.15rem; font-weight:700; color:var(--gold); font-family:Georgia,serif;">HomeHunt Score: ' + overall + '/100</div>' +
-        '<div>Essentials: <strong>' + essentials + '</strong> · Green Space: <strong>' + green + '</strong></div>' +
-        '<div>Commute: <strong>' + commute + '</strong> · Safety Index: <strong>' + safety + '</strong> · Air: <strong>' + air + '</strong></div>';
-
-      var ctx = document.getElementById('scoreChart');
-      if (scoreChart) scoreChart.destroy();
-      scoreChart = new Chart(ctx, {
-        type: 'radar',
-        data: {
-          labels: ['Essentials', 'Green', 'Commute', 'Safety', 'Air'],
-          datasets: [{
-            data: [essentials, green, commute, safety, air],
-            backgroundColor: 'rgba(185, 154, 112, 0.25)',
-            borderColor: '#B99A70',
-            pointBackgroundColor: '#832537',
-            pointBorderColor: '#B99A70',
-            borderWidth: 2
-          }]
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: {
-            r: {
-              min: 0, max: 100,
-              ticks: { display: false },
-              grid: { color: 'rgba(185, 154, 112, 0.2)' },
-              angleLines: { color: 'rgba(185, 154, 112, 0.2)' },
-              pointLabels: { color: '#f5f0e8', font: { size: 10 } }
-            }
-          }
-        }
-      });
-    }
-
-    function renderComparison(a, b) {
-      var card = document.getElementById('compareCard');
-      if (!b) { card.style.display = 'none'; return; }
-      var trainA = a.train_stations && a.train_stations[0] ? escapeHtml(a.train_stations[0].name) + ' (' + (a.train_stations[0].distance_m / 1609.34).toFixed(1) + ' mi)' : 'None <8km';
-      var trainB = b.train_stations && b.train_stations[0] ? escapeHtml(b.train_stations[0].name) + ' (' + (b.train_stations[0].distance_m / 1609.34).toFixed(1) + ' mi)' : 'None <8km';
-      var priceA = a.sold_prices && a.sold_prices[0] ? '£' + Number(a.sold_prices[0].price).toLocaleString() : 'N/A';
-      var priceB = b.sold_prices && b.sold_prices[0] ? '£' + Number(b.sold_prices[0].price).toLocaleString() : 'N/A';
-      document.getElementById('compareTable').innerHTML =
-        '<thead><tr><th>Factor</th><th>' + escapeHtml(a.postcode) + ' (' + escapeHtml(a.location.ward) + ')</th><th>' + escapeHtml(b.postcode) + ' (' + escapeHtml(b.location.ward) + ')</th></tr></thead>' +
-        '<tbody>' +
-        '<tr><td>Nearest Train Station</td><td>' + trainA + '</td><td>' + trainB + '</td></tr>' +
-        '<tr><td>Crime (latest month)</td><td>' + a.crime.total + ' incidents</td><td>' + b.crime.total + ' incidents</td></tr>' +
-        '<tr><td>Flood Warnings (5km)</td><td>' + (a.flood && a.flood.active_warnings ? a.flood.active_warnings.length : 0) + '</td><td>' + (b.flood && b.flood.active_warnings ? b.flood.active_warnings.length : 0) + '</td></tr>' +
-        '<tr><td>Air Quality</td><td>' + (a.air ? escapeHtml(a.air.label) + ' (' + a.air.aqi + ')' : 'N/A') + '</td><td>' + (b.air ? escapeHtml(b.air.label) + ' (' + b.air.aqi + ')' : 'N/A') + '</td></tr>' +
-        '<tr><td>Latest Sold Price</td><td>' + priceA + '</td><td>' + priceB + '</td></tr>' +
-        '<tr><td>Supermarkets / Pubs / Cafés' + (a.supermarkets ? a.supermarkets.length : 0) + ' / ' + (a.pubs ? a.pubs.length : 0) + ' / ' + (a.cafes ? a.cafes.length : 0) + '</td><td>' + (b.supermarkets ? b.supermarkets.length : 0) + ' / ' + (b.pubs ? b.pubs.length : 0) + ' / ' + (b.cafes ? b.cafes.length : 0) + '</td></tr>' +
-        '</tbody>';
-      card.style.display = 'block';
-    }
-
-    function renderFactors(data) {
-      var container = document.getElementById('factorsList');
-      var hasPriorities = selectedGroups.size > 0;
-      var pc = encodeURIComponent(data.postcode);
-      var safePc = escapeHtml(data.postcode);
-      var safeDistrict = escapeHtml(data.location.district);
-      var safeWard = escapeHtml(data.location.ward);
-      var allTrails = data.walkability && data.walkability.alltrails_url ? data.walkability.alltrails_url : 'https://www.alltrails.com/explore';
-
-      var sorted = FACTORS.slice().sort(function (a, b) {
-        var aP = selectedGroups.has(a.group) ? 1 : 0;
-        var bP = selectedGroups.has(b.group) ? 1 : 0;
-        return aP !== bP ? bP - aP : a.num - b.num;
-      });
-
-      container.innerHTML = sorted.map(function (f) {
-        var isPriority = selectedGroups.has(f.group);
-        var shouldOpen = hasPriorities ? isPriority : f.id === 'essentials';
-        var pillText = 'Live';
-        var isLive = true;
-        var bodyHtml = '';
-
-        switch (f.id) {
-          case 'essentials': {
-            var total =
-              (data.supermarkets ? data.supermarkets.length : 0) +
-              (data.pubs ? data.pubs.length : 0) +
-              (data.cafes ? data.cafes.length : 0) +
-              (data.butchers_bakeries ? data.butchers_bakeries.length : 0);
-            pillText = total + ' found';
-            bodyHtml =
-              '<p class="subheading">Supermarkets & Convenience</p>' +
-              buildListHtml(data.supermarkets, 'None found within 2km.', 'supermarkets', data.postcode, true, false) +
-              '<p class="subheading">Pubs</p>' +
-              buildListHtml(data.pubs, 'None found within 2km.', 'pubs', data.postcode, true, false) +
-              '<p class="subheading">Cafés' +
-              buildListHtml(data.cafes, 'None found within 2km.', 'cafes', data.postcode, true, false) +
-              '<p class="subheading">Butchers & Bakeries</p>' +
-              buildListHtml(data.butchers_bakeries, 'None found within 2km.', 'butchers_bakeries', data.postcode, true, false);
-            break;
-          }
-          case 'green':
-            pillText = (data.green_spaces ? data.green_spaces.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.green_spaces, 'None found within 2km.', 'green', data.postcode, true, false) +
-              '<p class="disclaimer">Explore mapped dog walks nearby: <a class="ext-link" href="' + allTrails + '" target="_blank" rel="noopener">Open AllTrails around ' + safePc + ' →</a></p>';
-            break;
-          case 'schools':
-            pillText = (data.schools ? data.schools.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.schools, 'None found within 2km.', 'schools', data.postcode, true, false);
-            break;
-          case 'transport': {
-            var nearestTrain = data.train_stations && data.train_stations[0];
-            pillText = nearestTrain ? escapeHtml(nearestTrain.name) + ' · ' + (nearestTrain.distance_m / 1609.34).toFixed(1) + ' mi' : 'No station <8km';
-            bodyHtml = '<p class="subheading">Nearest Train Stations (within 8km)</p>' +
-              buildListHtml(data.train_stations, 'No train station found within 8km.', 'trains', data.postcode, true, true) +
-              '<p class="subheading">Nearest Bus Stops (within 1km)</p>' +
-              buildListHtml(data.bus_stops, 'No bus stops found within 1km.', 'buses', data.postcode, false, false);
-            break;
-          }
-          case 'health':
-            pillText = (data.health ? data.health.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.health, 'None found within 2km.', 'health', data.postcode, true, false);
-            break;
-          case 'fitness':
-            pillText = (data.fitness ? data.fitness.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.fitness, 'None found within 2km.', 'fitness', data.postcode, true, false);
-            break;
-          case 'childcare':
-            pillText = (data.childcare ? data.childcare.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.childcare, 'None found within 2km.', 'childcare', data.postcode, true, false);
-            break;
-          case 'ev':
-            pillText = (data.ev ? data.ev.length : 0) + ' found';
-            bodyHtml = buildListHtml(data.ev, 'None found within 2km.', 'ev', data.postcode, false, false);
-            break;
-          case 'planning': {
-            var apps = data.planning || [];
-            pillText = apps.length ? apps.length + ' within 1 mi' : 'Council Lookup';
-            if (apps.length) {
-              bodyHtml = '<ul>' + apps.map(function (a) {
-                var ref = escapeHtml(a.reference);
-                var title = a.url ? '<a class="ext-link" href="' + escapeHtml(a.url) + '" target="_blank" rel="noopener">' + ref + '</a>' : '<strong>' + ref + '</strong>';
-                var dist = a.distance_m != null ? ' · ' + a.distance_m + 'm' : '';
-                return '<li style="flex-direction:column; align-items:flex-start; gap:2px;"><span>' + title + ' <span style="color:var(--muted);">(' + escapeHtml(a.status) + dist + ')</span></span><span style="font-size:0.8rem; color:var(--muted);">' + escapeHtml(a.description) + '</span></li>';
-              }).join('') + '</ul><p class="disclaimer">Source: PlanIt UK (1-mile radius).</p>';
-            } else {
-              isLive = false;
-              bodyHtml = '<p style="margin-top:8px; color:var(--muted);">No recent applications returned within 1 mile. Search <strong>' + safeDistrict + '</strong> directly:</p><p style="margin-top:6px;"><a class="ext-link" href="https://www.gov.uk/search-register-planning-decisions" target="_blank" rel="noopener">Search GOV.UK Planning Portal →</a></p>';
-            }
-            break;
-          }
-          case 'noise': {
-            pillText = escapeHtml(((data.noise && data.noise.rating) || 'Unavailable').split('(')[0].trim());
-            var nItems = [];
-            if (data.noise && data.noise.nearest_major_road) nItems.push('<li><span>Nearest major road: <strong>' + escapeHtml(data.noise.nearest_major_road.name) + '</strong></span><span class="meta">' + data.noise.nearest_major_road.distance_m + 'm</span></li>');
-            if (data.noise && data.noise.nearest_rail) nItems.push('<li><span>Nearest railway: <strong>' + escapeHtml(data.noise.nearest_rail.name) + '</strong></span><span class="meta">' + data.noise.nearest_rail.distance_m + 'm</span></li>');
-            bodyHtml = '<p style="font-weight:600; margin-top:8px;">' + escapeHtml((data.noise && data.noise.rating) || 'Unavailable') + '</p><ul>' + (nItems.join('') || '<li style="color:var(--muted);">No major roads or rail lines within 1km.</li>') + '</ul><p class="disclaimer">Source: OpenStreetMap proximity.</p>';
-            break;
-          }
-          case 'roads': {
-            pillText = data.roads && data.roads.nearest_trunk ? escapeHtml(data.roads.nearest_trunk.name) + ' · ' + data.roads.nearest_trunk.distance_m + 'm' : 'No trunk road <1.5km';
-            var rItems = [];
-            if (data.roads && data.roads.nearest_trunk) rItems.push('<li><span>Nearest motorway/trunk: <strong>' + escapeHtml(data.roads.nearest_trunk.name) + '</strong></span><span class="meta">' + data.roads.nearest_trunk.distance_m + 'm</span></li>');
-            if (data.roads && data.roads.nearest_primary) rItems.push('<li><span>Nearest primary A-road: <strong>' + escapeHtml(data.roads.nearest_primary.name) + '</strong></span><span class="meta">' + data.roads.nearest_primary.distance_m + 'm</span></li>');
-            bodyHtml = '<ul>' + (rItems.join('') || '<li style="color:var(--muted);">No major trunk/primary roads within 1.5km.</li>') + '</ul><p class="disclaimer">Source: OpenStreetMap road network.</p>';
-            break;
-          }
-          case 'crime':
-            pillText = data.crime.total + ' incidents';
-            bodyHtml = '<p style="margin-top:8px;">Total reported incidents nearby: <strong>' + data.crime.total + '</strong> (' + escapeHtml(data.crime.month) + ')</p><ul>' + (data.crime.top_categories.map(function (c) { return '<li><span>' + escapeHtml(c.category) + '</span><span class="meta">' + c.count + '</span></li>'; }).join('') || '<li style="color:var(--muted);">No incidents recorded</li>') + '</ul><p class="disclaimer">Source: data.police.uk (approx. 1-mile radius).</p>';
-            break;
-          case 'flood':
-            pillText = data.flood && data.flood.active_warnings && data.flood.active_warnings.length ? data.flood.active_warnings.length + ' active' : 'No active alerts';
-            bodyHtml = '<p style="font-weight:600; margin-top:8px;">' + escapeHtml((data.flood && data.flood.status) || 'Unavailable') + '</p><ul>' + ((data.flood && data.flood.active_warnings) || []).map(function (w) { return '<li><span><strong>' + escapeHtml(w.severity) + '</strong>: ' + escapeHtml(w.area) + '</span></li>'; }).join('') + '</ul><p class="disclaimer">Live from Environment Agency Flood Monitoring API (5km). <a class="ext-link" href="https://check-long-term-flood-risk.service.gov.uk/postcode" target="_blank" rel="noopener">Long-term risk →</a></p>';
-            break;
-          case 'air':
-            if (data.air && data.air.aqi !== null) {
-              pillText = escapeHtml(data.air.label) + ' (AQI ' + data.air.aqi + ')';
-              bodyHtml = '<ul><li><span>European AQI</span><span class="meta">' + data.air.aqi + ' (' + escapeHtml(data.air.label) + ')</span></li><li><span>PM2.5</span><span class="meta">' + (data.air.pm2_5 != null ? data.air.pm2_5 : 'N/A') + ' µg/m³</span></li><li><span>NO₂</span><span class="meta">' + (data.air.no2 != null ? data.air.no2 : 'N/A') + ' µg/m³</span></li></ul><p class="disclaimer">Live from Open-Meteo Air Quality API.</p>';
-            } else {
-              pillText = 'Unavailable'; isLive = false;
-              bodyHtml = '<p style="margin-top:8px; color:var(--muted);">Air quality reading unavailable right now.</p>';
-            }
-            break;
-          case 'heritage':
-            pillText = data.heritage && data.heritage.conservation_areas && data.heritage.conservation_areas.length ? data.heritage.conservation_areas.length + ' area(s)' : 'None recorded';
-            bodyHtml = data.heritage && data.heritage.conservation_areas && data.heritage.conservation_areas.length
-              ? '<ul>' + data.heritage.conservation_areas.map(function (a) { return '<li><span><strong>' + escapeHtml(a) + '</strong></span><span class="meta">Conservation Area</span></li>'; }).join('') + '</ul><p class="disclaimer">Source: MHCLG planning.data.gov.uk.</p>'
-              : '<p style="margin-top:8px; color:var(--muted);">No conservation area recorded at this point in planning.data.gov.uk.</p>';
-            break;
-          case 'prices': {
-            pillText = data.sold_prices && data.sold_prices.length ? data.sold_prices.length + ' recent sales' : 'No recent sales';
-            var soldHtml = data.sold_prices && data.sold_prices.length
-              ? '<ul>' + data.sold_prices.map(function (s) { return '<li><span><strong>' + escapeHtml(s.address) + '</strong> <span style="color:var(--muted);">(' + escapeHtml(s.date) + ')</span></span><span class="meta">£' + Number(s.price).toLocaleString() + '</span></li>'; }).join('') + '</ul>'
-              : '<p style="margin-top:6px; color:var(--muted);">No recent Land Registry transactions returned for ' + safePc + '.</p>';
-            var epcHtml = data.epc && data.epc.length
-              ? '<p class="subheading">EPC Ratings & Floor Area</p><ul>' + data.epc.map(function (e) { return '<li><span>' + escapeHtml(e.address) + '</span><span class="meta">Band ' + escapeHtml(e.rating) + ' (' + escapeHtml(e.score) + ') · ' + escapeHtml(e.floor_area_sqm) + ' m²</span></li>'; }).join('') + '</ul>'
-              : '<p class="disclaimer" style="margin-top:8px;">EPC Ratings: Add free <code>EPC_API_EMAIL</code> & <code>EPC_API_KEY</code> to <code>.env</code> from <a class="ext-link" href="https://epc.opendatacommunities.org/" target="_blank" rel="noopener">epc.opendatacommunities.org</a>.</p>';
-            bodyHtml = '<p class="subheading">HM Land Registry Sold Prices</p>' + soldHtml + epcHtml;
-            break;
-          }
-          case 'walkability':
-            pillText = escapeHtml((data.walkability && data.walkability.rating) || 'Unknown');
-            bodyHtml = '<p style="margin-top:8px;">Rating: <strong>' + escapeHtml(data.walkability && data.walkability.rating) + '</strong> (' + ((data.walkability && data.walkability.footpath_segments_800m) || 0) + ' mapped footpath/bridleway segments within 800m).</p><p style="margin-top:8px;"><a class="ext-link" href="' + allTrails + '" target="_blank" rel="noopener">Browse trails & public paths on AllTrails →</a></p>';
-            break;
-          case 'broadband':
-            pillText = 'Official Checker'; isLive = false;
-            bodyHtml = '<p style="margin-top:8px;"><a class="ext-link" href="https://checker.ofcom.org.uk/en-gb/broadband-coverage#pc=' + pc + '" target="_blank" rel="noopener">Open Ofcom Broadband Checker for ' + safePc + ' →</a></p>';
-            break;
-          case 'mobile':
-            pillText = 'Official Checker'; isLive = false;
-            bodyHtml = '<p style="margin-top:8px;"><a class="ext-link" href="https://checker.ofcom.org.uk/en-gb/mobile-coverage#pc=' + pc + '" target="_blank" rel="noopener">Open Ofcom Mobile Checker for ' + safePc + ' →</a></p>';
-            break;
-          case 'tax':
-            pillText = safeDistrict; isLive = false;
-            bodyHtml = '<p style="margin-top:8px;">Local Authority: <strong>' + safeDistrict + '</strong> (' + safeWard + ').</p><p style="margin-top:6px;"><a class="ext-link" href="https://www.gov.uk/council-tax-bands" target="_blank" rel="noopener">Check Council Tax Band on GOV.UK →</a></p>';
-            break;
-        }
-
-        return '<details class="factor ' + (isPriority ? 'is-priority' : '') + '" ' + (shouldOpen ? 'open' : '') + '>' +
-          '<summary>' +
-            '<span class="factor-left">' +
-              '<span class="chevron">▶</span>' +
-              '<span>' + escapeHtml(f.title) + '</span>' +
-              (isPriority ? '<span class="priority-tag">Priority</span>' : '') +
-            '</span>' +
-            '<span class="pill ' + (isLive ? 'live' : '') + '">' + pillText + '</span>' +
-          '</summary>' +
-          '<div class="factor-body">' + bodyHtml + '</div>' +
-        '</details>';
-      }).join('');
-    }
-
-    document.getElementById('factorsList').addEventListener('click', function (e) {
-      var link = e.target.closest('a.poi-link[data-poi-key]');
-      if (!link) return;
-      e.preventDefault();
-      focusOnPoi(link.dataset.poiKey, Number(link.dataset.lat), Number(link.dataset.lng));
-    });
-
-    async function runSearch(postcode, comparePc) {
-      var btn = document.getElementById('submitBtn');
-      var errorBox = document.getElementById('errorBox');
-      var statusText = document.getElementById('statusText');
-      var results = document.getElementById('results');
-
-      errorBox.style.display = 'none';
-      document.getElementById('chatAnswer').style.display = 'none';
-      btn.disabled = true;
-      btn.textContent = 'Loading...';
-      statusText.textContent = comparePc
-        ? 'Fetching 20 live layers for ' + postcode + ' & ' + comparePc + '...'
-        : 'Fetching all 20 live data layers for ' + postcode + '...';
-
-      try {
-        function reqBody(pc) {
-          return {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ postcode: pc, priorities: Array.from(selectedGroups) })
-          };
-        }
-
-        var calls = [fetch('/api/area-brief', reqBody(postcode))];
-        if (comparePc) calls.push(fetch('/api/area-brief', reqBody(comparePc)));
-
-        var responses = await Promise.all(calls);
-        var data = await responses[0].json();
-        if (!responses[0].ok) throw new Error(data.error || 'Failed to load postcode');
-        var cmpData = responses[1] && responses[1].ok ? await responses[1].json() : null;
-
-        lastData = data;
-        document.getElementById('postcodeBadge').textContent = data.postcode + ' · Snapshot ' + data.last_updated + (data.cached ? ' · Cached' : '');
-        document.getElementById('locationTitle').textContent = data.location.ward + ', ' + data.location.district + ' (' + data.location.region + ')';
-        document.getElementById('aiSummary').textContent = data.summary;
-        document.getElementById('ctaPostcode').textContent = data.postcode;
-
-        results.style.display = 'block';
-        document.getElementById('printBtn').style.display = 'inline-block';
-        document.getElementById('shareBtn').style.display = 'inline-block';
-
-        renderComparison(data, cmpData);
-        initMap(data.location.lat, data.location.lng);
-        setTimeout(function () { map.invalidateSize(); }, 100);
-        addMarker('postcode', 'postcode', data.location.lat, data.location.lng, '#832537', '<strong>' + escapeHtml(data.postcode) + '</strong><br>Selected Location');
-
-        function plot(layerName, arr, prefix, color) {
-          (arr || []).forEach(function (i, idx) {
-            var rev = '<br><a href="' + googleReviewUrl(i.name, data.postcode) + '" target="_blank" rel="noopener">View Reviews ↗</a>';
-            addMarker(layerName, prefix + '-' + idx, i.lat, i.lng, color, '<strong>' + escapeHtml(i.name) + '</strong><br>' + escapeHtml(i.type) + ' · ' + formatDist(i, prefix === 'trains') + rev);
-          });
-        }
-        plot('supermarkets', data.supermarkets, 'supermarkets', '#B99A70');
-        plot('pubs', data.pubs, 'pubs', '#a855f7');
-        plot('cafes', data.cafes, 'cafes', '#d97706');
-        plot('butchers_bakeries', data.butchers_bakeries, 'butchers_bakeries', '#ec4899');
-        plot('green', data.green_spaces, 'green', '#4f7755');
-        plot('schools', data.schools, 'schools', '#c07f3e');
-        plot('other', data.train_stations, 'trains', '#8e7d9b');
-        plot('other', data.bus_stops, 'buses', '#8e7d9b');
-        plot('other', data.health, 'health', '#8e7d9b');
-        plot('other', data.fitness, 'fitness', '#8e7d9b');
-        plot('other', data.childcare, 'childcare', '#8e7d9b');
-        plot('other', data.ev, 'ev', '#8e7d9b');
-
-        renderFactors(data);
-        renderScoreChart(data);
-        applyBranding();
-        statusText.textContent = '';
-      } catch (err) {
-        errorBox.textContent = err.message;
-        errorBox.style.display = 'block';
-        statusText.textContent = '';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Generate';
-      }
-    }
-
-    document.getElementById('searchForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      runSearch(
-        document.getElementById('postcodeInput').value.trim(),
-        document.getElementById('compareInput').value.trim()
-      );
-    });
-
-    document.getElementById('heroDemoBtn').addEventListener('click', function () {
-      document.getElementById('postcodeInput').value = 'NG18 1AB';
-      document.getElementById('tool').scrollIntoView({ behavior: 'smooth' });
-      runSearch('NG18 1AB', document.getElementById('compareInput').value.trim());
-    });
-
-    document.getElementById('jumpBrandingBtn').addEventListener('click', function () {
-      var details = document.getElementById('brandingDetails');
-      details.open = true;
-      details.scrollIntoView({ behavior: 'smooth' });
-    });
-
-    document.getElementById('shareBtn').addEventListener('click', copyShareLink);
-    document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
-    document.getElementById('enquiryBtn').addEventListener('click', copyViewingEnquiry);
-    document.getElementById('resetMapBtn').addEventListener('click', resetMap);
-    document.getElementById('expandAllBtn').addEventListener('click', function () { toggleAll(true); });
-    document.getElementById('collapseAllBtn').addEventListener('click', function () { toggleAll(false); });
-
-    document.getElementById('mapLegend').addEventListener('click', function (e) {
-      var btn = e.target.closest('.legend-btn[data-layer]');
-      if (btn) toggleLayer(btn.dataset.layer);
-    });
-
-    ['agencyName', 'agentContact', 'agencyColor', 'insiderNotes'].forEach(function (id) {
-      document.getElementById(id).addEventListener('input', applyBranding);
-    });
-    document.getElementById('agencyLogo').addEventListener('change', loadLogo);
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        document.getElementById('postcodeInput').focus();
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', function () {
-      var p = new URLSearchParams(window.location.search);
-      try {
-        var saved = JSON.parse(localStorage.getItem('hh_branding') || '{}');
-        if (saved.agency) document.getElementById('agencyName').value = saved.agency;
-        if (saved.contact) document.getElementById('agentContact').value = saved.contact;
-        if (saved.color) document.getElementById('agencyColor').value = saved.color;
-        if (saved.notes) document.getElementById('insiderNotes').value = saved.notes;
-        if (saved.logo) {
-          var img = document.getElementById('headerLogo');
-          img.src = saved.logo;
-          img.style.display = 'block';
-        }
-      } catch (err) {}
-
-      if (p.get('agency')) document.getElementById('agencyName').value = p.get('agency');
-      if (p.get('contact')) document.getElementById('agentContact').value = p.get('contact');
-      if (p.get('notes')) document.getElementById('insiderNotes').value = p.get('notes');
-      applyBranding();
-
-      if (p.get('pc')) {
-        document.getElementById('postcodeInput').value = p.get('pc');
-        if (p.get('cmp')) document.getElementById('compareInput').value = p.get('cmp');
-        runSearch(p.get('pc'), p.get('cmp') || '');
-      }
-    });
   </script>
 </body>
 </html>
