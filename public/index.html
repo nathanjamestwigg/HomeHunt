@@ -466,14 +466,14 @@
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
 
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
-    }
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&' + 'amp;')
+    .replace(/</g, '&' + 'lt;')
+    .replace(/>/g, '&' + 'gt;')
+    .replace(/"/g, '&' + 'quot;')
+    .replace(/'/g, '&' + '#39;');
+}
 
     function stripCrimeTail(text) {
       return String(text || '')
