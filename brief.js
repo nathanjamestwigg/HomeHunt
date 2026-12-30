@@ -18,7 +18,7 @@ function distanceMeters(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Fetch nearby POIs from Geoapify Places API v2 (cached for 30 minutes)
+ * Fetch nearby POIs & public transport from Geoapify Places API v2 (cached for 30 minutes)
  */
 const poiCache = new Map();
 const POI_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -27,7 +27,7 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
   const apiKey = process.env.GEOAPIFY_API_KEY;
   if (!apiKey) {
     console.warn('GEOAPIFY_API_KEY is missing in environment variables.');
-    return { essentials: [], green_spaces: [], schools: [] };
+    return { essentials: [], green_spaces: [], schools: [], transport: [] };
   }
 
   const cacheKey = `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
@@ -58,30 +58,39 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
   };
 
   try {
-    const [essentialsRaw, greenRaw, schoolsRaw] = await Promise.all([
+    const [essentialsRaw, greenRaw, schoolsRaw, transportRaw] = await Promise.all([
       fetchCategory(
         'commercial.supermarket,commercial.convenience,catering.cafe,catering.pub,healthcare.pharmacy,healthcare.clinic_or_praxis',
         12
       ),
       fetchCategory('leisure.park,leisure.playground,national_park', 10),
-      fetchCategory('education.school', 8)
+      fetchCategory('education.school', 8),
+      fetchCategory(
+        'public_transport.bus,public_transport.train,public_transport.tram,public_transport.subway',
+        10
+      )
     ]);
 
     const toEntry = (feature, fallbackType) => {
       const p = feature.properties || {};
+      const coords = feature.geometry?.coordinates;
       const dist = Math.round(
         typeof p.distance === 'number'
           ? p.distance
-          : distanceMeters(lat, lng, feature.geometry?.coordinates?.[1] ?? lat, feature.geometry?.coordinates?.[0] ?? lng)
+          : distanceMeters(lat, lng, coords?.[1] ?? lat, coords?.[0] ?? lng)
       );
       const cats = Array.isArray(p.categories) ? p.categories : [];
       const typeLabel =
         (cats[cats.length - 1] || fallbackType).split('.').pop().replace(/_/g, ' ');
+      const walkMins = Math.max(1, Math.round(dist / 80));
       return {
         name: p.name || p.address_line1 || fallbackType,
         type: typeLabel,
         distance_m: dist,
-        approx_walk_mins: Math.max(1, Math.round(dist / 80))
+        distance: `${dist} m`,
+        approx_walk_mins: walkMins,
+        walk: `~${walkMins} min walk`,
+        note: `Geoapify • ${typeLabel}`
       };
     };
 
@@ -101,14 +110,15 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
     const data = {
       essentials: dedupe(essentialsRaw.map((f) => toEntry(f, 'Local amenity')), 6),
       green_spaces: dedupe(greenRaw.map((f) => toEntry(f, 'Green space')), 5),
-      schools: dedupe(schoolsRaw.map((f) => toEntry(f, 'School')), 4)
+      schools: dedupe(schoolsRaw.map((f) => toEntry(f, 'School')), 4),
+      transport: dedupe(transportRaw.map((f) => toEntry(f, 'Transit stop')), 6)
     };
 
     poiCache.set(cacheKey, { ts: Date.now(), data });
     return data;
   } catch (err) {
     console.warn('Geoapify fetch failed:', err.message);
-    return { essentials: [], green_spaces: [], schools: [] };
+    return { essentials: [], green_spaces: [], schools: [], transport: [] };
   }
 }
 
@@ -195,7 +205,6 @@ async function fetchHouseholdProfile(codes = {}) {
   }
 
   try {
-    // Nomis TS003 / household composition dataset lookup (gracefully falls back if schema changes)
     const url = `https://www.nomisweb.co.uk/api/v01/dataset/NM_2021_1.data.json?geography=${encodeURIComponent(areaCode)}&measures=20100`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (res.ok) {
@@ -221,7 +230,76 @@ async function fetchHouseholdProfile(codes = {}) {
 }
 
 /**
- * Live UK Data Layer: Postcodes.io + UK Police API + Geoapify + Open-Meteo + Nomis
+ * Fetch recent sold comparables from HM Land Registry Price Paid Data (SPARQL)
+ */
+const salesCache = new Map();
+const SALES_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+async function fetchSoldComparables(postcode, limit = 8) {
+  const normalized = String(postcode || '').trim().toUpperCase();
+  if (!normalized) return [];
+
+  const cached = salesCache.get(normalized);
+  if (cached && Date.now() - cached.ts < SALES_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const safePostcode = normalized.replace(/[^A-Z0-9 ]/g, '');
+  const sparql = `
+    PREFIX ppd: <http://landregistry.data.gov.uk/def/ppi/>
+    PREFIX lrcommon: <http://landregistry.data.gov.uk/def/common/>
+    SELECT ?paon ?saon ?street ?postcode ?price ?date ?propertyType
+    WHERE {
+      ?tx ppd:propertyAddress ?addr ;
+          ppd:pricePaid ?price ;
+          ppd:transactionDate ?date .
+      ?addr lrcommon:postcode "${safePostcode}"^^<http://www.w3.org/2001/XMLSchema#string> .
+      OPTIONAL { ?addr lrcommon:paon ?paon . }
+      OPTIONAL { ?addr lrcommon:saon ?saon . }
+      OPTIONAL { ?addr lrcommon:street ?street . }
+      OPTIONAL { ?tx ppd:propertyType ?ptUri . BIND(REPLACE(STR(?ptUri), "^.*#", "") AS ?propertyType) }
+    }
+    ORDER BY DESC(?date)
+    LIMIT ${Number(limit) || 8}
+  `.trim();
+
+  try {
+    const url =
+      'https://landregistry.data.gov.uk/landregistry/query?output=json&query=' +
+      encodeURIComponent(sparql);
+    const res = await fetch(url, {
+      headers: { Accept: 'application/sparql-results+json' },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) {
+      throw new Error(`Land Registry HTTP ${res.status}`);
+    }
+    const json = await res.json();
+    const bindings = json?.results?.bindings || [];
+
+    const sales = bindings.map((row) => {
+      const parts = [row.saon?.value, row.paon?.value, row.street?.value].filter(Boolean);
+      const priceNum = Number(row.price?.value || 0);
+      return {
+        address: parts.length ? parts.join(' ') : safePostcode,
+        postcode: row.postcode?.value || safePostcode,
+        date: String(row.date?.value || '').slice(0, 10),
+        price: priceNum ? `£${priceNum.toLocaleString('en-GB')}` : 'N/A',
+        priceNumeric: priceNum,
+        propertyType: row.propertyType || 'Property'
+      };
+    });
+
+    salesCache.set(normalized, { ts: Date.now(), data: sales });
+    return sales;
+  } catch (err) {
+    console.warn('Land Registry fetch failed:', err.message);
+    return [];
+  }
+}
+
+/**
+ * Live UK Data Layer: Postcodes.io + UK Police API + Geoapify + Open-Meteo + Nomis + Land Registry
  */
 async function fetchPostcodeData(postcode) {
   const cleanPostcode = encodeURIComponent(postcode.trim());
@@ -230,6 +308,7 @@ async function fetchPostcodeData(postcode) {
   if (!geoRes.ok) throw new Error(`Postcode not found: ${postcode}`);
   const geoJson = await geoRes.json();
   const {
+    postcode: resolvedPostcode,
     latitude,
     longitude,
     admin_district,
@@ -239,11 +318,12 @@ async function fetchPostcodeData(postcode) {
     codes = {}
   } = geoJson.result;
 
-  const [crimeRes, pois, roadProfile, householdProfile] = await Promise.all([
+  const [crimeRes, pois, roadProfile, householdProfile, recentSales] = await Promise.all([
     fetch(`https://data.police.uk/api/crimes-street/all-crime?lat=${latitude}&lng=${longitude}`),
     fetchNearbyPOIs(latitude, longitude, 2000),
     fetchElevationAndRoad(latitude, longitude, admin_district, region),
-    fetchHouseholdProfile(codes)
+    fetchHouseholdProfile(codes),
+    fetchSoldComparables(resolvedPostcode, 8)
   ]);
 
   const crimes = crimeRes.ok ? await crimeRes.json() : [];
@@ -255,7 +335,7 @@ async function fetchPostcodeData(postcode) {
     .map(([cat, count]) => `${cat.replace(/-/g, ' ')}: ${count}`);
 
   return {
-    postcode: geoJson.result.postcode,
+    postcode: resolvedPostcode,
     last_updated: new Date().toISOString().split('T')[0],
     coordinates: {
       lat: latitude,
@@ -283,6 +363,10 @@ async function fetchPostcodeData(postcode) {
     daily_essentials_within_2km: pois.essentials,
     dog_walks_and_green_spaces: pois.green_spaces,
     schools_within_2km: pois.schools,
+    public_transport_within_2km: pois.transport,
+    transport: pois.transport,
+    recent_sales: recentSales,
+    recentSales,
     noise_and_traffic: 'Not yet connected (next layer: Defra noise / Homedata API)'
   };
 }
@@ -302,6 +386,8 @@ RULES:
   - **Daily Essentials (Shops, Cafés, Pubs, Health)**
   - **Dog Walks & Green Spaces**
   - **Schools Nearby**
+  - **Public Transport**
+  - **Recent Sold Comparables**
   - **Safety & Crime (Latest Month)**
   - **Next Layer Pending**
 `;
