@@ -7,7 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 29L32 9L56 29' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 19V12H49.5V23.5' fill='%236D1D2C'/%3E%3Cpath d='M16 26.5V54M48 26.5V54' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M12.5 54H19.5M44.5 54H51.5' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M23 26V52M41 26V52M23 39H28M36 39H41' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='6' stroke='%23B99A70' stroke-width='2.8' fill='%231C1917'/%3E%3Cpath d='M36.3 43.3L41.5 48.5' stroke='%23B99A70' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/tailwind.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/tailwind.css">
   <style>
     :root {
       --obsidian: #1C1917;
@@ -62,11 +63,12 @@
     .brand-accent-text { color: var(--brand-accent); }
     .brand-accent-bg { background-color: var(--brand-accent); }
     .brand-accent-border { border-color: var(--brand-accent); }
+    .leaflet-container { background: #141210; font-family: 'Inter', system-ui, sans-serif; }
     @media print {
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
       #report-section { padding: 0 !important; background: #FFFFFF !important; }
-      .editorial-paper { box-shadow: none !important; border: none !important; }
+      .editorial-paper { box-shadow: none !important; border: none !important; transform: none !important; }
       .watermark-overlay::after { display: none !important; }
     }
   </style>
@@ -127,7 +129,7 @@
       </div>
 
       <div class="lg:col-span-5">
-        <div class="glass-dark rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+        <div class="glass-dark hh-spotlight rounded-3xl p-6 sm:p-7 relative overflow-hidden">
           <div class="flex items-center justify-between border-b border-gold/20 pb-4">
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Live Engine Status</p>
@@ -170,17 +172,17 @@
         <p class="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">Buyers don’t just purchase a property—they buy a street, a school catchment, a commute, and a sense of belonging.</p>
       </div>
       <div class="mt-12 grid gap-6 md:grid-cols-3">
-        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
           <h3 class="font-serif text-2xl text-cream">Win Valuation Pitches</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Leave vendors with a bespoke neighbourhood brief branded to your agency.</p>
         </div>
-        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
           <h3 class="font-serif text-2xl text-cream">100% White-Label Control</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Swap in your agency’s logo, brand colour, and Local Insider Note for unwatermarked PDFs.</p>
         </div>
-        <div class="rounded-2xl border border-gold/15 bg-obsidian p-7">
+        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
           <h3 class="font-serif text-2xl text-cream">Better-Informed Viewings</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Surface schools, elevation, road status, rail links, and demographics before viewings.</p>
@@ -197,6 +199,10 @@
           <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <button id="demoPreviewBtn" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy">
+            <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
+            <span id="demoPreviewLabel">Preview Agency Branding</span>
+          </button>
           <button id="toggleBrandingBtn" onclick="handleGatedAction('branding')" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy">
             <span id="brandingLockIcon">🔒</span> White-Label Customiser
           </button>
@@ -243,108 +249,121 @@
         </div>
       </div>
 
-      <article id="editorialDocument" class="editorial-paper watermark-overlay rounded-2xl border border-gold/40 overflow-hidden">
-        <div class="border-b border-gold/30 bg-white px-6 py-8 sm:px-10">
-          <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div class="flex items-center gap-3">
-                <img id="docAgencyLogo" src="" alt="" class="hidden h-9 w-auto object-contain" />
-                <p id="docAgencyBadge" class="text-[11px] font-semibold uppercase tracking-[0.22em] brand-accent-text">HomeHunt Reference Showcase</p>
+      <div id="editorialDocumentWrap">
+        <article id="editorialDocument" class="editorial-paper watermark-overlay rounded-2xl border border-gold/40 overflow-hidden">
+          <div class="border-b border-gold/30 bg-white px-6 py-8 sm:px-10">
+            <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div class="flex items-center gap-3">
+                  <img id="docAgencyLogo" src="" alt="" class="hidden h-9 w-auto object-contain" />
+                  <p id="docAgencyBadge" class="text-[11px] font-semibold uppercase tracking-[0.22em] brand-accent-text">HomeHunt Reference Showcase</p>
+                </div>
+                <h3 id="docStreet" class="mt-2 font-serif text-4xl font-semibold text-obsidian sm:text-5xl">High Oakham Park</h3>
+                <p id="docSubtitle" class="mt-1 text-sm text-obsidian/70">NG18 5FH • Mansfield, Nottinghamshire • Lindhurst Ward</p>
               </div>
-              <h3 id="docStreet" class="mt-2 font-serif text-4xl font-semibold text-obsidian sm:text-5xl">High Oakham Park</h3>
-              <p id="docSubtitle" class="mt-1 text-sm text-obsidian/70">NG18 5FH • Mansfield, Nottinghamshire • Lindhurst Ward</p>
-            </div>
-            <div class="text-left sm:text-right">
-              <span class="inline-block rounded-full border border-gold/50 bg-cream px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian">Neighbourhood Brief</span>
-              <p id="docCoords" class="mt-2 font-mono text-xs text-obsidian/55">53.126248, -1.197439 • SK537591</p>
-            </div>
-          </div>
-          <p id="docSummary" class="mt-6 max-w-3xl text-sm leading-relaxed text-obsidian/80 sm:text-base"></p>
-        </div>
-
-        <div class="no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
-          <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap">Overview</button>
-          <button onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Schools & Education</button>
-          <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Transport & Access</button>
-          <button onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Sold Comparables</button>
-        </div>
-
-        <div class="px-6 py-8 sm:px-10 space-y-8">
-          <div id="tab-overview" class="tab-panel space-y-6">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div class="rounded-xl border border-gold/30 bg-white p-4">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Road Status</p>
-                <p id="statRoadType" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
-                <p id="statRoadLength" class="text-xs text-obsidian/60"></p>
-              </div>
-              <div class="rounded-xl border border-gold/30 bg-white p-4">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Elevation</p>
-                <p id="statElevation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
-                <p id="statElevRange" class="text-xs text-obsidian/60"></p>
-              </div>
-              <div class="rounded-xl border border-gold/30 bg-white p-4">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Deprivation Index</p>
-                <p id="statDeprivation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
-                <p id="statDeprivationNote" class="text-xs text-obsidian/60">ONS small-area code</p>
-              </div>
-              <div class="rounded-xl border border-gold/30 bg-white p-4">
-                <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Household Profile</p>
-                <p id="statHousehold" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
-                <p id="statAge" class="text-xs text-obsidian/60"></p>
+              <div class="text-left sm:text-right">
+                <span class="inline-block rounded-full border border-gold/50 bg-cream px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian">Neighbourhood Brief</span>
+                <button type="button" onclick="copyCoords()" title="Click to copy coordinates" class="mt-2 block sm:ml-auto font-mono text-xs text-obsidian/55 hover:text-burgundy transition cursor-pointer">
+                  <span id="docCoords">53.126248, -1.197439 • SK537591</span>
+                </button>
               </div>
             </div>
+            <p id="docSummary" class="mt-6 max-w-3xl text-sm leading-relaxed text-obsidian/80 sm:text-base"></p>
           </div>
 
-          <div id="tab-schools" class="tab-panel hidden">
-            <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
-              <table class="w-full text-left text-sm">
-                <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
-                  <tr>
-                    <th class="px-5 py-3">Institution</th>
-                    <th class="px-5 py-3">Type</th>
-                    <th class="px-5 py-3">Distance</th>
-                    <th class="px-5 py-3">Rating / Note</th>
-                  </tr>
-                </thead>
-                <tbody id="schoolsTableBody" class="divide-y divide-gold/15"></tbody>
-              </table>
+          <div class="no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
+            <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap">Overview</button>
+            <button onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Schools & Education</button>
+            <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Transport & Access</button>
+            <button onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Sold Comparables</button>
+          </div>
+
+          <div class="px-6 py-8 sm:px-10 space-y-8">
+            <div id="tab-overview" class="tab-panel space-y-6">
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-xl border border-gold/30 bg-white p-4">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Road Status</p>
+                  <p id="statRoadType" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                  <p id="statRoadLength" class="text-xs text-obsidian/60"></p>
+                </div>
+                <div class="rounded-xl border border-gold/30 bg-white p-4">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Elevation</p>
+                  <p id="statElevation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                  <p id="statElevRange" class="text-xs text-obsidian/60"></p>
+                </div>
+                <div class="rounded-xl border border-gold/30 bg-white p-4">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Deprivation Index</p>
+                  <p id="statDeprivation" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                  <p id="statDeprivationNote" class="text-xs text-obsidian/60">ONS small-area code</p>
+                </div>
+                <div class="rounded-xl border border-gold/30 bg-white p-4">
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Household Profile</p>
+                  <p id="statHousehold" class="mt-1.5 font-serif text-xl font-semibold text-obsidian"></p>
+                  <p id="statAge" class="text-xs text-obsidian/60"></p>
+                </div>
+              </div>
+
+              <!-- Interactive Dark-Mode Postcode Map -->
+              <div class="no-print overflow-hidden rounded-xl border border-gold/35 bg-obsidian shadow-inner">
+                <div class="flex items-center justify-between border-b border-gold/20 px-4 py-2.5 text-[11px]">
+                  <span class="font-semibold uppercase tracking-[0.18em] text-gold">Live Geospatial Pin</span>
+                  <span id="mapLabel" class="font-mono text-cream/70">NG18 5FH • Mansfield</span>
+                </div>
+                <div id="briefMap" class="h-64 w-full z-0"></div>
+              </div>
+            </div>
+
+            <div id="tab-schools" class="tab-panel hidden">
+              <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
+                <table class="w-full text-left text-sm">
+                  <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
+                    <tr>
+                      <th class="px-5 py-3">Institution</th>
+                      <th class="px-5 py-3">Type</th>
+                      <th class="px-5 py-3">Distance</th>
+                      <th class="px-5 py-3">Rating / Note</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schoolsTableBody" class="divide-y divide-gold/15"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="tab-transport" class="tab-panel hidden">
+              <div id="transportList" class="grid gap-4 sm:grid-cols-3"></div>
+            </div>
+
+            <div id="tab-sales" class="tab-panel hidden">
+              <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
+                <table class="w-full text-left text-sm">
+                  <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
+                    <tr>
+                      <th class="px-5 py-3">Address</th>
+                      <th class="px-5 py-3">Last Sold</th>
+                      <th class="px-5 py-3 text-right">Recorded Price</th>
+                    </tr>
+                  </thead>
+                  <tbody id="salesTableBody" class="divide-y divide-gold/15"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] brand-accent-text">Agent’s Local Insider Note</p>
+                <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline">🔒 Edit with Partner Code</button>
+              </div>
+              <p id="docInsiderNote" class="mt-2.5 font-serif text-lg italic leading-relaxed text-obsidian/85"></p>
+              <textarea id="insiderNoteEditor" rows="3" oninput="syncInsiderNote()" class="no-print mt-3 hidden w-full rounded-lg border border-gold/40 bg-cream/40 p-3 text-sm text-obsidian focus:border-burgundy focus:outline-none"></textarea>
             </div>
           </div>
 
-          <div id="tab-transport" class="tab-panel hidden">
-            <div id="transportList" class="grid gap-4 sm:grid-cols-3"></div>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-gold/25 bg-cream/60 px-6 py-4 sm:px-10 text-[11px] text-obsidian/60">
+            <span>Prepared via <strong class="text-obsidian">HomeHunt</strong> • Find a home, not just a house.</span>
+            <span id="docFooterRight">homehuntapp.co.uk • Intelligence Report</span>
           </div>
-
-          <div id="tab-sales" class="tab-panel hidden">
-            <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
-              <table class="w-full text-left text-sm">
-                <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
-                  <tr>
-                    <th class="px-5 py-3">Address</th>
-                    <th class="px-5 py-3">Last Sold</th>
-                    <th class="px-5 py-3 text-right">Recorded Price</th>
-                  </tr>
-                </thead>
-                <tbody id="salesTableBody" class="divide-y divide-gold/15"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
-            <div class="flex items-center justify-between gap-3">
-              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] brand-accent-text">Agent’s Local Insider Note</p>
-              <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline">🔒 Edit with Partner Code</button>
-            </div>
-            <p id="docInsiderNote" class="mt-2.5 font-serif text-lg italic leading-relaxed text-obsidian/85"></p>
-            <textarea id="insiderNoteEditor" rows="3" oninput="syncInsiderNote()" class="no-print mt-3 hidden w-full rounded-lg border border-gold/40 bg-cream/40 p-3 text-sm text-obsidian focus:border-burgundy focus:outline-none"></textarea>
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-gold/25 bg-cream/60 px-6 py-4 sm:px-10 text-[11px] text-obsidian/60">
-          <span>Prepared via <strong class="text-obsidian">HomeHunt</strong> • Find a home, not just a house.</span>
-          <span id="docFooterRight">homehuntapp.co.uk • Intelligence Report</span>
-        </div>
-      </article>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -356,11 +375,11 @@
         <p class="text-sm leading-relaxed text-cream/70 sm:text-base">Send us your branch details and we’ll issue a private Partner Access Code and prepare your first three listing briefs.</p>
       </div>
       <div class="lg:col-span-7">
-      <form id="pilotForm" action="https://api.web3forms.com/submit" method="POST" class="glass-dark rounded-3xl p-7 sm:p-9 space-y-5">
-        <input type="hidden" name="access_key" value="e61a9734-199d-430e-bab1-35dbe93027a4">
-        <input type="hidden" name="subject" value="New HomeHunt Founding Partner Pilot Request">
-        <input type="hidden" name="from_name" value="HomeHunt Website">
-<div class="grid gap-5 sm:grid-cols-2">
+        <form id="pilotForm" action="https://api.web3forms.com/submit" method="POST" class="glass-dark hh-spotlight rounded-3xl p-7 sm:p-9 space-y-5">
+          <input type="hidden" name="access_key" value="e61a9734-199d-430e-bab1-35dbe93027a4">
+          <input type="hidden" name="subject" value="New HomeHunt Founding Partner Pilot Request">
+          <input type="hidden" name="from_name" value="HomeHunt Website">
+          <div class="grid gap-5 sm:grid-cols-2">
             <div>
               <label for="pilotName" class="block text-[11px] font-semibold uppercase tracking-wider text-gold mb-2">Full Name</label>
               <input id="pilotName" name="name" type="text" required placeholder="e.g. James Bennett" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
@@ -387,37 +406,49 @@
     </div>
   </section>
 
-<footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
-  <p class="font-serif text-lg text-cream">HomeHunt</p>
-  <p class="mt-1 tracking-wide">Find a home, not just a house. • homehuntapp.co.uk</p>
-  <div class="mt-4 flex justify-center">
-    <a href="https://www.linkedin.com/company/homehuntapp" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-full border border-gold/25 bg-white/5 px-4 py-1.5 text-[11px] font-medium tracking-wider text-gold transition hover:border-gold hover:bg-gold/10">
-      <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
-      </svg>
-      Follow us on LinkedIn
-    </a>
-  </div>
-</footer>
+  <footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
+    <p class="font-serif text-lg text-cream">HomeHunt</p>
+    <p class="mt-1 tracking-wide">Find a home, not just a house. • homehuntapp.co.uk</p>
+    <div class="mt-4 flex justify-center">
+      <a href="https://www.linkedin.com/company/homehuntapp" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-full border border-gold/25 bg-white/5 px-4 py-1.5 text-[11px] font-medium tracking-wider text-gold transition hover:border-gold hover:bg-gold/10">
+        <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+        </svg>
+        Follow us on LinkedIn
+      </a>
+    </div>
+  </footer>
 
-  <div id="partnerModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="glass-dark w-full max-w-md rounded-3xl p-7 shadow-2xl">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Studio</p>
-          <h3 class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
+  <!-- Slide-out Glass Drawer for Partner Access -->
+  <div id="partnerModal" onclick="if(event.target === this) closePartnerModal()" class="no-print fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+    <div id="partnerDrawerPanel" class="glass-dark h-full w-full max-w-md border-l border-gold/25 p-8 shadow-2xl flex flex-col justify-between translate-x-full transition-transform duration-300 ease-out">
+      <div>
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Studio</p>
+            <h3 class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
+          </div>
+          <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none">×</button>
         </div>
-        <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none">×</button>
+        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, unwatermarked PDF exports, and custom Insider Notes.</p>
+        <form id="partnerLoginForm" class="mt-6 space-y-4">
+          <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
+          <p id="partnerError" class="hidden text-xs text-red-400"></p>
+          <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Unlock Partner Studio</button>
+        </form>
       </div>
-      <p class="mt-3 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, unwatermarked PDF exports, and custom Insider Notes.</p>
-      <form id="partnerLoginForm" class="mt-5 space-y-4">
-        <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
-        <p id="partnerError" class="hidden text-xs text-red-400"></p>
-        <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Unlock Partner Studio</button>
-      </form>
+      <div class="border-t border-gold/15 pt-5 text-[11px] text-cream/50">
+        Need a code? <a href="#pilot" onclick="closePartnerModal()" class="text-gold underline hover:text-goldLight">Request a Founding Partner Pilot →</a>
+      </div>
     </div>
   </div>
 
+  <!-- Copy-to-Clipboard Toast -->
+  <div id="copyToast" class="no-print rounded-full border border-gold/40 bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-xl">
+    Copied coordinates ✓
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const FALLBACK_SAMPLE_REPORT = {
       postcode: 'NG18 5FH',
@@ -455,15 +486,18 @@
 
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
+    let briefMap = null;
+    let briefMarker = null;
+    let demoBrandingOn = false;
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&' + 'amp;')
-    .replace(/</g, '&' + 'lt;')
-    .replace(/>/g, '&' + 'gt;')
-    .replace(/"/g, '&' + 'quot;')
-    .replace(/'/g, '&' + '#39;');
-}
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&' + 'amp;')
+        .replace(/</g, '&' + 'lt;')
+        .replace(/>/g, '&' + 'gt;')
+        .replace(/"/g, '&' + 'quot;')
+        .replace(/'/g, '&' + '#39;');
+    }
 
     function stripCrimeTail(text) {
       return String(text || '')
@@ -471,12 +505,104 @@ function escapeHtml(value) {
         .trim();
     }
 
+    function updateMap(lat, lng, label) {
+      const container = document.getElementById('briefMap');
+      if (!container || typeof L === 'undefined') return;
+      const numLat = parseFloat(lat);
+      const numLng = parseFloat(lng);
+      if (Number.isNaN(numLat) || Number.isNaN(numLng)) return;
+
+      document.getElementById('mapLabel').textContent = label || '';
+
+      const goldPin = L.divIcon({
+        className: '',
+        html: '<div class="hh-map-pin-wrap"><span class="hh-map-pin-pulse"></span><span class="hh-map-pin-core"></span></div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      if (!briefMap) {
+        briefMap = L.map('briefMap', {
+          center: [numLat, numLng],
+          zoom: 15,
+          scrollWheelZoom: false,
+          attributionControl: false
+        });
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19
+        }).addTo(briefMap);
+        briefMarker = L.marker([numLat, numLng], { icon: goldPin }).addTo(briefMap);
+      } else {
+        briefMap.setView([numLat, numLng], 15, { animate: true });
+        if (briefMarker) briefMarker.setLatLng([numLat, numLng]);
+      }
+      setTimeout(() => briefMap && briefMap.invalidateSize(), 180);
+    }
+
+    function toggleDemoBranding() {
+      demoBrandingOn = !demoBrandingOn;
+      const label = document.getElementById('demoPreviewLabel');
+      const dot = document.getElementById('demoPreviewDot');
+      if (demoBrandingOn) {
+        document.documentElement.style.setProperty('--brand-accent', '#1B4332');
+        document.getElementById('docAgencyBadge').textContent = 'Mayfair & Co. Estates • Demo Preview';
+        document.getElementById('docFooterRight').textContent = 'Mayfair & Co. Estates • Powered by HomeHunt';
+        label.textContent = 'Exit Agency Preview';
+        dot.style.backgroundColor = '#1B4332';
+      } else {
+        document.documentElement.style.setProperty('--brand-accent', '#6D1D2C');
+        const customName = document.getElementById('customAgencyName')?.value.trim();
+        document.getElementById('docAgencyBadge').textContent = customName || 'HomeHunt Reference Showcase';
+        document.getElementById('docFooterRight').textContent = customName
+          ? `${customName} • Intelligence powered by HomeHunt`
+          : 'homehuntapp.co.uk • Intelligence Report';
+        label.textContent = 'Preview Agency Branding';
+        dot.style.backgroundColor = '#B99A70';
+      }
+    }
+
+    function copyCoords() {
+      const text = document.getElementById('docCoords').textContent.trim();
+      if (!text || !navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const toast = document.getElementById('copyToast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1800);
+      }).catch(() => {});
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       renderReport(FALLBACK_SAMPLE_REPORT);
       await loadSampleReport();
       if (partnerToken) await verifyExistingSession();
       wireEvents();
+      wireMicroInteractions();
     });
+
+    function wireMicroInteractions() {
+      // Cursor-tracking gold spotlight on dark cards
+      document.querySelectorAll('.hh-spotlight').forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      // Subtle 3D tilt on the sample brief paper (desktop pointer only)
+      const doc = document.getElementById('editorialDocument');
+      if (doc && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        doc.addEventListener('pointermove', (e) => {
+          const rect = doc.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          doc.style.transform = `rotateX(${(-y * 1.4).toFixed(2)}deg) rotateY(${(x * 1.4).toFixed(2)}deg)`;
+        });
+        doc.addEventListener('pointerleave', () => {
+          doc.style.transform = '';
+        });
+      }
+    }
 
     function wireEvents() {
       document.getElementById('heroPostcodeForm').addEventListener('submit', async (e) => {
@@ -517,42 +643,42 @@ function escapeHtml(value) {
         }
       });
 
-document.getElementById('pilotForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('pilotSubmitBtn');
-      const feedback = document.getElementById('pilotFeedback');
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      const payload = {
-        access_key: 'e61a9734-199d-430e-bab1-35dbe93027a4',
-        subject: 'New HomeHunt Founding Partner Pilot Request',
-        from_name: 'HomeHunt Website',
-        name: document.getElementById('pilotName').value.trim(),
-        agency: document.getElementById('pilotAgency').value.trim(),
-        postcode: document.getElementById('pilotPostcode').value.trim(),
-        email: document.getElementById('pilotEmail').value.trim()
-      };
-      try {
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || 'Could not submit request.');
-        feedback.textContent = 'Request received! We’ll be in touch shortly with your Partner Access Code.';
-        feedback.className = 'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200';
-        e.target.reset();
-      } catch (err) {
-        feedback.textContent = err.message || 'Something went wrong. Please try again.';
-        feedback.className = 'rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-200';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Request Founding Partner Pilot';
-      }
-    });
-   }
-        
+      document.getElementById('pilotForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('pilotSubmitBtn');
+        const feedback = document.getElementById('pilotFeedback');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        const payload = {
+          access_key: 'e61a9734-199d-430e-bab1-35dbe93027a4',
+          subject: 'New HomeHunt Founding Partner Pilot Request',
+          from_name: 'HomeHunt Website',
+          name: document.getElementById('pilotName').value.trim(),
+          agency: document.getElementById('pilotAgency').value.trim(),
+          postcode: document.getElementById('pilotPostcode').value.trim(),
+          email: document.getElementById('pilotEmail').value.trim()
+        };
+        try {
+          const res = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || 'Could not submit request.');
+          feedback.textContent = 'Request received! We’ll be in touch shortly with your Partner Access Code.';
+          feedback.className = 'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200';
+          e.target.reset();
+        } catch (err) {
+          feedback.textContent = err.message || 'Something went wrong. Please try again.';
+          feedback.className = 'rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-200';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Request Founding Partner Pilot';
+        }
+      });
+    }
+
     async function loadSampleReport() {
       try {
         const res = await fetch('/api/sample-report');
@@ -695,6 +821,8 @@ document.getElementById('pilotForm').addEventListener('submit', async (e) => {
       if (r.coordinates?.osGrid) coordParts.push(r.coordinates.osGrid);
       document.getElementById('docCoords').textContent = coordParts.join(' • ');
 
+      updateMap(r.coordinates?.lat, r.coordinates?.lng, [r.postcode, r.town].filter(Boolean).join(' • '));
+
       const cleanedNarrative = stripCrimeTail(r.summaryNarrative || '');
       const escapedSummary = escapeHtml(cleanedNarrative)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -816,6 +944,7 @@ document.getElementById('pilotForm').addEventListener('submit', async (e) => {
     }
 
     function applyWhiteLabel() {
+      demoBrandingOn = false;
       const name = document.getElementById('customAgencyName').value.trim();
       const color = document.getElementById('customBrandColor').value;
       document.documentElement.style.setProperty('--brand-accent', color);
@@ -845,7 +974,7 @@ document.getElementById('pilotForm').addEventListener('submit', async (e) => {
       document.getElementById('docInsiderNote').textContent = `“${val}”`;
     }
 
-function switchTab(tabId) {
+    function switchTab(tabId) {
       document.querySelectorAll('.tab-panel').forEach(p => {
         p.classList.add('hidden');
         p.classList.remove('hh-tab-enter');
@@ -854,9 +983,11 @@ function switchTab(tabId) {
       const activePanel = document.getElementById(`tab-${tabId}`);
       if (activePanel) {
         activePanel.classList.remove('hidden');
-        // Force reflow so re-clicking a tab replays the slide-in from the left
         void activePanel.offsetWidth;
         activePanel.classList.add('hh-tab-enter');
+        if (tabId === 'overview' && briefMap) {
+          setTimeout(() => briefMap.invalidateSize(), 200);
+        }
       }
 
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -873,74 +1004,71 @@ function switchTab(tabId) {
       const errEl = document.getElementById('partnerError');
       if (customHint) { errEl.textContent = customHint; errEl.classList.remove('hidden'); }
       else { errEl.classList.add('hidden'); }
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('partnerCodeInput').focus();
+      modal.classList.add('drawer-open');
+      setTimeout(() => document.getElementById('partnerCodeInput').focus(), 200);
     }
 
     function closePartnerModal() {
-      const modal = document.getElementById('partnerModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      document.getElementById('partnerModal').classList.remove('drawer-open');
     }
 
-function scrollToSample() {
+    function scrollToSample() {
       document.getElementById('report-section').scrollIntoView({ behavior: 'smooth' });
     }
   </script>
-<script>
-  (function () {
-    const section = document.getElementById('platform');
-    const cards = Array.from(document.querySelectorAll('#platform .grid > div'));
-    if (!section || !cards.length) return;
+  <script>
+    (function () {
+      const section = document.getElementById('platform');
+      const cards = Array.from(document.querySelectorAll('#platform .grid > div'));
+      if (!section || !cards.length) return;
 
-    let hasScrolled = false;
-    let revealed = false;
+      let hasScrolled = false;
+      let revealed = false;
 
-    cards.forEach((card, i) => {
-      card.classList.add('hh-card-slide', 'hh-card-from-left');
-      card.style.transitionDelay = `${i * 320}ms`;
-    });
+      cards.forEach((card, i) => {
+        card.classList.add('hh-card-slide', 'hh-card-from-left');
+        card.style.transitionDelay = `${i * 320}ms`;
+      });
 
-    const revealCards = () => {
-      if (revealed) return;
-      revealed = true;
-      cards.forEach((card) => card.classList.add('hh-card-in'));
-    };
+      const revealCards = () => {
+        if (revealed) return;
+        revealed = true;
+        cards.forEach((card) => card.classList.add('hh-card-in'));
+      };
 
-    const checkSection = () => {
-      if (!hasScrolled || revealed) return;
-      const rect = section.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      if (rect.top < vh * 0.78 && rect.bottom > 0) {
-        revealCards();
-      }
-    };
+      const checkSection = () => {
+        if (!hasScrolled || revealed) return;
+        const rect = section.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        if (rect.top < vh * 0.78 && rect.bottom > 0) {
+          revealCards();
+        }
+      };
 
-    window.addEventListener(
-      'scroll',
-      () => {
-        hasScrolled = true;
-        checkSection();
-      },
-      { passive: true }
-    );
-
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting && hasScrolled) {
-              revealCards();
-              observer.disconnect();
-            }
-          });
+      window.addEventListener(
+        'scroll',
+        () => {
+          hasScrolled = true;
+          checkSection();
         },
-        { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
+        { passive: true }
       );
-      observer.observe(section);
-    }
-  })();
-</script>
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting && hasScrolled) {
+                revealCards();
+                observer.disconnect();
+              }
+            });
+          },
+          { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
+        );
+        observer.observe(section);
+      }
+    })();
+  </script>
 </body>
 </html>

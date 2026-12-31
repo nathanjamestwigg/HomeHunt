@@ -14,6 +14,10 @@
 }
 
 /* Base canvas & ambient glow */
+html {
+  overflow-x: hidden;
+}
+
 body {
   background-color: #141210;
   color: #F5F0E8;
@@ -21,10 +25,6 @@ body {
     radial-gradient(ellipse 65% 45% at 50% -10%, rgba(109, 29, 44, 0.28), transparent 70%),
     radial-gradient(ellipse 40% 30% at 85% 10%, rgba(185, 154, 112, 0.10), transparent 65%);
   background-attachment: fixed;
-  overflow-x: hidden;
-}
-
-html {
   overflow-x: hidden;
 }
 
@@ -81,14 +81,14 @@ header a:hover {
   color: #D4BE9B;
 }
 
-button:has(> span),
+button:has(> span).bg-white,
 .white-label-btn,
 button[class*="bg-white"] {
   color: #1C1917 !important;
   border-color: #D4BE9B !important;
 }
 
-button:has(> span):hover,
+button:has(> span).bg-white:hover,
 .white-label-btn:hover,
 button[class*="bg-white"]:hover {
   background-color: #F5F0E8 !important;
@@ -128,81 +128,7 @@ button[class*="bg-white"]:hover {
   transform: translateX(120%);
 }
 
-/* Feature cards (01, 02, 03) hover polish */
-#platform .grid > div:hover {
-  border-color: rgba(185, 154, 112, 0.65);
-  box-shadow: 0 12px 32px -12px rgba(185, 154, 112, 0.18),
-              inset 0 1px 0 rgba(212, 190, 155, 0.12);
-}
-
-/* Full-width side slide-in for #platform cards */
-#platform {
-  overflow-x: clip;
-}
-
-#platform .grid > div.hh-card-slide {
-  opacity: 0;
-  transition:
-    opacity 1500ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 1500ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms ease,
-    box-shadow 220ms ease;
-  will-change: opacity, transform;
-}
-
-#platform .grid > div.hh-card-from-left {
-  transform: translateX(-100vw);
-}
-
-#platform .grid > div.hh-card-from-right {
-  transform: translateX(100vw);
-}
-
-#platform .grid > div.hh-card-slide.hh-card-in {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #platform .grid > div.hh-card-slide,
-  #platform .grid > div.hh-card-from-left,
-  #platform .grid > div.hh-card-from-right {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-}
-/* Seamless left-to-right tab transitions inside the brief */
-#editorialDocument {
-  overflow-x: clip;
-}
-
-.hh-tab-enter {
-  animation: hh-tab-slide-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
-@keyframes hh-tab-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(-36px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hh-tab-enter {
-    animation: none !important;
-  }
-}
-/* ===================================================
-   Pure-CSS Tech-Savvy Polish (No JS Required)
-   =================================================== */
-
-/* 1. Editorial masked line-rise for the hero H1 on load */
+/* Editorial masked line-rise for hero H1 on load */
 @keyframes hh-line-rise {
   from {
     opacity: 0;
@@ -216,14 +142,15 @@ button[class*="bg-white"]:hover {
 
 .hero-grid h1 {
   overflow: hidden;
-}
-
-.hero-grid h1 > span,
-.hero-grid h1 {
   animation: hh-line-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
 
-/* 2. Hairline gold underline sweep on nav links & brief tabs */
+.hero-grid h1 > span {
+  display: inline-block;
+  animation: hh-line-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+}
+
+/* Hairline gold underline sweep on nav links & brief tabs */
 nav a,
 header a,
 .tab-btn {
@@ -252,24 +179,173 @@ nav a:focus-visible::after,
   transform: scaleX(1);
 }
 
-/* 3. Crisp focus rings & subtle glass edge highlight on inputs */
+/* Crisp focus rings & glass edge rim */
 input:focus-visible,
 textarea:focus-visible {
   box-shadow: 0 0 0 1px rgba(212, 190, 155, 0.45), 0 0 24px -6px rgba(185, 154, 112, 0.25);
 }
 
-/* 4. Subtle inner hairline rim on glass panels */
 .glass-dark {
   box-shadow: inset 0 1px 0 rgba(212, 190, 155, 0.14), 0 24px 60px -20px rgba(0, 0, 0, 0.65);
 }
 
+/* Cursor-tracking gold spotlight on dark cards */
+.hh-spotlight {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.hh-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+  background: radial-gradient(
+    280px circle at var(--mx) var(--my),
+    rgba(185, 154, 112, 0.18),
+    transparent 65%
+  );
+  z-index: 0;
+}
+
+.hh-spotlight:hover::before {
+  opacity: 1;
+}
+
+.hh-spotlight > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Full-width slow left slide-in for #platform cards */
+#platform {
+  overflow-x: clip;
+}
+
+#platform .grid > div:hover {
+  border-color: rgba(185, 154, 112, 0.65);
+  box-shadow: 0 12px 32px -12px rgba(185, 154, 112, 0.18),
+              inset 0 1px 0 rgba(212, 190, 155, 0.12);
+}
+
+#platform .grid > div.hh-card-slide {
+  opacity: 0;
+  transition:
+    opacity 1500ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1500ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+  will-change: opacity, transform;
+}
+
+#platform .grid > div.hh-card-from-left {
+  transform: translateX(-100vw);
+}
+
+#platform .grid > div.hh-card-slide.hh-card-in {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Editorial brief 3D tilt container & tab slide-in */
+#editorialDocumentWrap {
+  perspective: 1600px;
+}
+
+#editorialDocument {
+  overflow-x: clip;
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms ease;
+}
+
+.hh-tab-enter {
+  animation: hh-tab-slide-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes hh-tab-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Pulsing gold pin for dark-mode Leaflet map */
+.hh-map-pin-wrap {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.hh-map-pin-core {
+  position: absolute;
+  inset: 5px;
+  border-radius: 9999px;
+  background: #D4BE9B;
+  border: 2px solid #6D1D2C;
+  box-shadow: 0 0 12px rgba(212, 190, 155, 0.9);
+}
+
+.hh-map-pin-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid #B99A70;
+  animation: hh-pin-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes hh-pin-ping {
+  0% { transform: scale(0.7); opacity: 0.95; }
+  80%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Slide-out frosted-glass Partner Access drawer */
+#partnerModal.drawer-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#partnerModal.drawer-open #partnerDrawerPanel {
+  transform: translateX(0);
+}
+
+/* Copy toast pill */
+#copyToast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10001;
+}
+
+#copyToast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #platform .grid > div.hh-card-slide,
+  #platform .grid > div.hh-card-from-left,
   .hero-grid h1,
   .hero-grid h1 > span,
   nav a::after,
-  .tab-btn::after {
-    animation: none !important;
-    transition: none !important;
+  .tab-btn::after,
+  .hh-tab-enter,
+  .hh-map-pin-pulse {
+    opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+    animation: none !important;
   }
 }
