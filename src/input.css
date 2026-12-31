@@ -235,30 +235,50 @@ body {
   will-change: opacity, transform;
 }
 
-.hh-reveal.hh-visible {
-  opacity: 1;
-  transform: translateY(0);
+/* ===================================================
+   Prominent Slide-Into-View Reveal (Dramatic & Crisp)
+   =================================================== */
+.hh-reveal {
+  opacity: 0;
+  transform: translateY(72px) scale(0.94);
+  filter: blur(4px);
+  transition:
+    opacity 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform, filter;
 }
 
-/* Optional horizontal slide variations */
+.hh-reveal.hh-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+/* Strong horizontal sweeps for alternating cards/blocks */
 .hh-reveal-left {
-  transform: translateX(-32px);
+  transform: translateX(-80px) scale(0.96);
 }
 .hh-reveal-right {
-  transform: translateX(32px);
+  transform: translateX(80px) scale(0.96);
 }
 .hh-reveal-left.hh-visible,
 .hh-reveal-right.hh-visible {
-  transform: translateX(0);
+  transform: translateX(0) scale(1);
 }
 
-/* Respect users who prefer reduced motion */
+/* Prevent horizontal scrollbar while elements slide in from the sides */
+html, body {
+  overflow-x: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hh-reveal,
   .hh-reveal-left,
   .hh-reveal-right {
     opacity: 1;
     transform: none;
+    filter: none;
     transition: none;
   }
 }
