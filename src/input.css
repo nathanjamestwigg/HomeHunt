@@ -32,3 +32,36 @@ button[class*="bg-white"] {
 .bg-burgundy:hover {
   background-color: #521521;
 }
+/* Smooth hover states across buttons, nav links, and cards */
+a,
+button {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* Top nav & text links shift to warm gold */
+nav a:hover,
+header a:hover {
+  color: #D4BE9B;
+}
+
+/* Burgundy CTAs darken and gently lift */
+.bg-burgundy:hover {
+  background-color: #521521;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(109, 29, 44, 0.35);
+}
+
+/* White-Label Customiser & light pill buttons */
+button:has(> span):hover,
+.white-label-btn:hover,
+button[class*="bg-white"]:hover {
+  background-color: #F5F0E8 !important;
+  border-color: #B99A70 !important;
+  transform: translateY(-1px);
+}
+
+/* Feature cards (01, 02, 03) highlight with a subtle gold border */
+main section > div > div:hover,
+[class*="border"]:has(h3):hover {
+  border-color: rgba(185, 154, 112, 0.55);
+}
