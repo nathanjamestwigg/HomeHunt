@@ -893,26 +893,13 @@ function scrollToSample() {
     const cards = Array.from(document.querySelectorAll('#platform .grid > div'));
     if (!cards.length) return;
 
-    const directions = ['hh-card-from-left', 'hh-card-from-right', 'hh-card-from-left'];
-
     cards.forEach((card, i) => {
-      card.classList.add('hh-card-slide', directions[i % directions.length]);
-      card.style.transitionDelay = `${i * 140}ms`;
+      card.classList.add('hh-card-slide', 'hh-card-from-left');
+      card.style.transitionDelay = `${i * 320}ms`;
     });
 
     const revealCard = (card) => {
       card.classList.add('hh-card-in');
-    };
-
-    const checkVisible = () => {
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      cards.forEach((card) => {
-        if (card.classList.contains('hh-card-in')) return;
-        const rect = card.getBoundingClientRect();
-        if (rect.top < vh * 0.92 && rect.bottom > 0) {
-          revealCard(card);
-        }
-      });
     };
 
     if ('IntersectionObserver' in window) {
@@ -925,17 +912,20 @@ function scrollToSample() {
             }
           });
         },
-        { threshold: 0.01, rootMargin: '0px 0px 80px 0px' }
+        { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
       );
       cards.forEach((card) => observer.observe(card));
+    } else {
+      // Fallback only for very old browsers without IntersectionObserver
+      const checkVisible = () => {
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        cards.forEach((card) => {
+          if (card.classList.contains('hh-card-in')) return;
+          if (card.getBoundingClientRect().top < vh * 0.85) revealCard(card);
+        });
+      };
+      window.addEventListener('scroll', checkVisible, { passive: true });
     }
-
-    window.addEventListener('scroll', checkVisible, { passive: true });
-    window.addEventListener('resize', checkVisible, { passive: true });
-    requestAnimationFrame(checkVisible);
-
-    // Safety net: never leave cards blank if scrolled past fast
-    setTimeout(checkVisible, 1200);
   })();
 </script>
 </body>

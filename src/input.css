@@ -143,8 +143,8 @@ button[class*="bg-white"]:hover {
 #platform .grid > div.hh-card-slide {
   opacity: 0;
   transition:
-    opacity 950ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 950ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 1500ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1500ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 220ms ease,
     box-shadow 220ms ease;
   will-change: opacity, transform;
