@@ -845,9 +845,20 @@ document.getElementById('pilotForm').addEventListener('submit', async (e) => {
       document.getElementById('docInsiderNote').textContent = `“${val}”`;
     }
 
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.add('hidden');
+        p.classList.remove('hh-tab-enter');
+      });
+
+      const activePanel = document.getElementById(`tab-${tabId}`);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+        // Force reflow so re-clicking a tab replays the slide-in from the left
+        void activePanel.offsetWidth;
+        activePanel.classList.add('hh-tab-enter');
+      }
+
       document.querySelectorAll('.tab-btn').forEach(b => {
         const active = b.dataset.tab === tabId;
         b.classList.toggle('brand-accent-border', active);
