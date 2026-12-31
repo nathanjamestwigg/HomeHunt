@@ -877,36 +877,29 @@ function scrollToSample() {
       document.getElementById('report-section').scrollIntoView({ behavior: 'smooth' });
     }
   </script>
-  <script>
+<script>
   (function () {
-    const targets = document.querySelectorAll(
-      'section, #platform .grid > div, #report-section article'
-    );
+    const cards = document.querySelectorAll('#platform .grid > div');
+    const directions = ['hh-card-from-left', 'hh-card-from-right', 'hh-card-from-left'];
 
-    targets.forEach((el) => {
-      el.classList.add('hh-reveal');
-      const parent = el.parentElement;
-      if (parent && parent.children.length > 1) {
-        const siblingIndex = Array.from(parent.children).indexOf(el);
-        if (siblingIndex === 0) el.classList.add('hh-reveal-left');
-        if (siblingIndex === parent.children.length - 1) el.classList.add('hh-reveal-right');
-        el.style.transitionDelay = `${Math.min(siblingIndex * 150, 450)}ms`;
-      }
+    cards.forEach((card, i) => {
+      card.classList.add('hh-card-slide', directions[i % directions.length]);
+      card.style.transitionDelay = `${i * 140}ms`;
     });
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add('hh-visible');
+            entry.target.classList.add('hh-card-in');
             observer.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
     );
 
-    targets.forEach((el) => observer.observe(el));
+    cards.forEach((card) => observer.observe(card));
   })();
 </script>
 </body>
