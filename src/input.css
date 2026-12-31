@@ -13,63 +13,22 @@
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
+/* Base canvas & ambient glow */
 body {
   background-color: #141210;
   color: #F5F0E8;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 50% -10%, rgba(109, 29, 44, 0.28), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 85% 10%, rgba(185, 154, 112, 0.10), transparent 65%);
+  background-attachment: fixed;
+  overflow-x: hidden;
 }
 
-button:has(> span),
-.white-label-btn,
-button[class*="bg-white"] {
-  color: #1C1917 !important;
-  border-color: #D4BE9B !important;
+html {
+  overflow-x: hidden;
 }
 
-.bg-burgundy {
-  background-color: #6D1D2C;
-  color: #FAF8F4;
-}
-.bg-burgundy:hover {
-  background-color: #521521;
-}
-/* Smooth hover states across buttons, nav links, and cards */
-a,
-button {
-  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
-}
-
-/* Top nav & text links shift to warm gold */
-nav a:hover,
-header a:hover {
-  color: #D4BE9B;
-}
-
-/* Burgundy CTAs darken and gently lift */
-.bg-burgundy:hover {
-  background-color: #521521;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(109, 29, 44, 0.35);
-}
-
-/* White-Label Customiser & light pill buttons */
-button:has(> span):hover,
-.white-label-btn:hover,
-button[class*="bg-white"]:hover {
-  background-color: #F5F0E8 !important;
-  border-color: #B99A70 !important;
-  transform: translateY(-1px);
-}
-
-/* Feature cards (01, 02, 03) highlight with a subtle gold border */
-main section > div > div:hover,
-[class*="border"]:has(h3):hover {
-  border-color: rgba(185, 154, 112, 0.55);
-}
-/* ============================================
-   Tech-Forward Polish (Pure CSS — No JS Needed)
-   ============================================ */
-
-/* 1. Subtle film-grain overlay on the dark obsidian canvas */
+/* Subtle film-grain overlay */
 body::before {
   content: "";
   position: fixed;
@@ -80,16 +39,7 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
 
-/* 2. Frosted-glass sticky top navigation bar */
-header,
-nav {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background-color: rgba(20, 18, 16, 0.78);
-  border-bottom: 1px solid rgba(185, 154, 112, 0.14);
-}
-
-/* 3. Thin gold scroll progress bar across the top of the viewport */
+/* Thin gold scroll progress bar */
 @keyframes scroll-progress {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -111,98 +61,46 @@ body::after {
   animation-timeline: scroll(root);
 }
 
-/* 4. Gentle scroll-reveal on sections (supported in modern Chrome/Edge/Safari) */
-@keyframes reveal-up {
-  from {
-    opacity: 0.25;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Frosted-glass sticky top navigation */
+header,
+nav {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(20, 18, 16, 0.78);
+  border-bottom: 1px solid rgba(185, 154, 112, 0.14);
 }
 
-@supports (animation-timeline: view()) {
-  main section {
-    animation: reveal-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 22%;
-  }
+/* Links & buttons */
+a,
+button {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-/* 5. Elevated gold glow on feature cards on hover */
-main section > div > div,
-[class*="border"]:has(h3) {
-  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+nav a:hover,
+header a:hover {
+  color: #D4BE9B;
 }
 
-main section > div > div:hover,
-[class*="border"]:has(h3):hover {
-  border-color: rgba(185, 154, 112, 0.65);
-  box-shadow: 0 12px 32px -12px rgba(185, 154, 112, 0.18),
-              inset 0 1px 0 rgba(212, 190, 155, 0.12);
-  transform: translateY(-2px);
-}
-/* ===================================================
-   Rising Cards, Depth & Ambient Shimmer (Pure CSS)
-   =================================================== */
-
-/* 1. Ambient burgundy/gold breathing glow behind the top hero */
-@keyframes hero-shimmer {
-  0%, 100% {
-    background-position: 0% 50%;
-    opacity: 0.45;
-  }
-  50% {
-    background-position: 100% 50%;
-    opacity: 0.7;
-  }
+button:has(> span),
+.white-label-btn,
+button[class*="bg-white"] {
+  color: #1C1917 !important;
+  border-color: #D4BE9B !important;
 }
 
-body {
-  background-image:
-    radial-gradient(ellipse 65% 45% at 50% -10%, rgba(109, 29, 44, 0.28), transparent 70%),
-    radial-gradient(ellipse 40% 30% at 85% 10%, rgba(185, 154, 112, 0.10), transparent 65%);
-  background-attachment: fixed;
+button:has(> span):hover,
+.white-label-btn:hover,
+button[class*="bg-white"]:hover {
+  background-color: #F5F0E8 !important;
+  border-color: #B99A70 !important;
+  transform: translateY(-1px);
 }
 
-/* 2. Staggered rising cards on scroll (pure CSS view timeline) */
-@keyframes card-rise {
-  from {
-    opacity: 0;
-    transform: translateY(36px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@supports (animation-timeline: view()) {
-  main section > div > div,
-  [class*="border"]:has(h3) {
-    animation: card-rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 28%;
-  }
-
-  /* Stagger the entry timing across adjacent cards (01, 02, 03) */
-  main section > div > div:nth-child(2),
-  [class*="border"]:has(h3):nth-child(2) {
-    animation-range: entry 6% cover 34%;
-  }
-
-  main section > div > div:nth-child(3),
-  [class*="border"]:has(h3):nth-child(3) {
-    animation-range: entry 12% cover 40%;
-  }
-}
-
-/* 3. Subtle sheen sweep across burgundy buttons on hover */
 .bg-burgundy {
   position: relative;
   overflow: hidden;
+  background-color: #6D1D2C;
+  color: #FAF8F4;
 }
 
 .bg-burgundy::after {
@@ -220,100 +118,57 @@ body {
   pointer-events: none;
 }
 
+.bg-burgundy:hover {
+  background-color: #521521;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(109, 29, 44, 0.35);
+}
+
 .bg-burgundy:hover::after {
   transform: translateX(120%);
 }
-/* ===================================================
-   Seamless Slide-Into-View Reveal (Apple/Editorial Curve)
-   =================================================== */
-.hh-reveal {
-  opacity: 0;
-  transform: translateY(32px);
-  transition:
-    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 850ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
+
+/* Feature cards (01, 02, 03) hover polish */
+#platform .grid > div:hover {
+  border-color: rgba(185, 154, 112, 0.65);
+  box-shadow: 0 12px 32px -12px rgba(185, 154, 112, 0.18),
+              inset 0 1px 0 rgba(212, 190, 155, 0.12);
 }
 
-/* ===================================================
-   Prominent Slide-Into-View Reveal (Dramatic & Crisp)
-   =================================================== */
-.hh-reveal {
-  opacity: 0;
-  transform: translateY(72px) scale(0.94);
-  filter: blur(4px);
-  transition:
-    opacity 1000ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 1000ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform, filter;
-}
-
-.hh-reveal.hh-visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
-}
-
-/* Strong horizontal sweeps for alternating cards/blocks */
-.hh-reveal-left {
-  transform: translateX(-80px) scale(0.96);
-}
-.hh-reveal-right {
-  transform: translateX(80px) scale(0.96);
-}
-.hh-reveal-left.hh-visible,
-.hh-reveal-right.hh-visible {
-  transform: translateX(0) scale(1);
-}
-
-/* Prevent horizontal scrollbar while elements slide in from the sides */
-html, body {
-  overflow-x: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hh-reveal,
-  .hh-reveal-left,
-  .hh-reveal-right {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
-  }
-}
-/* Clip horizontal travel strictly to the cards section so no scrollbar appears */
+/* Full-width side slide-in for #platform cards */
 #platform {
   overflow-x: clip;
 }
 
-.hh-card-slide {
+#platform .grid > div.hh-card-slide {
   opacity: 0;
   transition:
     opacity 950ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 950ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 950ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
   will-change: opacity, transform;
 }
 
-.hh-card-from-left {
+#platform .grid > div.hh-card-from-left {
   transform: translateX(-100vw);
 }
 
-.hh-card-from-right {
+#platform .grid > div.hh-card-from-right {
   transform: translateX(100vw);
 }
 
-.hh-card-slide.hh-card-in {
+#platform .grid > div.hh-card-slide.hh-card-in {
   opacity: 1;
   transform: translateX(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hh-card-slide,
-  .hh-card-from-left,
-  .hh-card-from-right {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  #platform .grid > div.hh-card-slide,
+  #platform .grid > div.hh-card-from-left,
+  #platform .grid > div.hh-card-from-right {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
