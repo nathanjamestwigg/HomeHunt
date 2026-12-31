@@ -5,8 +5,11 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "build:css": "npx @tailwindcss/cli -i ./src/input.css -o ./public/tailwind.css --minify",
+    "watch:css": "npx @tailwindcss/cli -i ./src/input.css -o ./public/tailwind.css --watch"
   },
+
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -22,5 +25,9 @@
   "bugs": {
     "url": "https://github.com/nathanjamestwigg/HomeHunt/issues"
   },
-  "homepage": "https://github.com/nathanjamestwigg/HomeHunt#readme"
+  "homepage": "https://github.com/nathanjamestwigg/HomeHunt#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
 }
