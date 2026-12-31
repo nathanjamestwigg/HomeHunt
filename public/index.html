@@ -64,6 +64,9 @@
     .brand-accent-bg { background-color: var(--brand-accent); }
     .brand-accent-border { border-color: var(--brand-accent); }
     .leaflet-container { background: #141210; font-family: 'Inter', system-ui, sans-serif; }
+    #briefMap .leaflet-tile-pane {
+      filter: invert(92%) hue-rotate(180deg) saturate(45%) brightness(88%) contrast(105%);
+    }
     @media print {
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
@@ -521,6 +524,9 @@
         iconAnchor: [12, 12]
       });
 
+      const osmUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+      const fallbackUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
       if (!briefMap) {
         briefMap = L.map('briefMap', {
           center: [numLat, numLng],
@@ -528,15 +534,27 @@
           scrollWheelZoom: false,
           attributionControl: false
         });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19
-        }).addTo(briefMap);
+
+        const tileLayer = L.tileLayer(osmUrl, { maxZoom: 19 });
+        let fallbackApplied = false;
+        tileLayer.on('tileerror', () => {
+          if (fallbackApplied) return;
+          fallbackApplied = true;
+          briefMap.removeLayer(tileLayer);
+          L.tileLayer(fallbackUrl, { maxZoom: 19 }).addTo(briefMap);
+        });
+        tileLayer.addTo(briefMap);
+
         briefMarker = L.marker([numLat, numLng], { icon: goldPin }).addTo(briefMap);
       } else {
         briefMap.setView([numLat, numLng], 15, { animate: true });
         if (briefMarker) briefMarker.setLatLng([numLat, numLng]);
       }
-      setTimeout(() => briefMap && briefMap.invalidateSize(), 180);
+
+      requestAnimationFrame(() => {
+        if (briefMap) briefMap.invalidateSize({ animate: false });
+      });
+      setTimeout(() => briefMap && briefMap.invalidateSize(), 220);
     }
 
     function toggleDemoBranding() {
@@ -580,7 +598,6 @@
     });
 
     function wireMicroInteractions() {
-      // Cursor-tracking gold spotlight on dark cards
       document.querySelectorAll('.hh-spotlight').forEach((card) => {
         card.addEventListener('pointermove', (e) => {
           const rect = card.getBoundingClientRect();
@@ -589,7 +606,6 @@
         });
       });
 
-      // Subtle 3D tilt on the sample brief paper (desktop pointer only)
       const doc = document.getElementById('editorialDocument');
       if (doc && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         doc.addEventListener('pointermove', (e) => {
