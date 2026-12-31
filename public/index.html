@@ -890,41 +890,55 @@ function scrollToSample() {
   </script>
 <script>
   (function () {
+    const section = document.getElementById('platform');
     const cards = Array.from(document.querySelectorAll('#platform .grid > div'));
-    if (!cards.length) return;
+    if (!section || !cards.length) return;
+
+    let hasScrolled = false;
+    let revealed = false;
 
     cards.forEach((card, i) => {
       card.classList.add('hh-card-slide', 'hh-card-from-left');
       card.style.transitionDelay = `${i * 320}ms`;
     });
 
-    const revealCard = (card) => {
-      card.classList.add('hh-card-in');
+    const revealCards = () => {
+      if (revealed) return;
+      revealed = true;
+      cards.forEach((card) => card.classList.add('hh-card-in'));
     };
+
+    const checkSection = () => {
+      if (!hasScrolled || revealed) return;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (rect.top < vh * 0.78 && rect.bottom > 0) {
+        revealCards();
+      }
+    };
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        hasScrolled = true;
+        checkSection();
+      },
+      { passive: true }
+    );
 
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              revealCard(entry.target);
-              observer.unobserve(entry.target);
+            if (entry.isIntersecting && hasScrolled) {
+              revealCards();
+              observer.disconnect();
             }
           });
         },
         { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
       );
-      cards.forEach((card) => observer.observe(card));
-    } else {
-      // Fallback only for very old browsers without IntersectionObserver
-      const checkVisible = () => {
-        const vh = window.innerHeight || document.documentElement.clientHeight;
-        cards.forEach((card) => {
-          if (card.classList.contains('hh-card-in')) return;
-          if (card.getBoundingClientRect().top < vh * 0.85) revealCard(card);
-        });
-      };
-      window.addEventListener('scroll', checkVisible, { passive: true });
+      observer.observe(section);
     }
   })();
 </script>
