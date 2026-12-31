@@ -223,3 +223,42 @@ body {
 .bg-burgundy:hover::after {
   transform: translateX(120%);
 }
+/* ===================================================
+   Seamless Slide-Into-View Reveal (Apple/Editorial Curve)
+   =================================================== */
+.hh-reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 850ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 850ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.hh-reveal.hh-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Optional horizontal slide variations */
+.hh-reveal-left {
+  transform: translateX(-32px);
+}
+.hh-reveal-right {
+  transform: translateX(32px);
+}
+.hh-reveal-left.hh-visible,
+.hh-reveal-right.hh-visible {
+  transform: translateX(0);
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .hh-reveal,
+  .hh-reveal-left,
+  .hh-reveal-right {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
