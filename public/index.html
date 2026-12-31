@@ -518,6 +518,7 @@
     let poiLayerGroup = null;
     let poiMarkerRegistry = {};
     let demoBrandingOn = false;
+    let pendingFocusPoiId = null;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -548,7 +549,7 @@
     function estimateDriveTime(distanceStr) {
       const km = parseDistanceKm(distanceStr);
       if (km === null) return '—';
-      const mins = Math.max(2, Math.round((km / 0.45) + 1)); // ~27 km/h urban avg + 1m buffer
+      const mins = Math.max(2, Math.round((km / 0.45) + 1));
       return `~${mins} min drive`;
     }
 
@@ -556,7 +557,6 @@
       const lat = parseFloat(item.lat ?? item.latitude);
       const lng = parseFloat(item.lng ?? item.lon ?? item.longitude);
       if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
-      // Deterministic fallback placement based on distance if API item lacks coordinates
       const km = parseDistanceKm(item.distance) ?? 0.6;
       const angle = (category === 'school' ? 0.8 : 3.9) + index * 1.15;
       const dLat = (km * Math.cos(angle)) / 111.32;
@@ -565,15 +565,30 @@
     }
 
     function focusPoiOnMap(poiId) {
+      pendingFocusPoiId = poiId;
       switchTab('overview');
-      const target = poiMarkerRegistry[poiId];
-      if (!target || !briefMap) return;
-      document.getElementById('briefMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => {
+
+      const mapEl = document.getElementById('briefMap');
+      if (!mapEl || !briefMap) return;
+
+      mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      const zoomToTarget = () => {
+        if (!pendingFocusPoiId) return;
+        const target = poiMarkerRegistry[pendingFocusPoiId];
         briefMap.invalidateSize({ animate: false });
-        briefMap.flyTo(target.getLatLng(), 16, { duration: 0.9 });
-        setTimeout(() => target.openPopup(), 450);
-      }, 240);
+        if (!target) return;
+        const latLng = target.getLatLng();
+        briefMap.stop();
+        briefMap.setView(latLng, 16, { animate: true });
+        target.openPopup();
+      };
+
+      requestAnimationFrame(zoomToTarget);
+      setTimeout(() => {
+        zoomToTarget();
+        pendingFocusPoiId = null;
+      }, 480);
     }
 
     function updateMap(lat, lng, label, schools = [], transport = []) {
@@ -625,7 +640,6 @@
         }
       }
 
-      // Refresh key POI markers
       poiMarkerRegistry = {};
       if (poiLayerGroup) poiLayerGroup.clearLayers();
       const boundsPoints = [[numLat, numLng]];
@@ -655,7 +669,7 @@
       (Array.isArray(schools) ? schools : []).slice(0, 6).forEach((s, i) => addPoi(s, i, 'school'));
       (Array.isArray(transport) ? transport : []).slice(0, 6).forEach((t, i) => addPoi(t, i, 'transport'));
 
-      if (boundsPoints.length > 1) {
+      if (boundsPoints.length > 1 && !pendingFocusPoiId) {
         briefMap.fitBounds(boundsPoints, { padding: [36, 36], maxZoom: 15 });
       }
 
@@ -1120,8 +1134,8 @@
         activePanel.classList.remove('hidden');
         void activePanel.offsetWidth;
         activePanel.classList.add('hh-tab-enter');
-        if (tabId === 'overview' && briefMap) {
-          setTimeout(() => briefMap.invalidateSize(), 200);
+        if (tabId === 'overview' && briefMap && !pendingFocusPoiId) {
+          requestAnimationFrame(() => briefMap.invalidateSize({ animate: false }));
         }
       }
 
