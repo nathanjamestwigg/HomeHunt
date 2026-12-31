@@ -67,6 +67,23 @@
     #briefMap .leaflet-tile-pane {
       filter: invert(92%) hue-rotate(180deg) saturate(45%) brightness(88%) contrast(105%);
     }
+    .leaflet-popup-content-wrapper {
+      background: #1C1917;
+      color: #F5F0E8;
+      border: 1px solid rgba(185, 154, 112, 0.45);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .leaflet-popup-tip { background: #1C1917; }
+    .hh-poi-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2px solid #F5F0E8;
+      box-shadow: 0 0 10px rgba(185, 154, 112, 0.7);
+    }
+    .hh-poi-school { background: #6D1D2C; }
+    .hh-poi-transport { background: #B99A70; }
     @media print {
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
@@ -306,17 +323,22 @@
                 </div>
               </div>
 
-              <!-- Interactive Dark-Mode Postcode Map -->
+              <!-- Interactive Dark-Mode Postcode Map + Key POIs -->
               <div class="no-print overflow-hidden rounded-xl border border-gold/35 bg-obsidian shadow-inner">
-                <div class="flex items-center justify-between border-b border-gold/20 px-4 py-2.5 text-[11px]">
-                  <span class="font-semibold uppercase tracking-[0.18em] text-gold">Live Geospatial Pin</span>
-                  <span id="mapLabel" class="font-mono text-cream/70">NG18 5FH • Mansfield</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold/20 px-4 py-2.5 text-[11px]">
+                  <span class="font-semibold uppercase tracking-[0.18em] text-gold">Live Geospatial Pin & Key POIs</span>
+                  <div class="flex items-center gap-3 text-[10px] text-cream/70">
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#6D1D2C] border border-cream/70"></span>School</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#B99A70] border border-cream/70"></span>Transport</span>
+                    <span id="mapLabel" class="font-mono text-cream/75">NG18 5FH • Mansfield</span>
+                  </div>
                 </div>
-                <div id="briefMap" class="h-64 w-full z-0"></div>
+                <div id="briefMap" class="h-72 w-full z-0"></div>
               </div>
             </div>
 
             <div id="tab-schools" class="tab-panel hidden">
+              <p class="no-print mb-3 text-xs text-obsidian/60">Tap any school below to zoom to its pin on the Overview map.</p>
               <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
                 <table class="w-full text-left text-sm">
                   <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
@@ -324,6 +346,7 @@
                       <th class="px-5 py-3">Institution</th>
                       <th class="px-5 py-3">Type</th>
                       <th class="px-5 py-3">Distance</th>
+                      <th class="px-5 py-3">Est. Drive</th>
                       <th class="px-5 py-3">Rating / Note</th>
                     </tr>
                   </thead>
@@ -333,6 +356,7 @@
             </div>
 
             <div id="tab-transport" class="tab-panel hidden">
+              <p class="no-print mb-3 text-xs text-obsidian/60">Tap any station or stop below to zoom to its pin on the Overview map.</p>
               <div id="transportList" class="grid gap-4 sm:grid-cols-3"></div>
             </div>
 
@@ -475,10 +499,10 @@
         primaryAgeBand: '40-59 (34%)'
       },
       schools: [
-        { name: 'High Oakham Primary School', type: 'Primary', distance: '0.4 km', rating: 'Reference' }
+        { name: 'High Oakham Primary School', type: 'Primary', distance: '0.4 km', rating: 'Reference', lat: 53.1286, lng: -1.1945 }
       ],
       transport: [
-        { name: 'Mansfield Station', distance: '1.6 km', walk: '~20 min walk', note: 'Robin Hood Line' }
+        { name: 'Mansfield Station', distance: '1.6 km', walk: '~20 min walk', note: 'Robin Hood Line', lat: 53.1407, lng: -1.1976 }
       ],
       recentSales: [
         { address: 'High Oakham Park, NG18 5FH', date: 'Recent', price: 'Reference Showcase' }
@@ -491,6 +515,8 @@
     let activeReport = FALLBACK_SAMPLE_REPORT;
     let briefMap = null;
     let briefMarker = null;
+    let poiLayerGroup = null;
+    let poiMarkerRegistry = {};
     let demoBrandingOn = false;
 
     function escapeHtml(value) {
@@ -508,7 +534,49 @@
         .trim();
     }
 
-    function updateMap(lat, lng, label) {
+    function parseDistanceKm(distanceStr) {
+      const str = String(distanceStr || '').trim().toLowerCase();
+      if (!str) return null;
+      const num = parseFloat(str.replace(/[^0-9.]/g, ''));
+      if (Number.isNaN(num)) return null;
+      if (str.includes('km')) return num;
+      if (str.includes('m')) return num / 1000;
+      if (str.includes('mi')) return num * 1.60934;
+      return num;
+    }
+
+    function estimateDriveTime(distanceStr) {
+      const km = parseDistanceKm(distanceStr);
+      if (km === null) return '—';
+      const mins = Math.max(2, Math.round((km / 0.45) + 1)); // ~27 km/h urban avg + 1m buffer
+      return `~${mins} min drive`;
+    }
+
+    function getPoiCoords(item, baseLat, baseLng, index, category) {
+      const lat = parseFloat(item.lat ?? item.latitude);
+      const lng = parseFloat(item.lng ?? item.lon ?? item.longitude);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) return { lat, lng };
+      // Deterministic fallback placement based on distance if API item lacks coordinates
+      const km = parseDistanceKm(item.distance) ?? 0.6;
+      const angle = (category === 'school' ? 0.8 : 3.9) + index * 1.15;
+      const dLat = (km * Math.cos(angle)) / 111.32;
+      const dLng = (km * Math.sin(angle)) / (111.32 * Math.cos(baseLat * (Math.PI / 180)));
+      return { lat: baseLat + dLat, lng: baseLng + dLng };
+    }
+
+    function focusPoiOnMap(poiId) {
+      switchTab('overview');
+      const target = poiMarkerRegistry[poiId];
+      if (!target || !briefMap) return;
+      document.getElementById('briefMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        briefMap.invalidateSize({ animate: false });
+        briefMap.flyTo(target.getLatLng(), 16, { duration: 0.9 });
+        setTimeout(() => target.openPopup(), 450);
+      }, 240);
+    }
+
+    function updateMap(lat, lng, label, schools = [], transport = []) {
       const container = document.getElementById('briefMap');
       if (!container || typeof L === 'undefined') return;
       const numLat = parseFloat(lat);
@@ -530,7 +598,7 @@
       if (!briefMap) {
         briefMap = L.map('briefMap', {
           center: [numLat, numLng],
-          zoom: 15,
+          zoom: 14,
           scrollWheelZoom: false,
           attributionControl: false
         });
@@ -545,10 +613,50 @@
         });
         tileLayer.addTo(briefMap);
 
-        briefMarker = L.marker([numLat, numLng], { icon: goldPin }).addTo(briefMap);
+        poiLayerGroup = L.layerGroup().addTo(briefMap);
+        briefMarker = L.marker([numLat, numLng], { icon: goldPin })
+          .addTo(briefMap)
+          .bindPopup(`<strong>${escapeHtml(label || 'Postcode')}</strong><br><span style="color:#D4BE9B">Reference Location</span>`);
       } else {
-        briefMap.setView([numLat, numLng], 15, { animate: true });
-        if (briefMarker) briefMarker.setLatLng([numLat, numLng]);
+        briefMap.setView([numLat, numLng], 14, { animate: true });
+        if (briefMarker) {
+          briefMarker.setLatLng([numLat, numLng]);
+          briefMarker.setPopupContent(`<strong>${escapeHtml(label || 'Postcode')}</strong><br><span style="color:#D4BE9B">Reference Location</span>`);
+        }
+      }
+
+      // Refresh key POI markers
+      poiMarkerRegistry = {};
+      if (poiLayerGroup) poiLayerGroup.clearLayers();
+      const boundsPoints = [[numLat, numLng]];
+
+      const addPoi = (item, idx, category) => {
+        const coords = getPoiCoords(item, numLat, numLng, idx, category);
+        const poiId = `${category}-${idx}`;
+        const drive = estimateDriveTime(item.distance);
+        const dist = item.distance || 'Nearby';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="hh-poi-dot ${category === 'school' ? 'hh-poi-school' : 'hh-poi-transport'}"></div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
+        });
+        const marker = L.marker([coords.lat, coords.lng], { icon })
+          .addTo(poiLayerGroup)
+          .bindPopup(
+            `<strong>${escapeHtml(item.name)}</strong><br>` +
+            `<span style="color:#D4BE9B">${category === 'school' ? 'School' : 'Transport'}</span><br>` +
+            `${escapeHtml(dist)} • ${escapeHtml(drive)}`
+          );
+        poiMarkerRegistry[poiId] = marker;
+        boundsPoints.push([coords.lat, coords.lng]);
+      };
+
+      (Array.isArray(schools) ? schools : []).slice(0, 6).forEach((s, i) => addPoi(s, i, 'school'));
+      (Array.isArray(transport) ? transport : []).slice(0, 6).forEach((t, i) => addPoi(t, i, 'transport'));
+
+      if (boundsPoints.length > 1) {
+        briefMap.fitBounds(boundsPoints, { padding: [36, 36], maxZoom: 15 });
       }
 
       requestAnimationFrame(() => {
@@ -791,13 +899,17 @@
             name: s.name || 'Unnamed school',
             type: s.type || 'School',
             distance: s.distance || s.walk || (typeof s.distance_m === 'number' ? `${s.distance_m} m` : ''),
-            rating: s.rating || 'Geoapify'
+            rating: s.rating || 'Geoapify',
+            lat: s.lat ?? s.latitude,
+            lng: s.lng ?? s.lon ?? s.longitude
           })),
           transport: transportSource.map((t) => ({
             name: t.name || 'Transit stop',
             distance: t.distance || (typeof t.distance_m === 'number' ? `${t.distance_m} m` : ''),
             walk: t.walk || (typeof t.approx_walk_mins === 'number' ? `~${t.approx_walk_mins} min walk` : ''),
-            note: t.note || t.type || 'Public transport'
+            note: t.note || t.type || 'Public transport',
+            lat: t.lat ?? t.latitude,
+            lng: t.lng ?? t.lon ?? t.longitude
           })),
           recentSales: salesSource.map((sale) => ({
             address: sale.address || sale.postcode || 'Property',
@@ -837,7 +949,10 @@
       if (r.coordinates?.osGrid) coordParts.push(r.coordinates.osGrid);
       document.getElementById('docCoords').textContent = coordParts.join(' • ');
 
-      updateMap(r.coordinates?.lat, r.coordinates?.lng, [r.postcode, r.town].filter(Boolean).join(' • '));
+      const schools = Array.isArray(r.schools) ? r.schools : [];
+      const transport = Array.isArray(r.transport) ? r.transport : [];
+
+      updateMap(r.coordinates?.lat, r.coordinates?.lng, [r.postcode, r.town].filter(Boolean).join(' • '), schools, transport);
 
       const cleanedNarrative = stripCrimeTail(r.summaryNarrative || '');
       const escapedSummary = escapeHtml(cleanedNarrative)
@@ -878,26 +993,30 @@
       document.getElementById('docInsiderNote').textContent = `“${r.insiderNote || ''}”`;
       document.getElementById('insiderNoteEditor').value = r.insiderNote || '';
 
-      const schools = Array.isArray(r.schools) ? r.schools : [];
       document.getElementById('schoolsTableBody').innerHTML = schools.length
-        ? schools.map(s => `
+        ? schools.map((s, i) => `
             <tr>
-              <td class="px-5 py-3 font-medium text-obsidian">${escapeHtml(s.name)}</td>
+              <td class="px-5 py-3 font-medium text-obsidian">
+                <button type="button" onclick="focusPoiOnMap('school-${i}')" class="text-left underline decoration-gold/70 underline-offset-2 hover:text-burgundy transition cursor-pointer">
+                  ${escapeHtml(s.name)} →
+                </button>
+              </td>
               <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.type)}</td>
               <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.distance)}</td>
+              <td class="px-5 py-3 text-obsidian/80 font-medium">${escapeHtml(estimateDriveTime(s.distance))}</td>
               <td class="px-5 py-3"><span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-obsidian">${escapeHtml(s.rating)}</span></td>
             </tr>
           `).join('')
-        : '<tr><td colspan="4" class="px-5 py-5 text-center text-obsidian/60">No schools recorded within 2 km for this postcode.</td></tr>';
+        : '<tr><td colspan="5" class="px-5 py-5 text-center text-obsidian/60">No schools recorded within 2 km for this postcode.</td></tr>';
 
-      const transport = Array.isArray(r.transport) ? r.transport : [];
       document.getElementById('transportList').innerHTML = transport.length
-        ? transport.map(t => `
-            <div class="rounded-xl border border-gold/30 bg-white p-4">
-              <p class="font-serif text-lg font-semibold text-obsidian">${escapeHtml(t.name)}</p>
+        ? transport.map((t, i) => `
+            <button type="button" onclick="focusPoiOnMap('transport-${i}')" class="text-left rounded-xl border border-gold/30 bg-white p-4 transition hover:border-burgundy hover:shadow-md cursor-pointer">
+              <p class="font-serif text-lg font-semibold text-obsidian underline decoration-gold/70 underline-offset-2">${escapeHtml(t.name)} →</p>
               <p class="text-xs text-obsidian/70 mt-1">${escapeHtml([t.distance, t.walk].filter(Boolean).join(' • '))}</p>
+              <p class="text-xs font-medium brand-accent-text mt-1">${escapeHtml(estimateDriveTime(t.distance))}</p>
               <p class="text-[11px] text-gold mt-2 font-medium">${escapeHtml(t.note)}</p>
-            </div>
+            </button>
           `).join('')
         : '<div class="sm:col-span-3 rounded-xl border border-gold/30 bg-white p-5 text-center text-sm text-obsidian/60">No public transport stops recorded within 2 km for this postcode.</div>';
 
