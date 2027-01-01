@@ -404,9 +404,14 @@
 
         <!-- Pre-Valuation Pack Customiser Fields -->
         <div class="mt-5 pt-4 border-t border-gold/20">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Pre-Valuation Pack Details (Auto-updates the Pack Banner)</p>
-            <button type="button" onclick="if(!preValModeOn) togglePreValuationMode()" class="text-[11px] text-gold underline hover:text-cream cursor-pointer">Show Preview on Report</button>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">
+                Copy Vendor Link
+              </button>
+              <button type="button" onclick="if(!preValModeOn) togglePreValuationMode()" class="text-[11px] text-gold underline hover:text-cream cursor-pointer">Show Preview on Report</button>
+            </div>
           </div>
           <div class="grid gap-3 md:grid-cols-3">
             <input id="pvInputName" type="text" placeholder="Valuer Name (e.g. James Bennett)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
@@ -726,6 +731,15 @@
     let demoBrandingOn = false;
     let preValModeOn = false;
 
+    function showToast(message) {
+      const toast = document.getElementById('copyToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
     function escapeHtml(value) {
       return String(value ?? '')
         .replace(/&/g, '&' + 'amp;')
@@ -810,6 +824,108 @@
 
       document.getElementById('pvConfirmCta').href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Confirming Valuation Appointment')}`;
       document.getElementById('pvCallCta').href = `tel:${phone.replace(/\s+/g, '')}`;
+    }
+
+    function copyShareablePreValLink() {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      url.searchParams.set('mode', 'preval');
+
+      const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
+        .toUpperCase()
+        .replace(/\s+/g, '');
+      url.searchParams.set('postcode', pc);
+
+      const agency = document.getElementById('customAgencyName')?.value.trim();
+      const agent = document.getElementById('pvInputName')?.value.trim();
+      const role = document.getElementById('pvInputRole')?.value.trim();
+      const appt = document.getElementById('pvInputAppt')?.value.trim();
+      const phone = document.getElementById('pvInputPhone')?.value.trim();
+      const email = document.getElementById('pvInputEmail')?.value.trim();
+      const pitch = document.getElementById('pvInputPitch')?.value.trim();
+
+      if (agency) url.searchParams.set('agency', agency);
+      if (agent) url.searchParams.set('agent', agent);
+      if (role) url.searchParams.set('role', role);
+      if (appt) url.searchParams.set('appt', appt);
+      if (phone) url.searchParams.set('phone', phone);
+      if (email) url.searchParams.set('email', email);
+      if (pitch) url.searchParams.set('pitch', pitch);
+
+      const shareUrl = url.toString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => showToast('Vendor link copied ✓'))
+          .catch(() => prompt('Copy this vendor link:', shareUrl));
+      } else {
+        prompt('Copy this vendor link:', shareUrl);
+      }
+    }
+
+    async function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const mode = (params.get('mode') || '').toLowerCase();
+      const rawPostcode = (params.get('postcode') || '').trim();
+      const normalizedPostcode = rawPostcode.toUpperCase().replace(/\s+/g, '');
+
+      const agency = params.get('agency');
+      const agent = params.get('agent');
+      const role = params.get('role');
+      const appt = params.get('appt');
+      const phone = params.get('phone');
+      const email = params.get('email');
+      const pitch = params.get('pitch');
+
+      if (agency && document.getElementById('customAgencyName')) {
+        document.getElementById('customAgencyName').value = agency;
+        document.getElementById('docAgencyBadge').textContent = agency;
+        document.getElementById('docFooterRight').textContent = `${agency} • Intelligence powered by HomeHunt`;
+      }
+
+      if (agent && document.getElementById('pvInputName')) document.getElementById('pvInputName').value = agent;
+      if (role && document.getElementById('pvInputRole')) document.getElementById('pvInputRole').value = role;
+      if (appt && document.getElementById('pvInputAppt')) document.getElementById('pvInputAppt').value = appt;
+      if (phone && document.getElementById('pvInputPhone')) document.getElementById('pvInputPhone').value = phone;
+      if (email && document.getElementById('pvInputEmail')) document.getElementById('pvInputEmail').value = email;
+      if (pitch && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = pitch;
+
+      if (agent || role || appt || phone || email || pitch) {
+        syncPreValFields();
+      }
+
+      if (rawPostcode) {
+        const displayPostcode = rawPostcode.toUpperCase();
+        const heroInput = document.getElementById('heroPostcodeInput');
+        const studioInput = document.getElementById('studioPostcodeInput');
+        if (heroInput) heroInput.value = displayPostcode;
+        if (studioInput) studioInput.value = displayPostcode;
+      }
+
+      if (mode === 'preval' || mode === 'prevaluation') {
+        if (!preValModeOn) {
+          preValModeOn = true;
+          const banner = document.getElementById('preValuationBanner');
+          const label = document.getElementById('preValBtnLabel');
+          const dot = document.getElementById('preValDot');
+          if (banner) banner.classList.add('pv-open');
+          if (label) label.textContent = 'Exit Pre-Valuation Pack';
+          if (dot) dot.style.backgroundColor = '#10B981';
+        }
+      }
+
+      if (normalizedPostcode && normalizedPostcode !== 'NG185FH') {
+        if (partnerToken) {
+          await generateLiveReport();
+        } else {
+          scrollToSample();
+          openPartnerModal(`Enter a Partner Code to generate the live brief for ${rawPostcode.toUpperCase()}.`);
+        }
+      } else if (mode === 'preval' || mode === 'prevaluation' || normalizedPostcode === 'NG185FH') {
+        setTimeout(() => {
+          document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 180);
+      }
     }
 
     function handleAgentHeadshot(event) {
@@ -986,9 +1102,7 @@
       const text = document.getElementById('docCoords').textContent.trim();
       if (!text || !navigator.clipboard) return;
       navigator.clipboard.writeText(text).then(() => {
-        const toast = document.getElementById('copyToast');
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 1800);
+        showToast('Copied coordinates ✓');
       }).catch(() => {});
     }
 
@@ -998,6 +1112,7 @@
       if (partnerToken) await verifyExistingSession();
       wireEvents();
       wireMicroInteractions();
+      await applyUrlParams();
     });
 
     function wireMicroInteractions() {
