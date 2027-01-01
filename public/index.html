@@ -133,7 +133,25 @@
     }
     #hhSplash.is-done { opacity: 0; pointer-events: none; }
     .hh-splash-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .hh-splash-svg { width: 84px; height: 84px; }
+    .hh-splash-svg { width: 120px; height: 120px; }
+    @media (max-width: 639px) {
+      .hh-splash-svg { width: 88px; height: 88px; }
+      .hh-letters { font-size: 1.85rem !important; }
+      #briefMap { height: 15rem !important; }
+      .editorial-paper { border-radius: 16px !important; }
+      header .mx-auto { padding-left: 1rem !important; padding-right: 1rem !important; padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
+      header svg.h-10.w-10 { width: 2.25rem !important; height: 2.25rem !important; }
+      #headerBrandTitle { font-size: 1.35rem !important; }
+      #partnerBtn { padding: 0.45rem 0.85rem !important; font-size: 11px !important; }
+      #report-section { padding-top: 3.5rem !important; padding-bottom: 3.5rem !important; }
+      .tab-btn { padding-left: 0.75rem !important; padding-right: 0.75rem !important; padding-top: 0.85rem !important; padding-bottom: 0.85rem !important; font-size: 11px !important; }
+      .hh-tab-bar { padding-left: 0.75rem !important; padding-right: 0.75rem !important; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .hh-tab-bar::-webkit-scrollbar { display: none; }
+      .editorial-paper .px-6 { padding-left: 1.15rem !important; padding-right: 1.15rem !important; }
+      .editorial-paper .py-8 { padding-top: 1.5rem !important; padding-bottom: 1.5rem !important; }
+      #docStreet { font-size: 2rem !important; line-height: 1.1 !important; }
+      #heroPostcodeForm button, #report-section .flex-wrap > button { min-height: 42px; }
+    }
     .hh-wordmark { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .hh-letters { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.25rem; font-weight: 600; letter-spacing: 0.08em; color: #F5F0E8; }
     .hh-tagline { letter-spacing: 0.24em; }
@@ -327,7 +345,7 @@
   </header>
 
   <section class="no-print hero-grid relative overflow-hidden border-b border-gold/15">
-    <div class="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-12 lg:py-28 items-center">
+    <div class="mx-auto grid max-w-7xl gap-8 sm:gap-12 px-4 sm:px-6 py-12 sm:py-20 lg:grid-cols-12 lg:py-28 items-center">
       <div class="lg:col-span-7 space-y-7">
         <div class="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-gold">
           <span class="h-1.5 w-1.5 rounded-full bg-gold animate-pulse"></span>
