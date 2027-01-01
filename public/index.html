@@ -84,24 +84,30 @@
       opacity: 1;
     }
 
-    /* Slide-in Platform Cards */
-    .hh-card-slide {
+    /* Slide-in Platform Cards (Keyframes for reliable mobile/WebKit execution) */
+    @keyframes hhCardSlideIn {
+      from {
+        opacity: 0;
+        transform: translate3d(-32px, 0, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    .hh-card-prep {
       opacity: 0;
-      will-change: transform, opacity;
-      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s ease;
+      transform: translate3d(-32px, 0, 0);
     }
-    .hh-card-from-left {
-      transform: translateX(-28px);
-    }
-    .hh-card-in {
-      opacity: 1;
-      transform: translateX(0);
+    .hh-card-slide-active {
+      animation: hhCardSlideIn 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @media (prefers-reduced-motion: reduce) {
-      .hh-card-slide {
+      .hh-card-prep,
+      .hh-card-slide-active {
         opacity: 1 !important;
         transform: none !important;
-        transition: none !important;
+        animation: none !important;
       }
     }
 
@@ -1927,28 +1933,31 @@
       if (!section || !cards.length) return;
 
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        cards.forEach((card) => card.classList.add('hh-card-in'));
+        cards.forEach((card) => card.classList.add('hh-card-slide-active'));
         return;
       }
 
       let revealed = false;
 
       cards.forEach((card, i) => {
-        card.classList.add('hh-card-slide', 'hh-card-from-left');
-        card.style.transitionDelay = `${i * 180}ms`;
+        card.classList.add('hh-card-prep');
+        card.style.animationDelay = `${i * 180}ms`;
       });
 
       const revealCards = () => {
         if (revealed) return;
         revealed = true;
-        cards.forEach((card) => card.classList.add('hh-card-in'));
+        cards.forEach((card) => {
+          card.classList.remove('hh-card-prep');
+          card.classList.add('hh-card-slide-active');
+        });
       };
 
       const checkSection = () => {
         if (revealed) return;
         const rect = section.getBoundingClientRect();
         const vh = window.innerHeight || document.documentElement.clientHeight;
-        if (rect.top < vh * 0.92 && rect.bottom > 0) {
+        if (rect.top < vh * 0.95 && rect.bottom > 0) {
           revealCards();
         }
       };
@@ -1961,7 +1970,7 @@
               observer.disconnect();
             }
           },
-          { threshold: 0.05, rootMargin: '0px 0px 80px 0px' }
+          { threshold: 0.01, rootMargin: '0px 0px 120px 0px' }
         );
         observer.observe(section);
       }
@@ -1969,7 +1978,6 @@
       window.addEventListener('scroll', checkSection, { passive: true });
       window.addEventListener('resize', checkSection, { passive: true });
       requestAnimationFrame(checkSection);
-      setTimeout(checkSection, 1200);
     })();
   </script>
 </body>
