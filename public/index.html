@@ -136,7 +136,7 @@
       }
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
-      #hhSplash { display: none !important; }
+      #hhSplash, #hhUndoBar, #copyToast { display: none !important; }
       #report-section { padding: 0 !important; background: #FFFFFF !important; }
       .editorial-paper {
         box-shadow: none !important;
@@ -221,7 +221,6 @@
     </div>
   </div>
   <script>
-    // Skip splash immediately on vendor ?p= links or reduced-motion before first paint
     (function () {
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isVendor = new URLSearchParams(location.search).has('p');
@@ -256,8 +255,14 @@
         <a href="#pilot" class="hover:text-gold transition">Founding Pilot</a>
       </nav>
       <div class="flex items-center gap-3">
-        <button id="partnerBtn" type="button" onclick="openPartnerModal()" class="rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">Partner Access</button>
-        <a href="#pilot" class="hidden sm:inline-flex rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream transition hover:bg-burgundyDark">Request Pilot</a>
+        <button id="partnerBtn" type="button" onclick="openPartnerModal()" class="hh-magnetic hh-expand-btn rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold hover:text-obsidian cursor-pointer">
+          <span class="hh-morph-icon" aria-hidden="true">◆</span>
+          <span>Partner Access</span>
+        </button>
+        <a href="#pilot" class="hh-magnetic hh-expand-btn hidden sm:inline-flex rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream hover:bg-burgundyDark">
+          <span>Request Pilot</span>
+          <span class="hh-morph-icon" aria-hidden="true">→</span>
+        </a>
       </div>
     </div>
   </header>
@@ -278,7 +283,7 @@
         <div class="glass-dark rounded-2xl p-2 sm:p-2.5 max-w-xl shadow-2xl">
           <form id="heroPostcodeForm" class="flex flex-col sm:flex-row gap-2">
             <input id="heroPostcodeInput" type="text" value="NG18 5FH" placeholder="Enter UK postcode (e.g. NG18 5FH)" class="flex-1 rounded-xl bg-transparent px-4 py-3 text-sm font-medium uppercase tracking-wider text-cream placeholder:text-cream/40 focus:outline-none focus:ring-1 focus:ring-gold/50" />
-            <button type="submit" class="rounded-xl bg-burgundy px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-cream transition hover:bg-burgundyDark shrink-0 cursor-pointer">View Brief →</button>
+            <button type="submit" class="hh-magnetic rounded-xl bg-burgundy px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-cream hover:bg-burgundyDark shrink-0 cursor-pointer">View Brief →</button>
           </form>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[11px] text-cream/55">
             <span>Public showcase unlocked: <button type="button" onclick="scrollToSample()" class="text-gold underline hover:text-goldLight cursor-pointer">NG18 5FH (High Oakham Park)</button></span>
@@ -328,23 +333,47 @@
       <div class="max-w-2xl">
         <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Why Agencies Partner With Us</p>
         <h2 class="mt-3 font-serif text-4xl font-semibold text-cream sm:text-5xl">Turning raw local data into client trust.</h2>
-        <p class="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">Buyers don’t just purchase a property—they buy a street, a school catchment, a commute, and a sense of belonging.</p>
+        <p class="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">Buyers don’t just purchase a property—they buy a street, a school catchment, a commute, and a sense of belonging. Click any card to expand.</p>
       </div>
       <div class="mt-12 grid gap-6 md:grid-cols-3">
-        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
-          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+          <div class="flex items-center justify-between mb-4">
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
+            <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
+          </div>
           <h3 class="font-serif text-2xl text-cream">Win Valuation Pitches</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Send a Pre-Valuation Pack before you knock—and a branded Follow-Up Proposal with guide price and marketing plan after you visit.</p>
+          <div class="hh-expand-body">
+            <div class="hh-expand-inner pt-3 mt-3 border-t border-gold/15 text-xs text-goldLight/90">
+              Includes street-level deprivation context, OSRM drive times, and a one-click appointment confirmation CTA.
+            </div>
+          </div>
         </div>
-        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
-          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+          <div class="flex items-center justify-between mb-4">
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
+            <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
+          </div>
           <h3 class="font-serif text-2xl text-cream">100% White-Label Control</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Swap in your agency’s logo, brand colour, valuer headshot, and Local Insider Note for unwatermarked PDFs.</p>
+          <div class="hh-expand-body">
+            <div class="hh-expand-inner pt-3 mt-3 border-t border-gold/15 text-xs text-goldLight/90">
+              Save branch presets once, drag-and-drop your marketing plan steps, and export A4-ready briefs.
+            </div>
+          </div>
         </div>
-        <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
-          <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+          <div class="flex items-center justify-between mb-4">
+            <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
+            <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
+          </div>
           <h3 class="font-serif text-2xl text-cream">Instant Open Alerts</h3>
           <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Know the moment a vendor opens your brief, which tabs they checked, and when they click Confirm Appointment.</p>
+          <div class="hh-expand-body">
+            <div class="hh-expand-inner pt-3 mt-3 border-t border-gold/15 text-xs text-goldLight/90">
+              Real-time event log per short vendor link so valuers follow up while interest is highest.
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -361,26 +390,26 @@
           <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="preValToggleBtn" type="button" onclick="setPackMode(packMode === 'preval' ? 'off' : 'preval')" class="inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm transition hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
+          <button id="preValToggleBtn" type="button" onclick="setPackMode(packMode === 'preval' ? 'off' : 'preval')" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
             <span id="preValDot" class="h-2 w-2 rounded-full bg-gold"></span>
             <span id="preValBtnLabel">Preview Pre-Valuation Pack</span>
           </button>
-          <button id="postValToggleBtn" type="button" onclick="setPackMode(packMode === 'postval' ? 'off' : 'postval')" class="inline-flex items-center gap-2 rounded-full border border-emerald-700/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-emerald-700 hover:bg-emerald-900 hover:text-cream cursor-pointer">
+          <button id="postValToggleBtn" type="button" onclick="setPackMode(packMode === 'postval' ? 'off' : 'postval')" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-emerald-700/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-emerald-700 hover:bg-emerald-900 hover:text-cream cursor-pointer">
             <span id="postValDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
             <span id="postValBtnLabel">Preview Post-Valuation Follow-Up</span>
           </button>
-          <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy hover:text-burgundy cursor-pointer">
+          <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy hover:text-burgundy cursor-pointer">
             Copy Short Vendor Link
           </button>
-          <button id="demoPreviewBtn" type="button" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
+          <button id="demoPreviewBtn" type="button" onclick="toggleDemoBranding()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
             <span id="demoPreviewLabel">Preview Agency Branding</span>
           </button>
-          <button id="toggleBrandingBtn" type="button" onclick="handleGatedAction('branding')" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
-            <span id="brandingLockIcon">🔒</span> White-Label Customiser
+          <button id="toggleBrandingBtn" type="button" onclick="handleGatedAction('branding')" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy cursor-pointer">
+            <span id="brandingLockIcon" class="hh-morph-icon">🔒</span> White-Label Customiser
           </button>
-          <button id="exportPdfBtn" type="button" onclick="handleGatedAction('export')" class="inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm transition hover:bg-burgundyDark cursor-pointer">
-            <span id="exportLockIcon">🔒</span> Export Clean PDF
+          <button id="exportPdfBtn" type="button" onclick="handleGatedAction('export')" class="hh-magnetic hh-expand-btn inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm hover:bg-burgundyDark cursor-pointer">
+            <span id="exportLockIcon" class="hh-morph-icon">🔒</span> Export Clean PDF
           </button>
         </div>
       </div>
@@ -469,12 +498,13 @@
           </div>
 
           <div id="postValFieldsGroup" class="mt-4 pt-3 border-t border-emerald-500/25 hidden">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300 mb-2.5">Post-Valuation Follow-Up Details (Guide Price & Launch Plan)</p>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300 mb-2.5">Post-Valuation Follow-Up Details (Guide Price & Drag-and-Drop Launch Plan)</p>
             <div class="grid gap-3 md:grid-cols-2">
               <input id="postInputGuidePrice" type="text" placeholder="Recommended Guide Price (e.g. £450,000 – £475,000)" oninput="syncPreValFields()" class="rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none" />
               <input id="postInputHeading" type="text" placeholder="Follow-Up Note Label (e.g. Recommended Guide Price)" oninput="syncPreValFields()" class="rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none" />
             </div>
-            <textarea id="postInputMarketingPlan" rows="3" placeholder="Launch & Marketing Plan (one bullet per line)" oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none"></textarea>
+            <div id="dndPlanList" class="mt-3 space-y-1.5" aria-label="Drag and drop marketing plan items"></div>
+            <textarea id="postInputMarketingPlan" rows="2" placeholder="Or edit raw lines (one bullet per line)..." oninput="syncMarketingPlanFromTextarea()" class="mt-2.5 w-full rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none"></textarea>
           </div>
 
           <div class="mt-4 pt-3 border-t border-gold/15">
@@ -551,10 +581,10 @@
                 <p id="pvDisplayPitch" class="mt-5 border-l-2 border-gold pl-4 text-sm italic leading-relaxed text-cream/85 max-w-3xl"></p>
 
                 <div class="no-print mt-5 flex flex-wrap items-center gap-3">
-                  <a id="pvConfirmCta" href="mailto:james@mayfairandco.co.uk?subject=Confirming%20Valuation%20Appointment" class="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream">
+                  <a id="pvConfirmCta" href="mailto:james@mayfairandco.co.uk?subject=Confirming%20Valuation%20Appointment" class="hh-magnetic inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian hover:bg-cream">
                     Confirm Appointment →
                   </a>
-                  <a id="pvCallCta" href="tel:01623000000" class="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-2 text-xs font-semibold text-cream transition hover:border-gold hover:text-gold">
+                  <a id="pvCallCta" href="tel:01623000000" class="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-2 text-xs font-semibold text-cream hover:border-gold hover:text-gold">
                     Ask a Question
                   </a>
                 </div>
@@ -582,12 +612,13 @@
             <p id="docSummary" class="mt-6 max-w-3xl text-sm leading-relaxed text-obsidian/80 sm:text-base"></p>
           </div>
 
-          <div class="no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
-            <button type="button" onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap cursor-pointer">Overview</button>
-            <button type="button" onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Schools & Education</button>
-            <button type="button" onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Transport & Access</button>
-            <button type="button" onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Sold Comparables</button>
-            <button type="button" onclick="switchTab('checks')" data-tab="checks" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Checks & Risk</button>
+          <div class="hh-tab-bar no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
+            <span id="hhTabIndicator" aria-hidden="true"></span>
+            <button type="button" onclick="switchTab('overview')" data-tab="overview" class="tab-btn brand-accent-text px-4 py-3.5 whitespace-nowrap cursor-pointer">Overview</button>
+            <button type="button" onclick="switchTab('schools')" data-tab="schools" class="tab-btn text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Schools & Education</button>
+            <button type="button" onclick="switchTab('transport')" data-tab="transport" class="tab-btn text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Transport & Access</button>
+            <button type="button" onclick="switchTab('sales')" data-tab="sales" class="tab-btn text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Sold Comparables</button>
+            <button type="button" onclick="switchTab('checks')" data-tab="checks" class="tab-btn text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Checks & Risk</button>
           </div>
 
           <div class="px-6 py-8 sm:px-10 space-y-8">
@@ -672,9 +703,13 @@
 
             <div id="tab-sales" class="tab-panel hidden">
               <p class="print-section-heading">Sold Comparables</p>
-              <div id="salesContextBar" class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-gold/30 bg-white px-4 py-2.5 text-xs text-obsidian/70">
+              <div id="salesContextBar" class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-gold/30 bg-white px-4 py-2.5 text-xs text-obsidian/70">
                 <span id="salesCountSummary" class="font-medium text-obsidian">Sold comparables</span>
-                <span class="text-[11px] text-obsidian/55">Contains HM Land Registry Price Paid data • Registration lag & exact-postcode sparsity can apply.</span>
+                <div class="no-print flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider">
+                  <button type="button" data-sort="default" onclick="sortSalesBy('default')" class="hh-sort-btn rounded-full border border-gold/40 bg-cream px-2.5 py-1 text-obsidian hover:border-burgundy cursor-pointer">Default</button>
+                  <button type="button" data-sort="price" data-dir="desc" onclick="sortSalesBy('price')" class="hh-sort-btn rounded-full border border-gold/40 bg-white px-2.5 py-1 text-obsidian hover:border-burgundy cursor-pointer">Price <span class="hh-morph-icon">▾</span></button>
+                  <button type="button" data-sort="address" data-dir="asc" onclick="sortSalesBy('address')" class="hh-sort-btn rounded-full border border-gold/40 bg-white px-2.5 py-1 text-obsidian hover:border-burgundy cursor-pointer">Address <span class="hh-morph-icon">▾</span></button>
+                </div>
               </div>
               <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
                 <table class="w-full text-left text-sm">
@@ -788,7 +823,7 @@
               <input id="pilotEmail" name="email" type="email" required placeholder="you@agency.co.uk" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
             </div>
           </div>
-          <button id="pilotSubmitBtn" type="submit" class="w-full rounded-xl bg-burgundy py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark cursor-pointer">Request Founding Partner Pilot</button>
+          <button id="pilotSubmitBtn" type="submit" class="hh-magnetic w-full rounded-xl bg-burgundy py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-cream hover:bg-burgundyDark cursor-pointer">Request Founding Partner Pilot</button>
           <p id="pilotFeedback" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200"></p>
         </form>
       </div>
@@ -831,13 +866,19 @@
       <form id="partnerLoginForm" class="mt-6 space-y-4">
         <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
         <p id="partnerError" class="hidden text-xs text-red-400"></p>
-        <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark cursor-pointer">Unlock Partner Studio</button>
+        <button type="submit" class="hh-magnetic w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream hover:bg-burgundyDark cursor-pointer">Unlock Partner Studio</button>
       </form>
     </div>
     <div class="border-t border-gold/15 pt-5 text-[11px] text-cream/50">
       Need a code? <a href="#pilot" onclick="closePartnerModal()" class="text-gold underline hover:text-goldLight">Request a Founding Partner Pilot →</a>
     </div>
   </aside>
+
+  <!-- Animated Undo Bar -->
+  <div id="hhUndoBar" role="status" aria-live="polite" class="no-print flex items-center gap-3 rounded-full border border-gold/50 bg-obsidian px-4 py-2 text-xs text-cream shadow-2xl">
+    <span id="hhUndoLabel">Action undone</span>
+    <button type="button" onclick="performUndo()" class="rounded-full bg-gold px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-obsidian hover:bg-cream cursor-pointer">Undo</button>
+  </div>
 
   <!-- Copy-to-Clipboard Toast -->
   <div id="copyToast" role="status" aria-live="polite" class="no-print rounded-full border border-gold/40 bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-xl">
@@ -885,6 +926,7 @@
 
     const PRESET_STORAGE_KEY = 'hh_branch_preset';
     const SLUG_STORAGE_KEY = 'hh_preval_links';
+    const TAB_ORDER = ['overview', 'schools', 'transport', 'sales', 'checks'];
 
     const DEFAULT_MARKETING_PLAN = [
       'Editorial photography, twilight shots & detailed floorplan',
@@ -896,6 +938,7 @@
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let pendingPartnerAction = null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
+    let currentTabIndex = 0;
     let briefMap = null;
     let briefMarker = null;
     let poiLayerGroup = null;
@@ -907,6 +950,11 @@
     let activeShortSlug = null;
     let customAgencyLogoDataUrl = '';
     let customAgentHeadshotDataUrl = '';
+    let marketingPlanItems = [...DEFAULT_MARKETING_PLAN];
+    let salesSortField = 'default';
+    let salesSortDir = 'desc';
+    let undoStack = null;
+    let undoTimer = null;
 
     function showToast(message) {
       const toast = document.getElementById('copyToast');
@@ -915,6 +963,196 @@
       toast.classList.add('show');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function pushUndo(label, restoreFn) {
+      undoStack = { label, restoreFn };
+      const bar = document.getElementById('hhUndoBar');
+      const lbl = document.getElementById('hhUndoLabel');
+      if (!bar || !lbl) return;
+      lbl.textContent = label;
+      bar.classList.add('show');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        bar.classList.remove('show');
+        undoStack = null;
+      }, 6000);
+    }
+
+    function performUndo() {
+      if (!undoStack) return;
+      const fn = undoStack.restoreFn;
+      undoStack = null;
+      clearTimeout(undoTimer);
+      document.getElementById('hhUndoBar')?.classList.remove('show');
+      fn();
+      showToast('Undone ✓');
+    }
+
+    function cancelElementAnimations(el) {
+      if (!el || typeof el.getAnimations !== 'function') return;
+      el.getAnimations().forEach((anim) => {
+        try { anim.cancel(); } catch (_e) {}
+      });
+    }
+
+    function animateCounter(el, targetNum, suffix = '', duration = 680) {
+      if (!el || Number.isNaN(targetNum)) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = `${targetNum}${suffix}`;
+        return;
+      }
+      cancelElementAnimations(el);
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = (targetNum * eased).toFixed(targetNum % 1 === 0 ? 0 : 1);
+        el.textContent = `${val}${suffix}`;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function toggleExpandCard(card) {
+      const expanded = card.classList.toggle('is-expanded');
+      card.setAttribute('aria-expanded', String(expanded));
+    }
+
+    function updateTabIndicator() {
+      const bar = document.querySelector('.hh-tab-bar');
+      const indicator = document.getElementById('hhTabIndicator');
+      const activeBtn = bar?.querySelector('.tab-btn.brand-accent-text');
+      if (!bar || !indicator || !activeBtn) return;
+      const barRect = bar.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const left = btnRect.left - barRect.left + bar.scrollLeft;
+      indicator.style.width = `${btnRect.width}px`;
+      indicator.style.transform = `translate3d(${left}px, 0, 0)`;
+    }
+
+    function renderDndPlanList() {
+      const container = document.getElementById('dndPlanList');
+      const rawTa = document.getElementById('postInputMarketingPlan');
+      if (rawTa) rawTa.value = marketingPlanItems.join('\n');
+      if (!container) return;
+
+      container.innerHTML = marketingPlanItems.map((item, idx) => `
+        <div class="hh-dnd-item flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-black/30 px-3 py-2 text-xs text-cream" draggable="true" data-idx="${idx}">
+          <span class="cursor-grab text-emerald-300 select-none" aria-hidden="true">⋮⋮</span>
+          <span class="flex-1">${escapeHtml(item)}</span>
+          <button type="button" onclick="removePlanItem(${idx})" class="text-[10px] text-cream/50 hover:text-red-300 cursor-pointer" title="Remove">✕</button>
+        </div>
+      `).join('');
+
+      let dragFrom = null;
+      container.querySelectorAll('.hh-dnd-item').forEach((row) => {
+        row.addEventListener('dragstart', () => {
+          dragFrom = Number(row.dataset.idx);
+          row.classList.add('is-dragging');
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('is-dragging');
+          container.querySelectorAll('.hh-dnd-item').forEach(r => r.classList.remove('is-drag-over'));
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          row.classList.add('is-drag-over');
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('is-drag-over'));
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('is-drag-over');
+          const dragTo = Number(row.dataset.idx);
+          if (dragFrom == null || dragFrom === dragTo) return;
+          const prev = [...marketingPlanItems];
+          const [moved] = marketingPlanItems.splice(dragFrom, 1);
+          marketingPlanItems.splice(dragTo, 0, moved);
+          renderDndPlanList();
+          syncPreValFields();
+          pushUndo('Marketing plan reordered', () => {
+            marketingPlanItems = prev;
+            renderDndPlanList();
+            syncPreValFields();
+          });
+        });
+      });
+    }
+
+    function removePlanItem(idx) {
+      const prev = [...marketingPlanItems];
+      marketingPlanItems.splice(idx, 1);
+      renderDndPlanList();
+      syncPreValFields();
+      pushUndo('Step removed', () => {
+        marketingPlanItems = prev;
+        renderDndPlanList();
+        syncPreValFields();
+      });
+    }
+
+    function syncMarketingPlanFromTextarea() {
+      const raw = document.getElementById('postInputMarketingPlan')?.value || '';
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      marketingPlanItems = lines.length ? lines : [...DEFAULT_MARKETING_PLAN];
+      syncPreValFields();
+    }
+
+    function parsePriceNum(priceStr) {
+      const num = parseFloat(String(priceStr || '').replace(/[^0-9.]/g, ''));
+      return Number.isNaN(num) ? -1 : num;
+    }
+
+    function sortSalesBy(field) {
+      const prevField = salesSortField;
+      const prevDir = salesSortDir;
+      if (field === 'default') {
+        salesSortField = 'default';
+      } else if (salesSortField === field) {
+        salesSortDir = salesSortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        salesSortField = field;
+        salesSortDir = field === 'price' ? 'desc' : 'asc';
+      }
+      renderSalesTable(activeReport?.recentSales || []);
+      pushUndo('Sales sort changed', () => {
+        salesSortField = prevField;
+        salesSortDir = prevDir;
+        renderSalesTable(activeReport?.recentSales || []);
+      });
+    }
+
+    function renderSalesTable(sales) {
+      const list = Array.isArray(sales) ? [...sales] : [];
+      if (salesSortField === 'price') {
+        list.sort((a, b) => {
+          const diff = parsePriceNum(a.price) - parsePriceNum(b.price);
+          return salesSortDir === 'asc' ? diff : -diff;
+        });
+      } else if (salesSortField === 'address') {
+        list.sort((a, b) => {
+          const cmp = String(a.address || '').localeCompare(String(b.address || ''));
+          return salesSortDir === 'asc' ? cmp : -cmp;
+        });
+      }
+
+      document.querySelectorAll('.hh-sort-btn').forEach((btn) => {
+        const active = btn.dataset.sort === salesSortField;
+        btn.dataset.dir = salesSortDir;
+        btn.classList.toggle('bg-cream', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('border-burgundy', active);
+      });
+
+      document.getElementById('salesTableBody').innerHTML = list.length
+        ? list.map(s => `
+            <tr class="hh-sort-row">
+              <td class="px-5 py-3 font-medium text-obsidian">${escapeHtml(s.address)}</td>
+              <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.date)}</td>
+              <td class="px-5 py-3 text-right font-semibold brand-accent-text">${escapeHtml(s.price)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="3" class="px-5 py-5 text-center text-obsidian/60">No Land Registry sold comparables found for this exact postcode.</td></tr>';
     }
 
     function escapeHtml(value) {
@@ -1157,7 +1395,7 @@
         pitch: document.getElementById('pvInputPitch')?.value.trim() || '',
         guidePrice: document.getElementById('postInputGuidePrice')?.value.trim() || '',
         postHeading: document.getElementById('postInputHeading')?.value.trim() || '',
-        marketingPlan: document.getElementById('postInputMarketingPlan')?.value.trim() || '',
+        marketingPlan: marketingPlanItems.join('\n'),
         headshot: customAgentHeadshotDataUrl || '',
         savedAt: new Date().toISOString()
       };
@@ -1203,7 +1441,11 @@
       if (p.pitch != null && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = p.pitch;
       if (p.guidePrice != null && document.getElementById('postInputGuidePrice')) document.getElementById('postInputGuidePrice').value = p.guidePrice;
       if (p.postHeading != null && document.getElementById('postInputHeading')) document.getElementById('postInputHeading').value = p.postHeading;
-      if (p.marketingPlan != null && document.getElementById('postInputMarketingPlan')) document.getElementById('postInputMarketingPlan').value = p.marketingPlan;
+      if (p.marketingPlan != null) {
+        const lines = String(p.marketingPlan).split('\n').map(l => l.trim()).filter(Boolean);
+        marketingPlanItems = lines.length ? lines : [...DEFAULT_MARKETING_PLAN];
+        renderDndPlanList();
+      }
 
       syncPreValFields();
     }
@@ -1239,10 +1481,13 @@
     }
 
     function clearBranchPreset() {
+      const previousRaw = localStorage.getItem(PRESET_STORAGE_KEY);
       localStorage.removeItem(PRESET_STORAGE_KEY);
       customAgencyLogoDataUrl = '';
       customAgentHeadshotDataUrl = '';
-      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputNotifyEmail', 'pvInputPitch', 'postInputGuidePrice', 'postInputHeading', 'postInputMarketingPlan']
+      marketingPlanItems = [...DEFAULT_MARKETING_PLAN];
+      renderDndPlanList();
+      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputNotifyEmail', 'pvInputPitch', 'postInputGuidePrice', 'postInputHeading']
         .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       const colorEl = document.getElementById('customBrandColor');
       if (colorEl) colorEl.value = '#6D1D2C';
@@ -1255,7 +1500,12 @@
       applyWhiteLabel();
       syncPreValFields();
       updatePresetStatusLabel(null);
-      showToast('Branch preset cleared');
+      if (previousRaw) {
+        pushUndo('Preset cleared', () => {
+          localStorage.setItem(PRESET_STORAGE_KEY, previousRaw);
+          loadBranchPreset(false);
+        });
+      }
     }
 
     function updatePresetStatusLabel(preset) {
@@ -1413,14 +1663,14 @@
         badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300';
         rightLabel.textContent = 'Thank You For Having Us';
         confirmCta.textContent = 'Instruct Us / Book Next Call →';
-        confirmCta.className = 'inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream';
+        confirmCta.className = 'hh-magnetic inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian hover:bg-cream';
         confirmCta.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Moving Forward After Our Valuation')}`;
       } else {
         badge.textContent = 'Pre-Valuation Brief';
         badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold';
         rightLabel.textContent = 'Scheduled Appraisal';
         confirmCta.textContent = 'Confirm Appointment →';
-        confirmCta.className = 'inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream';
+        confirmCta.className = 'hh-magnetic inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian hover:bg-cream';
         confirmCta.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Confirming Valuation Appointment')}`;
       }
 
@@ -1435,10 +1685,7 @@
       document.getElementById('postDisplayGuidePrice').textContent = guidePrice;
       document.getElementById('postDisplayHeading').textContent = postHeading;
 
-      const rawPlan = document.getElementById('postInputMarketingPlan')?.value.trim();
-      const planItems = rawPlan
-        ? rawPlan.split('\n').map(line => line.trim()).filter(Boolean)
-        : DEFAULT_MARKETING_PLAN;
+      const planItems = marketingPlanItems.length ? marketingPlanItems : DEFAULT_MARKETING_PLAN;
       document.getElementById('postDisplayPlanList').innerHTML = planItems
         .map(item => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">✓</span><span>${escapeHtml(item)}</span></li>`)
         .join('');
@@ -1822,6 +2069,7 @@
         label.textContent = 'Preview Agency Branding';
         dot.style.backgroundColor = '#B99A70';
       }
+      updateTabIndicator();
     }
 
     function copyCoords() {
@@ -1834,16 +2082,16 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       renderReport(FALLBACK_SAMPLE_REPORT);
+      renderDndPlanList();
       syncPreValFields();
       syncOutreachTemplate();
       wireEvents();
       wireMicroInteractions();
+      updateTabIndicator();
       loadBranchPreset(false);
 
-      // Start the splash immediately on DOM ready so slow mobile fetches never cut it short
       runHomeHuntSplashReveal();
 
-      // Run async data/session hydration in the background
       void (async () => {
         await loadSampleReport();
         if (partnerToken) await verifyExistingSession();
@@ -1987,6 +2235,25 @@
           card.style.setProperty('--my', `${e.clientY - rect.top}px`);
         });
       });
+
+      if (window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.hh-magnetic').forEach((el) => {
+          el.addEventListener('pointermove', (e) => {
+            const rect = el.getBoundingClientRect();
+            const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+            const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+            el.style.setProperty('--mag-x', `${dx.toFixed(1)}px`);
+            el.style.setProperty('--mag-y', `${dy.toFixed(1)}px`);
+          });
+          el.addEventListener('pointerleave', () => {
+            el.style.setProperty('--mag-x', '0px');
+            el.style.setProperty('--mag-y', '0px');
+          });
+        });
+      }
+
+      window.addEventListener('resize', updateTabIndicator, { passive: true });
+      document.querySelector('.hh-tab-bar')?.addEventListener('scroll', updateTabIndicator, { passive: true });
 
       const doc = document.getElementById('editorialDocument');
       if (doc && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2229,7 +2496,7 @@
           pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800';
         }
         if (typeof data.remainingReports === 'number') {
-          document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
+          animateCounter(document.getElementById('remainingReportsBadge'), data.remainingReports, ' pilot reports remaining');
         }
         scrollToSample();
       } catch (_err) {
@@ -2291,18 +2558,18 @@
         ? `~${rp.lengthMeters}m • ${rp.propertiesCount} properties`
         : (rp.propertiesCount && rp.propertiesCount !== 'N/A' ? rp.propertiesCount : 'Live Places & Crime');
 
-      document.getElementById('statElevation').textContent =
-        typeof rp.elevationAvgMeters === 'number'
-          ? `${rp.elevationAvgMeters}m avg`
-          : 'Not in API feed';
+      const elevEl = document.getElementById('statElevation');
+      if (typeof rp.elevationAvgMeters === 'number') {
+        animateCounter(elevEl, rp.elevationAvgMeters, 'm avg');
+      } else {
+        elevEl.textContent = 'Not in API feed';
+      }
       document.getElementById('statElevRange').textContent =
         rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : 'Elevation feed not returned';
 
       const depScore = String(idx.deprivationScore || '').trim();
       const hasDep = depScore && !/^n\/a$/i.test(depScore) && !/data coming soon/i.test(depScore);
-      document.getElementById('statDeprivation').textContent = hasDep
-        ? (depScore.includes('/ 10') || depScore.startsWith('LSOA') ? depScore : depScore)
-        : 'Not in API feed';
+      document.getElementById('statDeprivation').textContent = hasDep ? depScore : 'Not in API feed';
       document.getElementById('statDeprivationNote').textContent = hasDep
         ? (depScore.startsWith('LSOA') ? 'ONS small-area reference' : 'IMD / ONS area indicator')
         : 'No ONS deprivation value returned';
@@ -2349,15 +2616,7 @@
           ? `${sales.length} recorded ${sales.length === 1 ? 'entry' : 'entries'} for ${r.postcode || 'area'}`
           : `0 exact-postcode records returned for ${r.postcode || 'area'}`;
       }
-      document.getElementById('salesTableBody').innerHTML = sales.length
-        ? sales.map(s => `
-            <tr>
-              <td class="px-5 py-3 font-medium text-obsidian">${escapeHtml(s.address)}</td>
-              <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.date)}</td>
-              <td class="px-5 py-3 text-right font-semibold brand-accent-text">${escapeHtml(s.price)}</td>
-            </tr>
-          `).join('')
-        : '<tr><td colspan="3" class="px-5 py-5 text-center text-obsidian/60">No Land Registry sold comparables found for this exact postcode.</td></tr>';
+      renderSalesTable(sales);
 
       renderChecksTab(r.checks || null);
       syncOutreachTemplate();
@@ -2374,10 +2633,15 @@
     }
 
     function unlockPartnerUI(agency, remaining) {
-      document.getElementById('partnerBtn').textContent = 'Partner Unlocked';
+      const btn = document.getElementById('partnerBtn');
+      btn.classList.add('is-rotated');
+      const labelSpan = btn.querySelector('span:last-child');
+      if (labelSpan) labelSpan.textContent = 'Partner Unlocked';
       document.getElementById('partnerStudioBar').classList.remove('hidden');
       document.getElementById('activePartnerName').textContent = agency || 'Founding Partner';
-      document.getElementById('remainingReportsBadge').textContent = typeof remaining === 'number' ? `${remaining} pilot reports remaining` : '';
+      if (typeof remaining === 'number') {
+        animateCounter(document.getElementById('remainingReportsBadge'), remaining, ' pilot reports remaining');
+      }
       document.getElementById('statusCardMode').textContent = 'Unlocked • Active';
       document.getElementById('statusCardMode').className = 'font-medium text-emerald-300';
       document.getElementById('heroGateLabel').textContent = 'Partner Studio Unlocked';
@@ -2438,6 +2702,7 @@
         document.getElementById('docAgencyBadge').textContent = 'HomeHunt Reference Showcase';
         document.getElementById('docFooterRight').textContent = 'homehuntapp.co.uk • Intelligence Report';
       }
+      updateTabIndicator();
     }
 
     function handleLogoUpload(event) {
@@ -2461,16 +2726,21 @@
     }
 
     function switchTab(tabId) {
+      const nextIndex = Math.max(0, TAB_ORDER.indexOf(tabId));
+      const enterClass = nextIndex >= currentTabIndex ? 'hh-tab-enter' : 'hh-tab-enter-left';
+      currentTabIndex = nextIndex;
+
       document.querySelectorAll('.tab-panel').forEach(p => {
+        cancelElementAnimations(p);
         p.classList.add('hidden');
-        p.classList.remove('hh-tab-enter');
+        p.classList.remove('hh-tab-enter', 'hh-tab-enter-left');
       });
 
       const activePanel = document.getElementById(`tab-${tabId}`);
       if (activePanel) {
         activePanel.classList.remove('hidden');
         void activePanel.offsetWidth;
-        activePanel.classList.add('hh-tab-enter');
+        activePanel.classList.add(enterClass);
         if (tabId === 'overview' && briefMap) {
           requestAnimationFrame(() => briefMap.invalidateSize({ animate: false }));
         }
@@ -2478,11 +2748,10 @@
 
       document.querySelectorAll('.tab-btn').forEach(b => {
         const active = b.dataset.tab === tabId;
-        b.classList.toggle('brand-accent-border', active);
         b.classList.toggle('brand-accent-text', active);
-        b.classList.toggle('border-transparent', !active);
         b.classList.toggle('text-obsidian/55', !active);
       });
+      updateTabIndicator();
 
       if (activeShortSlug) trackVendorEvent(activeShortSlug, 'tab', tabId);
     }

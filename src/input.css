@@ -79,7 +79,18 @@
   /* Links & buttons */
   a,
   button {
-    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+
+  /* 1. Button press & 5. Magnetic buttons */
+  .hh-magnetic {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  }
+
+  button:active:not(:disabled),
+  a.rounded-full:active {
+    transform: translate3d(var(--mag-x, 0px), calc(var(--mag-y, 0px) + 1px), 0) scale(0.965);
   }
 
   nav a:hover,
@@ -137,6 +148,33 @@
     transform: translateX(120%);
   }
 
+  /* 8. Expanding buttons */
+  .hh-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    transition: padding 240ms cubic-bezier(0.16, 1, 0.3, 1), gap 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  }
+  .hh-expand-btn:hover,
+  .hh-expand-btn:focus-visible {
+    padding-left: 1.15rem;
+    padding-right: 1.15rem;
+    gap: 0.55rem;
+  }
+
+  /* 7. Icon morphing */
+  .hh-morph-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  }
+  .is-rotated .hh-morph-icon,
+  .hh-sort-btn[data-dir="asc"] .hh-morph-icon {
+    transform: rotate(180deg);
+  }
+
   /* Editorial masked line-rise for hero H1 on load */
   @keyframes hh-line-rise {
     from {
@@ -159,15 +197,13 @@
     animation: hh-line-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
   }
 
-  /* Hairline gold underline sweep on nav links & brief tabs */
+  /* Hairline gold underline sweep on nav links */
   nav a,
-  header a,
-  .tab-btn {
+  header a {
     position: relative;
   }
 
-  nav a::after,
-  .tab-btn::after {
+  nav a::after {
     content: "";
     position: absolute;
     left: 0;
@@ -182,17 +218,31 @@
   }
 
   nav a:hover::after,
-  nav a:focus-visible::after,
-  .tab-btn:hover::after,
-  .tab-btn[class*="brand-accent-border"]::after {
+  nav a:focus-visible::after {
     transform: scaleX(1);
+  }
+
+  /* 2. Sliding Tab Indicator */
+  .hh-tab-bar {
+    position: relative;
+  }
+  #hhTabIndicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, var(--brand-accent), #B99A70);
+    transform: translate3d(0, 0, 0);
+    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), width 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 2;
   }
 
   .glass-dark {
     box-shadow: inset 0 1px 0 rgba(212, 190, 155, 0.14), 0 24px 60px -20px rgba(0, 0, 0, 0.65);
   }
 
-  /* Cursor-tracking gold spotlight on dark cards */
+  /* 6. Cursor-tracking gold spotlight on dark cards */
   .hh-spotlight {
     position: relative;
     overflow: hidden;
@@ -222,6 +272,24 @@
   .hh-spotlight > * {
     position: relative;
     z-index: 1;
+  }
+
+  /* 4. Expanding cards */
+  .hh-expand-card {
+    cursor: pointer;
+  }
+  .hh-expand-card .hh-expand-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 340ms cubic-bezier(0.16, 1, 0.3, 1), opacity 280ms ease;
+  }
+  .hh-expand-card.is-expanded .hh-expand-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .hh-expand-card .hh-expand-inner {
+    overflow: hidden;
   }
 
   /* Scroll-triggered slide-in for #platform cards & Sample Brief */
@@ -256,7 +324,7 @@
     transform: translate3d(0, 0, 0);
   }
 
-  /* Editorial brief 3D tilt container & tab slide-in */
+  /* Editorial brief 3D tilt container & 9. Directional tab slide-in */
   #editorialDocumentWrap {
     perspective: 1600px;
   }
@@ -268,19 +336,35 @@
   }
 
   .hh-tab-enter {
-    animation: hh-tab-slide-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    will-change: transform, opacity;
+    animation: hh-tab-slide-right 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .hh-tab-enter-left {
+    animation: hh-tab-slide-left 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  @keyframes hh-tab-slide-in {
-    from {
-      opacity: 0;
-      transform: translateX(-36px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
+  @keyframes hh-tab-slide-right {
+    from { opacity: 0; transform: translate3d(28px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes hh-tab-slide-left {
+    from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  /* 10. Animated sorting & 11. Drag and drop */
+  .hh-sort-row {
+    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease;
+  }
+  .hh-dnd-item {
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, border-color 180ms ease;
+  }
+  .hh-dnd-item.is-dragging {
+    opacity: 0.55;
+    border-color: #34d399;
+    transform: scale(1.02);
+  }
+  .hh-dnd-item.is-drag-over {
+    border-top: 2px solid #34d399;
   }
 
   /* Pulsing gold pin for dark-mode Leaflet map */
@@ -312,12 +396,12 @@
     80%, 100% { transform: scale(2.2); opacity: 0; }
   }
 
-  /* Copy toast pill */
+  /* Copy toast & 13. Animated undo bar */
   #copyToast {
     position: fixed;
     bottom: 24px;
     left: 50%;
-    transform: translateX(-50%) translateY(16px);
+    transform: translate3d(-50%, 16px, 0);
     opacity: 0;
     pointer-events: none;
     transition: opacity 220ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -326,7 +410,23 @@
 
   #copyToast.show {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translate3d(-50%, 0, 0);
+  }
+
+  #hhUndoBar {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translate3d(-50%, 20px, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 10002;
+  }
+  #hhUndoBar.show {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+    pointer-events: auto;
   }
 
   /* Hide header logo while splash is active/docking so there is no overlap or lag */
@@ -388,50 +488,42 @@
     }
   }
 
-  /* Crisp architectural assembly (no scale blur or skew blur) */
   .hh-roof-sweep {
     opacity: 0;
     transform: translate3d(0, -34px, 0);
     animation: hhPartSlide 620ms cubic-bezier(0.16, 1, 0.3, 1) 50ms forwards;
   }
-
   .hh-chimney-drop {
     opacity: 0;
     transform: translate3d(12px, -28px, 0);
     animation: hhPartSlide 500ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
   }
-
   .hh-pillar-left {
     opacity: 0;
     transform: translate3d(-36px, 0, 0);
     animation: hhPartSlide 560ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
   }
-
   .hh-pillar-right {
     opacity: 0;
     transform: translate3d(36px, 0, 0);
     animation: hhPartSlide 560ms cubic-bezier(0.16, 1, 0.3, 1) 170ms forwards;
   }
-
   .hh-frame-inner {
     opacity: 0;
     transform: translate3d(0, 14px, 0);
     animation: hhPartSlide 520ms cubic-bezier(0.16, 1, 0.3, 1) 250ms forwards;
   }
-
   .hh-key-lock {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
     animation: hhPartSlide 540ms cubic-bezier(0.16, 1, 0.3, 1) 330ms forwards;
   }
-
   .hh-sheen-sweep {
     opacity: 0;
     transform: translate3d(-110px, -110px, 0);
     animation: hhSheenPass 760ms cubic-bezier(0.22, 1, 0.36, 1) 580ms forwards;
   }
 
-  /* Wordmark per-letter cascade (crisp vertical slide, zero skew) */
   #hhSplash .hh-wordmark {
     display: flex;
     flex-direction: column;
@@ -439,12 +531,10 @@
     gap: 6px;
     transition: opacity 220ms ease, transform 220ms ease;
   }
-
   #hhSplash.is-docking .hh-wordmark {
     opacity: 0;
     transform: translate3d(0, -8px, 0);
   }
-
   .hh-letters {
     display: inline-flex;
     align-items: baseline;
@@ -457,13 +547,11 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
   }
-
   @media (min-width: 1024px) {
     .hh-letters {
       font-size: clamp(4.25rem, 6.2vw, 5.75rem);
     }
   }
-
   .hh-letter {
     display: inline-block;
     opacity: 0;
@@ -471,14 +559,12 @@
     animation: hhLetterIn 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     animation-delay: calc(280ms + var(--i, 0) * 42ms);
   }
-
   .hh-tagline {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
     letter-spacing: 0.28em;
     animation: hhTaglineIn 480ms cubic-bezier(0.16, 1, 0.3, 1) 660ms forwards;
   }
-
   #hhSplash.is-done {
     opacity: 0;
     pointer-events: none;
@@ -489,18 +575,15 @@
     20% { opacity: 1; }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-
   @keyframes hhSheenPass {
     0% { opacity: 0; transform: translate3d(-110px, -110px, 0); }
     35% { opacity: 0.85; }
     100% { opacity: 0; transform: translate3d(130px, 130px, 0); }
   }
-
   @keyframes hhLetterIn {
     0% { opacity: 0; transform: translate3d(0, 26px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-
   @keyframes hhTaglineIn {
     0% { opacity: 0; transform: translate3d(0, 10px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -508,7 +591,6 @@
 }
 
 @layer utilities {
-  /* Slide-out frosted-glass Partner Access drawer */
   #partnerModal.drawer-open {
     opacity: 1;
     pointer-events: auto;
@@ -522,7 +604,6 @@
   }
 }
 
-/* Clean, distraction-free view for homeowners opening a ?p=<slug> link */
 body.vendor-view header,
 body.vendor-view #platform,
 body.vendor-view #pilot,
@@ -550,9 +631,13 @@ body.vendor-view #report-section {
   .hero-grid h1,
   .hero-grid h1 > span,
   nav a::after,
-  .tab-btn::after,
   .hh-tab-enter,
-  .hh-map-pin-pulse {
+  .hh-tab-enter-left,
+  .hh-map-pin-pulse,
+  .hh-magnetic,
+  .hh-expand-btn,
+  .hh-morph-icon,
+  #hhTabIndicator {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
