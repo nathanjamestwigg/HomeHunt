@@ -1657,6 +1657,18 @@
           btn.textContent = 'Request Founding Partner Pilot';
         }
       });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const modal = document.getElementById('partnerModal');
+        const panel = document.getElementById('partnerDrawerPanel');
+        const isOpen =
+          modal?.classList.contains('drawer-open') ||
+          panel?.classList.contains('translate-x-0');
+        if (isOpen) {
+          closePartnerModal();
+        }
+      });
     }
 
     async function loadSampleReport() {
@@ -2041,6 +2053,7 @@
       setTimeout(() => {
         if (!modal.classList.contains('drawer-open')) modal.classList.add('hidden');
       }, 300);
+      document.getElementById('partnerBtn')?.focus();
     }
 
     function scrollToSample() {
