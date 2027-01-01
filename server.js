@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { fetchPostcodeData, generateAreaBrief } from './brief.js';
 import express from 'express';
 import crypto from 'crypto';
@@ -204,6 +205,133 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
   };
 }
 
+async function fetchFloodAlerts(lat, lng) {
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (Number.isNaN(numLat) || Number.isNaN(numLng)) {
+    return { status: 'unavailable', radiusKm: 5, activeCount: 0, alerts: [], checkedAt: new Date().toISOString() };
+  }
+
+  try {
+    const url = `https://environment.data.gov.uk/flood-monitoring/id/floods?lat=${encodeURIComponent(numLat)}&long=${encodeURIComponent(numLng)}&dist=5`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`EA HTTP ${res.status}`);
+    const data = await res.json();
+    const items = Array.isArray(data?.items) ? data.items : [];
+    const alerts = items.slice(0, 6).map((item) => ({
+      severity: item.severity || 'Flood Alert',
+      severityLevel: item.severityLevel ?? null,
+      description: item.description || item.floodArea?.riverOrSea || 'Active Environment Agency warning',
+      area: item.floodArea?.label || item.eaAreaName || '',
+      message: item.message || '',
+      timeRaised: item.timeRaised || item.timeMessageChanged || null
+    }));
+
+    return {
+      status: alerts.length ? 'alerts_active' : 'clear',
+      radiusKm: 5,
+      activeCount: items.length,
+      alerts,
+      checkedAt: new Date().toISOString(),
+      source: 'Environment Agency Real-Time Flood Monitoring API (OGL)'
+    };
+  } catch (err) {
+    console.warn('Flood alerts fetch failed:', err.message);
+    return { status: 'unavailable', radiusKm: 5, activeCount: 0, alerts: [], checkedAt: new Date().toISOString() };
+  }
+}
+
+async function fetchEpcSummary(postcode) {
+  const token = process.env.EPC_API_TOKEN;
+  if (!token) {
+    return {
+      status: 'no_token',
+      totalCertificates: 0,
+      latestByAddress: [],
+      ratingCounts: {},
+      note: 'Set EPC_API_TOKEN in environment variables to enable live postcode EPC summaries.'
+    };
+  }
+
+  try {
+    const url = `https://get-energy-performance-data.communities.gov.uk/api/domestic/search?postcode=${encodeURIComponent(postcode)}&page-size=50`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json'
+      },
+      signal: AbortSignal.timeout(6000)
+    });
+
+    if (!res.ok) {
+      return {
+        status: res.status === 404 ? 'empty' : 'error',
+        totalCertificates: 0,
+        latestByAddress: [],
+        ratingCounts: {},
+        note: res.status === 401 || res.status === 403
+          ? 'EPC_API_TOKEN was rejected by GOV.UK API. Verify the token in Render/local .env.'
+          : `GOV.UK EPC API returned HTTP ${res.status}.`
+      };
+    }
+
+    const data = await res.json();
+    const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.rows) ? data.rows : []);
+    if (!rows.length) {
+      return {
+        status: 'empty',
+        totalCertificates: 0,
+        latestByAddress: [],
+        ratingCounts: {},
+        note: 'No domestic EPC certificates returned for this exact postcode (England & Wales only).'
+      };
+    }
+
+    const byAddress = new Map();
+    for (const row of rows) {
+      const address = String(row.address || row.address1 || 'Property').trim();
+      const lodgement = row.lodgementDate || row['lodgement-date'] || row.inspectionDate || '';
+      const existing = byAddress.get(address);
+      if (!existing || String(lodgement) > String(existing.lodgementDate)) {
+        byAddress.set(address, {
+          address,
+          rating: String(row.currentEnergyRating || row['current-energy-rating'] || '—').toUpperCase(),
+          efficiency: row.currentEnergyEfficiency ?? row['current-energy-efficiency'] ?? null,
+          potentialRating: String(row.potentialEnergyRating || row['potential-energy-rating'] || '').toUpperCase(),
+          floorArea: row.totalFloorArea ?? row['total-floor-area'] ?? null,
+          lodgementDate: lodgement || ''
+        });
+      }
+    }
+
+    const latestByAddress = Array.from(byAddress.values()).slice(0, 12);
+    const ratingCounts = {};
+    for (const item of latestByAddress) {
+      if (item.rating && item.rating !== '—') {
+        ratingCounts[item.rating] = (ratingCounts[item.rating] || 0) + 1;
+      }
+    }
+
+    return {
+      status: 'ok',
+      totalCertificates: rows.length,
+      uniqueAddresses: byAddress.size,
+      latestByAddress,
+      ratingCounts,
+      source: 'GOV.UK Energy Performance of Buildings API'
+    };
+  } catch (err) {
+    console.warn('EPC API fetch failed:', err.message);
+    return {
+      status: 'error',
+      totalCertificates: 0,
+      latestByAddress: [],
+      ratingCounts: {},
+      note: 'Could not reach the GOV.UK EPC API right now.'
+    };
+  }
+}
+
 async function sendPilotEmail(entry) {
   const apiKey = process.env.RESEND_API_KEY;
   const toEmail = process.env.LEAD_NOTIFY_EMAIL;
@@ -364,8 +492,16 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'HomeHunt Intelligence API', timestamp: new Date().toISOString() });
 });
 
-app.get('/api/sample-report', (_req, res) => {
-  res.json(SAMPLE_REPORT_NG18_5FH);
+app.get('/api/sample-report', async (_req, res) => {
+  const { lat, lng } = SAMPLE_REPORT_NG18_5FH.coordinates;
+  const [flood, epc] = await Promise.all([
+    fetchFloodAlerts(lat, lng),
+    fetchEpcSummary(SAMPLE_REPORT_NG18_5FH.postcode)
+  ]);
+  res.json({
+    ...SAMPLE_REPORT_NG18_5FH,
+    checks: { flood, epc }
+  });
 });
 
 app.post('/api/preval/slug', (req, res) => {
@@ -586,6 +722,12 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
   try {
     const rawData = await fetchPostcodeData(formatted);
     const brief = await generateAreaBrief(rawData);
+    const coords = rawData?.coordinates || rawData?.sections?.overview?.coordinates || {};
+    const [flood, epc] = await Promise.all([
+      fetchFloodAlerts(coords.lat ?? rawData?.lat, coords.lng ?? rawData?.lng ?? rawData?.lon),
+      fetchEpcSummary(formatted)
+    ]);
+
     record.used += 1;
     savePartnerUsage(partnerCodes);
 
@@ -622,6 +764,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
       region: location.region || '',
       parish: location.parish || '',
       crime: rawData?.crime_latest_month || null,
+      checks: { flood, epc },
       brief,
       rawData,
       isSample: false,
