@@ -41,6 +41,8 @@
       background-color: var(--alabaster);
       color: var(--obsidian);
       box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease-out;
+      will-change: transform;
     }
     .watermark-overlay { position: relative; }
     .watermark-overlay::after {
@@ -63,6 +65,82 @@
     .brand-accent-text { color: var(--brand-accent); }
     .brand-accent-bg { background-color: var(--brand-accent); }
     .brand-accent-border { border-color: var(--brand-accent); }
+
+    /* Interactive Spotlight Cards */
+    .hh-spotlight {
+      position: relative;
+      overflow: hidden;
+    }
+    .hh-spotlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(185, 154, 112, 0.14), transparent 42%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+    .hh-spotlight:hover::before {
+      opacity: 1;
+    }
+
+    /* Slide-in Platform Cards */
+    .hh-card-slide {
+      opacity: 0;
+      transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
+    }
+    .hh-card-from-left {
+      transform: translateX(-36px);
+    }
+    .hh-card-in {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Tab Fade-Slide Transition */
+    @keyframes hhTabEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hh-tab-enter {
+      animation: hhTabEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Pre-Valuation Banner Reveal */
+    @keyframes hhBannerReveal {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hh-preval-enter {
+      animation: hhBannerReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Partner Slide-out Drawer */
+    #partnerModal.drawer-open {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    #partnerModal.drawer-open #partnerDrawerPanel {
+      transform: translateX(0) !important;
+    }
+
+    /* Copy Toast */
+    #copyToast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 60;
+    }
+    #copyToast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Leaflet Dark Map & Pulsing Gold Pin */
     .leaflet-container { background: #141210; font-family: 'Inter', system-ui, sans-serif; }
     #briefMap .leaflet-tile-pane {
       filter: invert(92%) hue-rotate(180deg) saturate(45%) brightness(88%) contrast(105%);
@@ -75,6 +153,36 @@
       font-size: 12px;
     }
     .leaflet-popup-tip { background: #1C1917; }
+    .hh-map-pin-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hh-map-pin-core {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #B99A70;
+      border: 2px solid #F5F0E8;
+      box-shadow: 0 0 12px rgba(185, 154, 112, 0.9);
+      z-index: 2;
+    }
+    .hh-map-pin-pulse {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: rgba(185, 154, 112, 0.45);
+      animation: hhPulse 2s ease-out infinite;
+      z-index: 1;
+    }
+    @keyframes hhPulse {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
     .hh-poi-dot {
       width: 14px;
       height: 14px;
@@ -84,6 +192,7 @@
     }
     .hh-poi-school { background: #6D1D2C; }
     .hh-poi-transport { background: #B99A70; }
+
     @media print {
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
@@ -163,8 +272,8 @@
               <span class="font-medium text-gold">Interactive Web Brief</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
-              <span class="text-cream/75">Agency Export Layer</span>
-              <span class="font-medium text-cream">White-Label PDF</span>
+              <span class="text-cream/75">Valuation Pitch Mode</span>
+              <span class="font-medium text-cream">Pre-Valuation Pack</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
               <span class="text-cream/75">Reference Showcase</span>
@@ -195,12 +304,12 @@
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
           <h3 class="font-serif text-2xl text-cream">Win Valuation Pitches</h3>
-          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Leave vendors with a bespoke neighbourhood brief branded to your agency.</p>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Leave vendors with a bespoke neighbourhood brief and Pre-Valuation Pack branded to your agency.</p>
         </div>
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
           <h3 class="font-serif text-2xl text-cream">100% White-Label Control</h3>
-          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Swap in your agency’s logo, brand colour, and Local Insider Note for unwatermarked PDFs.</p>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Swap in your agency’s logo, brand colour, valuer headshot, and Local Insider Note for unwatermarked PDFs.</p>
         </div>
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
@@ -219,19 +328,24 @@
           <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="demoPreviewBtn" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy">
+          <button id="preValToggleBtn" onclick="togglePreValuationMode()" class="inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm transition hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
+            <span id="preValDot" class="h-2 w-2 rounded-full bg-gold"></span>
+            <span id="preValBtnLabel">Preview Pre-Valuation Pack</span>
+          </button>
+          <button id="demoPreviewBtn" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
             <span id="demoPreviewLabel">Preview Agency Branding</span>
           </button>
-          <button id="toggleBrandingBtn" onclick="handleGatedAction('branding')" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy">
+          <button id="toggleBrandingBtn" onclick="handleGatedAction('branding')" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
             <span id="brandingLockIcon">🔒</span> White-Label Customiser
           </button>
-          <button id="exportPdfBtn" onclick="handleGatedAction('export')" class="inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm transition hover:bg-burgundyDark">
+          <button id="exportPdfBtn" onclick="handleGatedAction('export')" class="inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm transition hover:bg-burgundyDark cursor-pointer">
             <span id="exportLockIcon">🔒</span> Export Clean PDF
           </button>
         </div>
       </div>
 
+      <!-- Partner Studio Bar (Gated) -->
       <div id="partnerStudioBar" class="no-print mb-6 hidden rounded-2xl border border-gold/40 bg-obsidian p-5 text-cream shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gold/20 pb-4">
           <div class="flex items-center gap-3">
@@ -239,14 +353,15 @@
             <span id="activePartnerName" class="text-sm font-medium text-cream">Founding Partner</span>
             <span id="remainingReportsBadge" class="text-xs text-gold"></span>
           </div>
-          <button onclick="logoutPartner()" class="text-xs text-cream/60 hover:text-gold underline">Lock Studio</button>
+          <button onclick="logoutPartner()" class="text-xs text-cream/60 hover:text-gold underline cursor-pointer">Lock Studio</button>
         </div>
+
         <div class="mt-4 grid gap-4 md:grid-cols-3">
           <div>
             <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Generate Any UK Postcode</label>
             <div class="flex gap-2">
               <input id="studioPostcodeInput" type="text" placeholder="e.g. SW3 4LY" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs uppercase text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
-              <button id="runReportBtn" onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0">Run</button>
+              <button id="runReportBtn" onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0 cursor-pointer">Run</button>
             </div>
           </div>
           <div>
@@ -267,10 +382,68 @@
             </div>
           </div>
         </div>
+
+        <!-- Pre-Valuation Pack Customiser Fields -->
+        <div class="mt-5 pt-4 border-t border-gold/20">
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Pre-Valuation Pack Details (Auto-updates the Pack Banner)</p>
+            <button type="button" onclick="if(!preValModeOn) togglePreValuationMode()" class="text-[11px] text-gold underline hover:text-cream cursor-pointer">Show Preview on Report</button>
+          </div>
+          <div class="grid gap-3 md:grid-cols-3">
+            <input id="pvInputName" type="text" placeholder="Valuer Name (e.g. James Bennett)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <input id="pvInputRole" type="text" placeholder="Role & Branch (e.g. Senior Valuer)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <input id="pvInputAppt" type="text" placeholder="Appointment (e.g. Thu 14 Jan, 2:00 PM)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <input id="pvInputPhone" type="text" placeholder="Direct Phone (e.g. 01623 123456)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <input id="pvInputEmail" type="email" placeholder="Valuer Email (e.g. james@agency.co.uk)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <label class="flex h-[34px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10">
+              Upload Agent Headshot
+              <input id="pvHeadshotUpload" type="file" accept="image/*" class="hidden" onchange="handleAgentHeadshot(event)" />
+            </label>
+          </div>
+          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note to the homeowner (2–3 sentences on why you know this street and what you'll cover at the valuation)..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
+        </div>
       </div>
 
       <div id="editorialDocumentWrap">
         <article id="editorialDocument" class="editorial-paper watermark-overlay rounded-2xl border border-gold/40 overflow-hidden">
+
+          <!-- Pre-Valuation Pack Cover Banner (Hidden until toggled) -->
+          <div id="preValuationBanner" class="hidden border-b border-gold/35 bg-obsidian text-cream px-6 py-7 sm:px-10">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-center gap-4">
+                <div class="relative shrink-0">
+                  <img id="pvAgentPhoto" src="" alt="Valuer" class="hidden h-16 w-16 rounded-full object-cover border-2 border-gold shadow-lg" />
+                  <div id="pvAgentAvatarFallback" class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-gold bg-burgundy text-cream font-serif text-xl font-semibold">JB</div>
+                </div>
+                <div>
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
+                    Pre-Valuation Brief
+                  </span>
+                  <h4 id="pvDisplayName" class="mt-1.5 font-serif text-2xl font-semibold text-cream">James Bennett</h4>
+                  <p id="pvDisplayRole" class="text-xs text-cream/70">Senior Valuer & Branch Manager</p>
+                </div>
+              </div>
+              <div class="rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-left sm:text-right">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Scheduled Appraisal</p>
+                <p id="pvDisplayAppt" class="mt-1 text-sm font-medium text-cream">Thursday 14th January • 2:00 PM</p>
+                <p id="pvDisplayContact" class="mt-0.5 text-[11px] text-cream/65">01623 000 000 • james@mayfairandco.co.uk</p>
+              </div>
+            </div>
+
+            <p id="pvDisplayPitch" class="mt-5 border-l-2 border-gold pl-4 text-sm italic leading-relaxed text-cream/85 max-w-3xl">
+              “Ahead of our visit, I’ve prepared this bespoke neighbourhood brief covering recent sold comparables, school proximity, and micro-location insights specific to your street. We’ll walk through these figures together and discuss how to position your home for the strongest possible result.”
+            </p>
+
+            <div class="no-print mt-5 flex flex-wrap items-center gap-3">
+              <a id="pvConfirmCta" href="mailto:james@mayfairandco.co.uk?subject=Confirming%20Valuation%20Appointment" class="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream">
+                Confirm Appointment →
+              </a>
+              <a id="pvCallCta" href="tel:01623000000" class="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-2 text-xs font-semibold text-cream transition hover:border-gold hover:text-gold">
+                Ask a Question
+              </a>
+            </div>
+          </div>
+
           <div class="border-b border-gold/30 bg-white px-6 py-8 sm:px-10">
             <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -292,10 +465,10 @@
           </div>
 
           <div class="no-print flex overflow-x-auto border-b border-gold/25 bg-cream/60 px-6 sm:px-10 text-xs font-semibold uppercase tracking-wider">
-            <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap">Overview</button>
-            <button onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Schools & Education</button>
-            <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Transport & Access</button>
-            <button onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap">Sold Comparables</button>
+            <button onclick="switchTab('overview')" data-tab="overview" class="tab-btn border-b-2 brand-accent-border brand-accent-text px-4 py-3.5 whitespace-nowrap cursor-pointer">Overview</button>
+            <button onclick="switchTab('schools')" data-tab="schools" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Schools & Education</button>
+            <button onclick="switchTab('transport')" data-tab="transport" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Transport & Access</button>
+            <button onclick="switchTab('sales')" data-tab="sales" class="tab-btn border-b-2 border-transparent text-obsidian/55 hover:text-obsidian px-4 py-3.5 whitespace-nowrap cursor-pointer">Sold Comparables</button>
           </div>
 
           <div class="px-6 py-8 sm:px-10 space-y-8">
@@ -379,7 +552,7 @@
             <div class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] brand-accent-text">Agent’s Local Insider Note</p>
-                <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline">🔒 Edit with Partner Code</button>
+                <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline cursor-pointer">🔒 Edit with Partner Code</button>
               </div>
               <p id="docInsiderNote" class="mt-2.5 font-serif text-lg italic leading-relaxed text-obsidian/85"></p>
               <textarea id="insiderNoteEditor" rows="3" oninput="syncInsiderNote()" class="no-print mt-3 hidden w-full rounded-lg border border-gold/40 bg-cream/40 p-3 text-sm text-obsidian focus:border-burgundy focus:outline-none"></textarea>
@@ -427,14 +600,14 @@
               <input id="pilotEmail" name="email" type="email" required placeholder="you@agency.co.uk" class="w-full rounded-xl border border-gold/25 bg-white/5 px-4 py-3 text-sm text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
             </div>
           </div>
-          <button id="pilotSubmitBtn" type="submit" class="w-full rounded-xl bg-burgundy py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Request Founding Partner Pilot</button>
+          <button id="pilotSubmitBtn" type="submit" class="w-full rounded-xl bg-burgundy py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark cursor-pointer">Request Founding Partner Pilot</button>
           <p id="pilotFeedback" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-200"></p>
         </form>
       </div>
     </div>
   </section>
 
-<footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
+  <footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
     <p class="font-serif text-lg text-cream">HomeHunt</p>
     <p class="mt-1 tracking-wide">Find a home, not just a house. • homehuntapp.co.uk</p>
     <div class="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-cream/65">
@@ -463,13 +636,13 @@
             <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Studio</p>
             <h3 class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
           </div>
-          <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none">×</button>
+          <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
         </div>
-        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, unwatermarked PDF exports, and custom Insider Notes.</p>
+        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre-Valuation Packs, unwatermarked PDF exports, and custom Insider Notes.</p>
         <form id="partnerLoginForm" class="mt-6 space-y-4">
           <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
           <p id="partnerError" class="hidden text-xs text-red-400"></p>
-          <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark">Unlock Partner Studio</button>
+          <button type="submit" class="w-full rounded-xl bg-burgundy py-3 text-xs font-semibold uppercase tracking-[0.18em] text-cream transition hover:bg-burgundyDark cursor-pointer">Unlock Partner Studio</button>
         </form>
       </div>
       <div class="border-t border-gold/15 pt-5 text-[11px] text-cream/50">
@@ -528,6 +701,7 @@
     let focusPopup = null;
     let baseMapCenter = { lat: 53.126248, lng: -1.197439, label: 'NG18 5FH • Mansfield' };
     let demoBrandingOn = false;
+    let preValModeOn = false;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -571,6 +745,61 @@
       const dLat = (km * Math.cos(angle)) / 111.32;
       const dLng = (km * Math.sin(angle)) / (111.32 * Math.cos(baseLat * (Math.PI / 180)));
       return { lat: baseLat + dLat, lng: baseLng + dLng };
+    }
+
+    function togglePreValuationMode() {
+      preValModeOn = !preValModeOn;
+      const banner = document.getElementById('preValuationBanner');
+      const label = document.getElementById('preValBtnLabel');
+      const dot = document.getElementById('preValDot');
+
+      if (preValModeOn) {
+        banner.classList.remove('hidden', 'hh-preval-enter');
+        void banner.offsetWidth;
+        banner.classList.add('hh-preval-enter');
+        label.textContent = 'Exit Pre-Valuation Pack';
+        dot.style.backgroundColor = '#10B981';
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        banner.classList.add('hidden');
+        label.textContent = 'Preview Pre-Valuation Pack';
+        dot.style.backgroundColor = '#B99A70';
+      }
+    }
+
+    function syncPreValFields() {
+      const name = document.getElementById('pvInputName')?.value.trim() || 'James Bennett';
+      const role = document.getElementById('pvInputRole')?.value.trim() || 'Senior Valuer & Branch Manager';
+      const appt = document.getElementById('pvInputAppt')?.value.trim() || 'Thursday 14th January • 2:00 PM';
+      const phone = document.getElementById('pvInputPhone')?.value.trim() || '01623 000 000';
+      const email = document.getElementById('pvInputEmail')?.value.trim() || 'james@mayfairandco.co.uk';
+      const pitch = document.getElementById('pvInputPitch')?.value.trim() ||
+        'Ahead of our visit, I’ve prepared this bespoke neighbourhood brief covering recent sold comparables, school proximity, and micro-location insights specific to your street. We’ll walk through these figures together and discuss how to position your home for the strongest possible result.';
+
+      document.getElementById('pvDisplayName').textContent = name;
+      document.getElementById('pvDisplayRole').textContent = role;
+      document.getElementById('pvDisplayAppt').textContent = appt;
+      document.getElementById('pvDisplayContact').textContent = [phone, email].filter(Boolean).join(' • ');
+      document.getElementById('pvDisplayPitch').textContent = `“${pitch}”`;
+
+      const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'HH';
+      document.getElementById('pvAgentAvatarFallback').textContent = initials;
+
+      document.getElementById('pvConfirmCta').href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Confirming Valuation Appointment')}`;
+      document.getElementById('pvCallCta').href = `tel:${phone.replace(/\s+/g, '')}`;
+    }
+
+    function handleAgentHeadshot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById('pvAgentPhoto');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        document.getElementById('pvAgentAvatarFallback').classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
     }
 
     function resetMapToPostcode() {
