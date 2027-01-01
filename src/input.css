@@ -15,7 +15,7 @@
 
 /* Base canvas & ambient glow */
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -25,7 +25,13 @@ body {
     radial-gradient(ellipse 65% 45% at 50% -10%, rgba(109, 29, 44, 0.28), transparent 70%),
     radial-gradient(ellipse 40% 30% at 85% 10%, rgba(185, 154, 112, 0.10), transparent 65%);
   background-attachment: fixed;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+@media (hover: none), (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+  }
 }
 
 /* Subtle film-grain overlay */
@@ -81,18 +87,14 @@ header a:hover {
   color: #D4BE9B;
 }
 
-button:has(> span).bg-white,
-.white-label-btn,
-button[class*="bg-white"] {
-  color: #1C1917 !important;
-  border-color: #D4BE9B !important;
+.white-label-btn {
+  color: #1C1917;
+  border-color: #D4BE9B;
 }
 
-button:has(> span).bg-white:hover,
-.white-label-btn:hover,
-button[class*="bg-white"]:hover {
-  background-color: #F5F0E8 !important;
-  border-color: #B99A70 !important;
+.white-label-btn:hover {
+  background-color: #F5F0E8;
+  border-color: #B99A70;
   transform: translateY(-1px);
 }
 
@@ -221,34 +223,39 @@ textarea:focus-visible {
   z-index: 1;
 }
 
-/* Full-width slow left slide-in for #platform cards */
+/* Scroll-triggered slide-in for #platform cards & Sample Brief */
 #platform {
   overflow-x: clip;
 }
 
 #platform .grid > div:hover {
   border-color: rgba(185, 154, 112, 0.65);
-  box-shadow: 0 12px 32px -12px rgba(185, 154, 112, 0.18),
-              inset 0 1px 0 rgba(212, 190, 155, 0.12);
+  box-shadow:
+    0 12px 32px -12px rgba(185, 154, 112, 0.18),
+    inset 0 1px 0 rgba(212, 190, 155, 0.12);
 }
 
+.hh-reveal,
 #platform .grid > div.hh-card-slide {
   opacity: 0;
+  transform: translate3d(-48px, 0, 0);
   transition:
-    opacity 1500ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 1500ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 220ms ease,
     box-shadow 220ms ease;
   will-change: opacity, transform;
 }
 
-#platform .grid > div.hh-card-from-left {
-  transform: translateX(-100vw);
+.hh-reveal-up {
+  transform: translate3d(0, 32px, 0);
 }
 
-#platform .grid > div.hh-card-slide.hh-card-in {
+.hh-reveal.hh-revealed,
+#platform .grid > div.hh-card-slide.hh-card-in,
+#platform .grid > div.hh-card-slide.hh-revealed {
   opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
 }
 
 /* Editorial brief 3D tilt container & tab slide-in */
@@ -335,8 +342,9 @@ textarea:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hh-reveal,
+  .hh-reveal-up,
   #platform .grid > div.hh-card-slide,
-  #platform .grid > div.hh-card-from-left,
   .hero-grid h1,
   .hero-grid h1 > span,
   nav a::after,

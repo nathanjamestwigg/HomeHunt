@@ -1926,58 +1926,63 @@
       document.getElementById('report-section').scrollIntoView({ behavior: 'smooth' });
     }
   </script>
-  <script>
+<script>
     (function () {
-      const section = document.getElementById('platform');
-      const cards = Array.from(document.querySelectorAll('#platform .grid > div'));
-      if (!section || !cards.length) return;
+      const platformCards = Array.from(document.querySelectorAll('#platform .grid > div'));
+      const sampleWrap = document.getElementById('editorialDocumentWrap');
+      const targets = [
+        ...platformCards.map((el, i) => ({ el, type: 'left', delay: i * 160 })),
+        ...(sampleWrap ? [{ el: sampleWrap, type: 'up', delay: 80 }] : [])
+      ];
+      if (!targets.length) return;
 
+      // Always respect reduced motion
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        cards.forEach((card) => card.classList.add('hh-card-slide-active'));
+        targets.forEach(({ el }) => el.classList.add('hh-revealed'));
         return;
       }
 
-      let revealed = false;
-
-      cards.forEach((card, i) => {
-        card.classList.add('hh-card-prep');
-        card.style.animationDelay = `${i * 180}ms`;
+      // Set initial hidden state synchronously
+      targets.forEach(({ el, type, delay }) => {
+        el.classList.add('hh-reveal');
+        if (type === 'up') el.classList.add('hh-reveal-up');
+        el.style.transitionDelay = `${delay}ms`;
       });
 
-      const revealCards = () => {
-        if (revealed) return;
-        revealed = true;
-        cards.forEach((card) => {
-          card.classList.remove('hh-card-prep');
-          card.classList.add('hh-card-slide-active');
+      const reveal = (el) => {
+        if (el.classList.contains('hh-revealed')) return;
+        // Double rAF guarantees the browser paints the hidden state first
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => el.classList.add('hh-revealed'));
         });
       };
 
-      const checkSection = () => {
-        if (revealed) return;
-        const rect = section.getBoundingClientRect();
+      const checkVisible = () => {
         const vh = window.innerHeight || document.documentElement.clientHeight;
-        if (rect.top < vh * 0.95 && rect.bottom > 0) {
-          revealCards();
-        }
+        targets.forEach(({ el }) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < vh * 0.9 && rect.bottom > 0) reveal(el);
+        });
       };
 
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(
           (entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-              revealCards();
-              observer.disconnect();
-            }
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                reveal(entry.target);
+                observer.unobserve(entry.target);
+              }
+            });
           },
-          { threshold: 0.01, rootMargin: '0px 0px 120px 0px' }
+          { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
         );
-        observer.observe(section);
+        targets.forEach(({ el }) => observer.observe(el));
       }
 
-      window.addEventListener('scroll', checkSection, { passive: true });
-      window.addEventListener('resize', checkSection, { passive: true });
-      requestAnimationFrame(checkSection);
+      window.addEventListener('scroll', checkVisible, { passive: true });
+      window.addEventListener('resize', checkVisible, { passive: true });
+      window.addEventListener('load', checkVisible, { once: true });
     })();
   </script>
 </body>
