@@ -177,7 +177,7 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-burgundy selection:text-cream">
+<body class="antialiased selection:bg-burgundy selection:text-cream hh-splash-active">
   <div id="hhSplash" aria-hidden="true">
     <div class="hh-splash-mark" id="hhSplashMark">
       <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
@@ -220,6 +220,18 @@
       </div>
     </div>
   </div>
+  <script>
+    // Skip splash immediately on vendor ?p= links or reduced-motion before first paint
+    (function () {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isVendor = new URLSearchParams(location.search).has('p');
+      if (reduced || isVendor) {
+        const el = document.getElementById('hhSplash');
+        if (el) el.remove();
+        document.body.classList.remove('hh-splash-active');
+      }
+    })();
+  </script>
 
   <header class="no-print sticky top-0 z-40 border-b border-gold/15 bg-obsidian/85 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -1820,17 +1832,23 @@
       }).catch(() => {});
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
       renderReport(FALLBACK_SAMPLE_REPORT);
       syncPreValFields();
       syncOutreachTemplate();
-      await loadSampleReport();
-      if (partnerToken) await verifyExistingSession();
-      loadBranchPreset(false);
       wireEvents();
       wireMicroInteractions();
-      await applyUrlParams();
+      loadBranchPreset(false);
+
+      // Start the splash immediately on DOM ready so slow mobile fetches never cut it short
       runHomeHuntSplashReveal();
+
+      // Run async data/session hydration in the background
+      void (async () => {
+        await loadSampleReport();
+        if (partnerToken) await verifyExistingSession();
+        await applyUrlParams();
+      })();
     });
 
     function runHomeHuntSplashReveal(force = false) {
@@ -1858,10 +1876,12 @@
       document.body.classList.remove('hh-splash-docking');
       existing.classList.remove('is-fading-bg', 'is-done', 'is-docking');
       existing.style.opacity = '1';
-      mark.style.transform = '';
-      mark.style.opacity = '';
+      mark.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      mark.style.opacity = '1';
 
       let finished = false;
+      let cleanupTimer = null;
+
       const finish = () => {
         if (finished) return;
         finished = true;
@@ -1871,11 +1891,10 @@
         if (!target || !headerLink) {
           existing.classList.add('is-done');
           document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
-          setTimeout(() => existing.remove(), 450);
+          cleanupTimer = setTimeout(() => existing.remove(), 350);
           return;
         }
 
-        // Measure the real header slot before hiding it so the docked logo lands with zero overlap
         const splashSvg = mark.querySelector('.hh-splash-svg') || mark;
         const from = splashSvg.getBoundingClientRect();
         const to = target.getBoundingClientRect();
@@ -1888,19 +1907,22 @@
         existing.classList.add('is-docking', 'is-fading-bg');
 
         requestAnimationFrame(() => {
-          mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+          requestAnimationFrame(() => {
+            mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+          });
         });
 
-        setTimeout(() => {
+        cleanupTimer = setTimeout(() => {
           existing.classList.add('is-done');
           document.body.classList.remove('hh-splash-docking');
-          setTimeout(() => existing.remove(), 350);
-        }, 780);
+          setTimeout(() => existing.remove(), 260);
+        }, 700);
       };
 
-      const timer = setTimeout(finish, 1550);
+      const timer = setTimeout(finish, 1650);
       existing.addEventListener('click', () => {
         clearTimeout(timer);
+        if (cleanupTimer) clearTimeout(cleanupTimer);
         finish();
       }, { once: true });
     }
