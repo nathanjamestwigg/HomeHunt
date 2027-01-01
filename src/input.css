@@ -329,7 +329,18 @@
     transform: translateX(-50%) translateY(0);
   }
 
-  /* HomeHunt intro logo reveal */
+  /* Hide header logo while splash is active/docking so there is no overlap or lag */
+  body.hh-splash-active header a[href="#"],
+  body.hh-splash-docking header a[href="#"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  header a[href="#"] {
+    transition: opacity 240ms ease;
+  }
+
+  /* HomeHunt flagship intro logo reveal */
   #hhSplash {
     position: fixed;
     inset: 0;
@@ -337,9 +348,23 @@
     display: grid;
     place-items: center;
     background:
-      radial-gradient(circle at 50% 42%, rgba(185, 154, 112, 0.14), transparent 55%),
-      #1C1917;
+      radial-gradient(circle at 50% 44%, rgba(185, 154, 112, 0.22), rgba(109, 29, 44, 0.16) 38%, transparent 68%),
+      #141210;
     transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.45s ease;
+  }
+
+  #hhSplash::before {
+    content: "";
+    position: absolute;
+    width: min(56vw, 460px);
+    height: min(56vw, 460px);
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(185, 154, 112, 0.22), rgba(109, 29, 44, 0.14) 55%, transparent 72%);
+    filter: blur(28px);
+    opacity: 0;
+    transform: scale(0.7);
+    animation: hhAuraIn 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    pointer-events: none;
   }
 
   #hhSplash.is-fading-bg {
@@ -347,39 +372,135 @@
     pointer-events: none;
   }
 
-  #hhSplash .hh-splash-mark {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    transform-origin: top left;
-    transition: transform 0.78s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
-    will-change: transform;
-  }
-
-  #hhSplash .hh-draw {
-    stroke-dasharray: 240;
-    stroke-dashoffset: 240;
-    animation: hhStrokeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  #hhSplash .hh-draw-delay {
-    stroke-dasharray: 120;
-    stroke-dashoffset: 120;
-    animation: hhStrokeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
-  }
-
-  #hhSplash .hh-pop {
+  #hhSplash.is-fading-bg::before {
     opacity: 0;
-    transform: scale(0.82);
+    transition: opacity 220ms ease;
+  }
+
+  #hhSplash .hh-splash-mark {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    transform-origin: top left;
+    transition: transform 0.82s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease;
+    will-change: transform, opacity;
+  }
+
+  #hhSplash .hh-splash-svg {
+    width: clamp(104px, 24vw, 132px);
+    height: clamp(104px, 24vw, 132px);
+    overflow: visible;
+    filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.55));
+  }
+
+  @media (min-width: 1024px) {
+    #hhSplash .hh-splash-svg {
+      width: clamp(176px, 16vw, 224px);
+      height: clamp(176px, 16vw, 224px);
+    }
+  }
+
+  /* Architectural assembly keyframes */
+  .hh-roof-sweep {
+    opacity: 0;
+    transform: translate3d(0, -44px, 0) scale(0.92);
     transform-box: fill-box;
     transform-origin: center;
-    animation: hhPopIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+    animation: hhRoofAssemble 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.06s forwards;
   }
 
-  #hhSplash .hh-wordmark {
+  .hh-chimney-drop {
     opacity: 0;
-    transform: translateY(8px);
-    animation: hhWordIn 0.5s ease 0.55s forwards;
+    transform: translate3d(18px, -36px, 0);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hhPartSlide 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards;
+  }
+
+  .hh-pillar-left {
+    opacity: 0;
+    transform: translate3d(-48px, 18px, 0);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hhPartSlide 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+  }
+
+  .hh-pillar-right {
+    opacity: 0;
+    transform: translate3d(48px, 18px, 0);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hhPartSlide 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards;
+  }
+
+  .hh-frame-inner {
+    opacity: 0;
+    transform: scale(0.76);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hhScaleLock 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards;
+  }
+
+  .hh-key-lock {
+    opacity: 0;
+    transform: scale(0.35) rotate(-35deg);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hhKeyLock 0.64s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+  }
+
+  .hh-sheen-sweep {
+    transform: translate3d(-130px, -130px, 0);
+    animation: hhSheenPass 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.68s forwards;
+  }
+
+  /* Wordmark per-letter cascade */
+  #hhSplash .hh-wordmark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.26s ease, transform 0.26s ease;
+  }
+
+  #hhSplash.is-docking .hh-wordmark {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+
+  .hh-letters {
+    display: inline-flex;
+    align-items: baseline;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #F5F0E8;
+    font-size: clamp(2.5rem, 8.5vw, 3.35rem);
+    line-height: 1;
+  }
+
+  @media (min-width: 1024px) {
+    .hh-letters {
+      font-size: clamp(4.25rem, 6.2vw, 5.75rem);
+    }
+  }
+
+  .hh-letter {
+    display: inline-block;
+    opacity: 0;
+    transform: translate3d(0, 120%, 0) skewY(6deg);
+    animation: hhLetterIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: calc(0.36s + var(--i, 0) * 52ms);
+  }
+
+  .hh-tagline {
+    opacity: 0;
+    transform: translateY(10px);
+    letter-spacing: 0.28em;
+    animation: hhTaglineIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.86s forwards;
   }
 
   #hhSplash.is-done {
@@ -387,15 +508,37 @@
     pointer-events: none;
   }
 
-  @keyframes hhStrokeIn {
-    to { stroke-dashoffset: 0; }
+  @keyframes hhAuraIn {
+    to { opacity: 1; transform: scale(1.06); }
   }
 
-  @keyframes hhPopIn {
+  @keyframes hhRoofAssemble {
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes hhPartSlide {
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  @keyframes hhScaleLock {
     to { opacity: 1; transform: scale(1); }
   }
 
-  @keyframes hhWordIn {
+  @keyframes hhKeyLock {
+    0% { opacity: 0; transform: scale(0.35) rotate(-35deg); }
+    72% { opacity: 1; transform: scale(1.08) rotate(4deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes hhSheenPass {
+    to { transform: translate3d(150px, 150px, 0); }
+  }
+
+  @keyframes hhLetterIn {
+    to { opacity: 1; transform: translate3d(0, 0, 0) skewY(0deg); }
+  }
+
+  @keyframes hhTaglineIn {
     to { opacity: 1; transform: translateY(0); }
   }
 }
@@ -452,7 +595,11 @@ body.vendor-view #report-section {
     animation: none !important;
   }
 
-  #hhSplash {
+  #hhSplash,
+  body.hh-splash-active header a[href="#"],
+  body.hh-splash-docking header a[href="#"] {
     display: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
 }

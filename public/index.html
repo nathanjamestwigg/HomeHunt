@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HomeHunt — Neighbourhood Intelligence for UK Estate Agencies" />
   <meta name="twitter:description" content="Bespoke Pre-Valuation & Post-Valuation neighbourhood briefs with live schools, OSRM drive times, sold comparables and EA flood/EPC checks." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 29L32 9L56 29' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 19V12H49.5V23.5' fill='%236D1D2C'/%3E%3Cpath d='M16 26.5V54M48 26.5V54' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M12.5 54H19.5M44.5 54H51.5' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M23 26V52M41 26V52M23 39H28M36 39H41' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='6' stroke='%23B99A70' stroke-width='2.8' fill='%231C1917'/%3E%3Cpath d='M36.3 43.3L41.5 48.5' stroke='%23B99A70' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 29L32 9L56 29' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 19V12H49.5V23.5' fill='%236D1D2C'/%3E%3Cpath d='M16 26.5V54M48 26.5V54' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M12.5 54H19.5M44.5 54H51.5' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M23 26V52M41 26V52M23 39H28M36 39H41' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='6' stroke='%23B99A70' stroke-width='3.4' fill='%231C1917'/%3E%3Cpath d='M36.3 43.3L41.5 48.5' stroke='%23B99A70' stroke-width='4.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -81,24 +81,6 @@
     .brand-accent-bg { background-color: var(--brand-accent); }
     .brand-accent-border { border-color: var(--brand-accent); }
 
-    .hh-spotlight { position: relative; overflow: hidden; }
-    .hh-spotlight::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(185, 154, 112, 0.14), transparent 42%);
-      opacity: 0;
-      transition: opacity 0.35s ease;
-      pointer-events: none;
-    }
-    .hh-spotlight:hover::before { opacity: 1; }
-
-    @keyframes hhTabEnter {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .hh-tab-enter { animation: hhTabEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
-
     #preValuationBanner {
       display: grid;
       grid-template-rows: 0fr;
@@ -142,97 +124,6 @@
     }
     .hh-poi-school { background: #6D1D2C; }
     .hh-poi-transport { background: #B99A70; }
-
-    #copyToast {
-      position: fixed;
-      bottom: 1.5rem;
-      left: 50%;
-      transform: translate(-50%, 16px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      z-index: 10010;
-    }
-    #copyToast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    /* Clean, distraction-free view for homeowners opening a ?p=<slug> link */
-    body.vendor-view header,
-    body.vendor-view #platform,
-    body.vendor-view #pilot,
-    body.vendor-view #preValToggleBtn,
-    body.vendor-view #postValToggleBtn,
-    body.vendor-view #publicCopyVendorLinkBtn,
-    body.vendor-view #demoPreviewBtn,
-    body.vendor-view #toggleBrandingBtn,
-    body.vendor-view #editNoteBtn,
-    body.vendor-view #partnerStudioBar,
-    body.vendor-view #heroPostcodeForm,
-    body.vendor-view #heroGateLabel,
-    body.vendor-view .hero-grid {
-      display: none !important;
-    }
-    body.vendor-view #report-section {
-      padding-top: 2rem;
-      padding-bottom: 3rem;
-    }
-
-    /* HomeHunt intro logo reveal */
-    #hhSplash {
-      position: fixed;
-      inset: 0;
-      z-index: 10050;
-      display: grid;
-      place-items: center;
-      background:
-        radial-gradient(circle at 50% 42%, rgba(185, 154, 112, 0.14), transparent 55%),
-        #1C1917;
-      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.45s ease;
-    }
-    #hhSplash.is-fading-bg {
-      background: transparent;
-      pointer-events: none;
-    }
-    #hhSplash .hh-splash-mark {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      transform-origin: top left;
-      transition: transform 0.78s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
-      will-change: transform;
-    }
-    #hhSplash .hh-draw {
-      stroke-dasharray: 240;
-      stroke-dashoffset: 240;
-      animation: hhStrokeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    #hhSplash .hh-draw-delay {
-      stroke-dasharray: 120;
-      stroke-dashoffset: 120;
-      animation: hhStrokeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
-    }
-    #hhSplash .hh-pop {
-      opacity: 0;
-      transform: scale(0.82);
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: hhPopIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
-    }
-    #hhSplash .hh-wordmark {
-      opacity: 0;
-      transform: translateY(8px);
-      animation: hhWordIn 0.5s ease 0.55s forwards;
-    }
-    #hhSplash.is-done {
-      opacity: 0;
-      pointer-events: none;
-    }
-    @keyframes hhStrokeIn { to { stroke-dashoffset: 0; } }
-    @keyframes hhPopIn { to { opacity: 1; transform: scale(1); } }
-    @keyframes hhWordIn { to { opacity: 1; transform: translateY(0); } }
-    @media (prefers-reduced-motion: reduce) { #hhSplash { display: none !important; } }
 
     .print-section-heading { display: none; }
 
@@ -289,18 +180,43 @@
 <body class="antialiased selection:bg-burgundy selection:text-cream">
   <div id="hhSplash" aria-hidden="true">
     <div class="hh-splash-mark" id="hhSplashMark">
-      <svg class="h-14 w-14 shrink-0" viewBox="0 0 64 64" fill="none">
-        <path class="hh-draw" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="hh-pop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-        <path class="hh-draw-delay" d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-        <path class="hh-draw-delay" d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-        <path class="hh-draw-delay" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-        <circle class="hh-pop" cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
-        <path class="hh-draw-delay" d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+      <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
+        <defs>
+          <clipPath id="hhSplashClip">
+            <path d="M8 29L32 9L56 29V54H8V29Z" />
+          </clipPath>
+          <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
+            <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path class="hh-roof-sweep" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="hh-chimney-drop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
+        <path class="hh-pillar-left" d="M16 26.5V54M12.5 54H19.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
+        <path class="hh-pillar-right" d="M48 26.5V54M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
+        <path class="hh-frame-inner" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
+        <g class="hh-key-lock">
+          <circle cx="32" cy="39" r="6.2" stroke="#B99A70" stroke-width="3.6" fill="#141210"/>
+          <path d="M36.5 43.5L42 49" stroke="#B99A70" stroke-width="4.4" stroke-linecap="round"/>
+        </g>
+        <g clip-path="url(#hhSplashClip)">
+          <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
+        </g>
       </svg>
-      <div class="hh-wordmark leading-none">
-        <span class="block font-serif text-4xl font-semibold tracking-wide text-cream">HomeHunt</span>
-        <span class="block text-[10px] font-medium uppercase tracking-[0.24em] text-gold">Find a home, not just a house</span>
+
+      <div class="hh-wordmark">
+        <div class="hh-letters" aria-label="HomeHunt">
+          <span class="hh-letter" style="--i:0">H</span>
+          <span class="hh-letter" style="--i:1">o</span>
+          <span class="hh-letter" style="--i:2">m</span>
+          <span class="hh-letter" style="--i:3">e</span>
+          <span class="hh-letter text-gold" style="--i:4">H</span>
+          <span class="hh-letter text-gold" style="--i:5">u</span>
+          <span class="hh-letter text-gold" style="--i:6">n</span>
+          <span class="hh-letter text-gold" style="--i:7">t</span>
+        </div>
+        <span class="hh-tagline text-[10px] sm:text-xs font-medium uppercase text-gold">Find a home, not just a house</span>
       </div>
     </div>
   </div>
@@ -309,13 +225,13 @@
     <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
       <a href="#" class="flex items-center gap-3">
         <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="HomeHunt Logo">
-          <path d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-          <path d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
-          <path d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
+          <circle cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="3.4" fill="#1C1917"/>
+          <path d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="4.2" stroke-linecap="round"/>
         </svg>
         <div class="leading-none">
           <span class="block font-serif text-2xl font-semibold tracking-wide text-cream">HomeHunt</span>
@@ -1926,6 +1842,7 @@
       if (!existing) return;
       if (reduced || (!force && (isVendorView || sessionStorage.getItem(seenKey)))) {
         existing.remove();
+        document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
         return;
       }
       sessionStorage.setItem(seenKey, '1');
@@ -1933,43 +1850,55 @@
       const mark = existing.querySelector('.hh-splash-mark');
       if (!mark) {
         existing.remove();
+        document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
         return;
       }
 
-      existing.classList.remove('is-fading-bg', 'is-done');
+      document.body.classList.add('hh-splash-active');
+      document.body.classList.remove('hh-splash-docking');
+      existing.classList.remove('is-fading-bg', 'is-done', 'is-docking');
       existing.style.opacity = '1';
       mark.style.transform = '';
-      const wordmark = mark.querySelector('.hh-wordmark');
-      if (wordmark) wordmark.style.opacity = '';
+      mark.style.opacity = '';
 
       let finished = false;
       const finish = () => {
         if (finished) return;
         finished = true;
+
         const target = document.querySelector('header a[href="#"] svg');
-        if (!target) {
+        const headerLink = document.querySelector('header a[href="#"]');
+        if (!target || !headerLink) {
           existing.classList.add('is-done');
+          document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
           setTimeout(() => existing.remove(), 450);
           return;
         }
 
-        const from = mark.getBoundingClientRect();
+        // Measure the real header slot before hiding it so the docked logo lands with zero overlap
+        const splashSvg = mark.querySelector('.hh-splash-svg') || mark;
+        const from = splashSvg.getBoundingClientRect();
         const to = target.getBoundingClientRect();
         const scale = to.height / Math.max(from.height, 1);
         const dx = to.left - from.left;
         const dy = to.top - from.top;
 
-        existing.classList.add('is-fading-bg');
-        mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
-        if (wordmark) wordmark.style.opacity = '0';
+        document.body.classList.remove('hh-splash-active');
+        document.body.classList.add('hh-splash-docking');
+        existing.classList.add('is-docking', 'is-fading-bg');
+
+        requestAnimationFrame(() => {
+          mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+        });
 
         setTimeout(() => {
           existing.classList.add('is-done');
+          document.body.classList.remove('hh-splash-docking');
           setTimeout(() => existing.remove(), 350);
-        }, 760);
+        }, 780);
       };
 
-      const timer = setTimeout(finish, 1250);
+      const timer = setTimeout(finish, 1550);
       existing.addEventListener('click', () => {
         clearTimeout(timer);
         finish();
@@ -1983,18 +1912,42 @@
         wrapper.innerHTML = `
           <div id="hhSplash" aria-hidden="true">
             <div class="hh-splash-mark" id="hhSplashMark">
-              <svg class="h-14 w-14 shrink-0" viewBox="0 0 64 64" fill="none">
-                <path class="hh-draw" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="hh-pop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-                <path class="hh-draw-delay" d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-                <path class="hh-draw-delay" d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-                <path class="hh-draw-delay" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
-                <circle class="hh-pop" cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
-                <path class="hh-draw-delay" d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+              <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <clipPath id="hhSplashClip">
+                    <path d="M8 29L32 9L56 29V54H8V29Z" />
+                  </clipPath>
+                  <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
+                    <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
+                    <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path class="hh-roof-sweep" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="hh-chimney-drop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
+                <path class="hh-pillar-left" d="M16 26.5V54M12.5 54H19.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
+                <path class="hh-pillar-right" d="M48 26.5V54M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
+                <path class="hh-frame-inner" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
+                <g class="hh-key-lock">
+                  <circle cx="32" cy="39" r="6.2" stroke="#B99A70" stroke-width="3.6" fill="#141210"/>
+                  <path d="M36.5 43.5L42 49" stroke="#B99A70" stroke-width="4.4" stroke-linecap="round"/>
+                </g>
+                <g clip-path="url(#hhSplashClip)">
+                  <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
+                </g>
               </svg>
-              <div class="hh-wordmark leading-none">
-                <span class="block font-serif text-4xl font-semibold tracking-wide text-cream">HomeHunt</span>
-                <span class="block text-[10px] font-medium uppercase tracking-[0.24em] text-gold">Find a home, not just a house</span>
+              <div class="hh-wordmark">
+                <div class="hh-letters" aria-label="HomeHunt">
+                  <span class="hh-letter" style="--i:0">H</span>
+                  <span class="hh-letter" style="--i:1">o</span>
+                  <span class="hh-letter" style="--i:2">m</span>
+                  <span class="hh-letter" style="--i:3">e</span>
+                  <span class="hh-letter text-gold" style="--i:4">H</span>
+                  <span class="hh-letter text-gold" style="--i:5">u</span>
+                  <span class="hh-letter text-gold" style="--i:6">n</span>
+                  <span class="hh-letter text-gold" style="--i:7">t</span>
+                </div>
+                <span class="hh-tagline text-[10px] sm:text-xs font-medium uppercase text-gold">Find a home, not just a house</span>
               </div>
             </div>
           </div>`;
