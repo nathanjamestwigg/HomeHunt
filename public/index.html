@@ -209,15 +209,86 @@
     .hh-poi-school { background: #6D1D2C; }
     .hh-poi-transport { background: #B99A70; }
 
+    /* Print-Only Section Headings */
+    .print-section-heading {
+      display: none;
+    }
+
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+
     @media print {
-      body { background: #FFFFFF !important; color: #1C1917 !important; }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #1C1917 !important;
+      }
       .no-print { display: none !important; }
-      #report-section { padding: 0 !important; background: #FFFFFF !important; }
-      .editorial-paper { box-shadow: none !important; border: none !important; transform: none !important; }
+      #report-section {
+        padding: 0 !important;
+        background: #FFFFFF !important;
+      }
+      .editorial-paper {
+        box-shadow: none !important;
+        border: 1px solid rgba(185, 154, 112, 0.35) !important;
+        border-radius: 12px !important;
+        transform: none !important;
+        overflow: visible !important;
+      }
       .watermark-overlay::after { display: none !important; }
       #preValuationBanner:not(.pv-open) { display: none !important; }
-      #preValuationBanner.pv-open { display: block !important; opacity: 1 !important; }
-      #preValuationBanner.pv-open > .pv-inner { transform: none !important; }
+      #preValuationBanner.pv-open {
+        display: block !important;
+        opacity: 1 !important;
+        background-color: #1C1917 !important;
+        color: #F5F0E8 !important;
+        border-radius: 12px 12px 0 0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #preValuationBanner.pv-open > .pv-inner {
+        transform: none !important;
+        overflow: visible !important;
+      }
+      .tab-panel {
+        display: block !important;
+        margin-top: 1.25rem !important;
+      }
+      .print-section-heading {
+        display: block !important;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #6D1D2C;
+        margin-bottom: 0.65rem;
+      }
+      #tab-schools {
+        break-before: page;
+        page-break-before: always;
+      }
+      #tab-overview,
+      #tab-schools,
+      #tab-transport,
+      #tab-sales,
+      table,
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      thead {
+        display: table-header-group;
+      }
+      #insiderNoteCard {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -350,6 +421,9 @@
           <button id="preValToggleBtn" onclick="togglePreValuationMode()" class="inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm transition hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
             <span id="preValDot" class="h-2 w-2 rounded-full bg-gold"></span>
             <span id="preValBtnLabel">Preview Pre-Valuation Pack</span>
+          </button>
+          <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy hover:text-burgundy cursor-pointer">
+            Copy Vendor Link
           </button>
           <button id="demoPreviewBtn" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
@@ -501,6 +575,7 @@
 
           <div class="px-6 py-8 sm:px-10 space-y-8">
             <div id="tab-overview" class="tab-panel space-y-6">
+              <p class="print-section-heading">Overview & Key Metrics</p>
               <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="rounded-xl border border-gold/30 bg-white p-4">
                   <p class="text-[10px] font-semibold uppercase tracking-wider text-obsidian/50">Road Status</p>
@@ -540,6 +615,7 @@
             </div>
 
             <div id="tab-schools" class="tab-panel hidden">
+              <p class="print-section-heading">Schools & Education</p>
               <p class="no-print mb-3 text-xs text-obsidian/60">Tap any school below to zoom to its pin on the Overview map.</p>
               <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
                 <table class="w-full text-left text-sm">
@@ -558,11 +634,13 @@
             </div>
 
             <div id="tab-transport" class="tab-panel hidden">
+              <p class="print-section-heading">Transport & Access</p>
               <p class="no-print mb-3 text-xs text-obsidian/60">Tap any station or stop below to zoom to its pin on the Overview map.</p>
               <div id="transportList" class="grid gap-4 sm:grid-cols-3"></div>
             </div>
 
             <div id="tab-sales" class="tab-panel hidden">
+              <p class="print-section-heading">Sold Comparables</p>
               <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
                 <table class="w-full text-left text-sm">
                   <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
@@ -577,7 +655,7 @@
               </div>
             </div>
 
-            <div class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
+            <div id="insiderNoteCard" class="rounded-xl border-l-4 brand-accent-border bg-white p-6 shadow-sm border border-gold/25">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] brand-accent-text">Agent’s Local Insider Note</p>
                 <button id="editNoteBtn" onclick="handleGatedAction('note')" class="no-print text-[11px] font-medium text-obsidian/60 hover:text-burgundy underline cursor-pointer">🔒 Edit with Partner Code</button>
