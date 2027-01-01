@@ -179,6 +179,61 @@
       padding-bottom: 3rem;
     }
 
+    /* HomeHunt intro logo reveal */
+    #hhSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(185, 154, 112, 0.14), transparent 55%),
+        #1C1917;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.45s ease;
+    }
+    #hhSplash.is-fading-bg {
+      background: transparent;
+      pointer-events: none;
+    }
+    #hhSplash .hh-splash-mark {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transform-origin: top left;
+      transition: transform 0.78s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+      will-change: transform;
+    }
+    #hhSplash .hh-draw {
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+      animation: hhStrokeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #hhSplash .hh-draw-delay {
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: hhStrokeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+    }
+    #hhSplash .hh-pop {
+      opacity: 0;
+      transform: scale(0.82);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: hhPopIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+    }
+    #hhSplash .hh-wordmark {
+      opacity: 0;
+      transform: translateY(8px);
+      animation: hhWordIn 0.5s ease 0.55s forwards;
+    }
+    #hhSplash.is-done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes hhStrokeIn { to { stroke-dashoffset: 0; } }
+    @keyframes hhPopIn { to { opacity: 1; transform: scale(1); } }
+    @keyframes hhWordIn { to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { #hhSplash { display: none !important; } }
+
     .print-section-heading { display: none; }
 
     @page { size: A4; margin: 12mm; }
@@ -190,6 +245,7 @@
       }
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
+      #hhSplash { display: none !important; }
       #report-section { padding: 0 !important; background: #FFFFFF !important; }
       .editorial-paper {
         box-shadow: none !important;
@@ -231,6 +287,24 @@
   </style>
 </head>
 <body class="antialiased selection:bg-burgundy selection:text-cream">
+  <div id="hhSplash" aria-hidden="true">
+    <div class="hh-splash-mark" id="hhSplashMark">
+      <svg class="h-14 w-14 shrink-0" viewBox="0 0 64 64" fill="none">
+        <path class="hh-draw" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="hh-pop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
+        <path class="hh-draw-delay" d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+        <path class="hh-draw-delay" d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+        <path class="hh-draw-delay" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+        <circle class="hh-pop" cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
+        <path class="hh-draw-delay" d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+      <div class="hh-wordmark leading-none">
+        <span class="block font-serif text-4xl font-semibold tracking-wide text-cream">HomeHunt</span>
+        <span class="block text-[10px] font-medium uppercase tracking-[0.24em] text-gold">Find a home, not just a house</span>
+      </div>
+    </div>
+  </div>
+
   <header class="no-print sticky top-0 z-40 border-b border-gold/15 bg-obsidian/85 backdrop-blur-md">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
       <a href="#" class="flex items-center gap-3">
@@ -801,6 +875,7 @@
       <a href="/cookies.html" class="hover:text-gold transition">Cookie & Storage Policy</a>
       <a href="/terms.html" class="hover:text-gold transition">Terms & Data Disclaimer</a>
       <a href="mailto:privacy@homehuntapp.co.uk" class="hover:text-gold transition">privacy@homehuntapp.co.uk</a>
+      <button type="button" onclick="replayHomeHuntIntro()" class="hover:text-gold transition cursor-pointer">Replay Intro</button>
     </div>
     <p class="mt-3 text-[10px] text-cream/40">Map data © OpenStreetMap contributors • UK open data, EA Flood Monitoring & Land Registry sources</p>
     <div class="mt-4 flex justify-center">
@@ -1839,7 +1914,94 @@
       wireEvents();
       wireMicroInteractions();
       await applyUrlParams();
+      runHomeHuntSplashReveal();
     });
+
+    function runHomeHuntSplashReveal(force = false) {
+      const existing = document.getElementById('hhSplash');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isVendorView = document.body.classList.contains('vendor-view') || new URLSearchParams(location.search).has('p');
+      const seenKey = 'hh_splash_seen_v1';
+
+      if (!existing) return;
+      if (reduced || (!force && (isVendorView || sessionStorage.getItem(seenKey)))) {
+        existing.remove();
+        return;
+      }
+      sessionStorage.setItem(seenKey, '1');
+
+      const mark = existing.querySelector('.hh-splash-mark');
+      if (!mark) {
+        existing.remove();
+        return;
+      }
+
+      existing.classList.remove('is-fading-bg', 'is-done');
+      existing.style.opacity = '1';
+      mark.style.transform = '';
+      const wordmark = mark.querySelector('.hh-wordmark');
+      if (wordmark) wordmark.style.opacity = '';
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        const target = document.querySelector('header a[href="#"] svg');
+        if (!target) {
+          existing.classList.add('is-done');
+          setTimeout(() => existing.remove(), 450);
+          return;
+        }
+
+        const from = mark.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        const scale = to.height / Math.max(from.height, 1);
+        const dx = to.left - from.left;
+        const dy = to.top - from.top;
+
+        existing.classList.add('is-fading-bg');
+        mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+        if (wordmark) wordmark.style.opacity = '0';
+
+        setTimeout(() => {
+          existing.classList.add('is-done');
+          setTimeout(() => existing.remove(), 350);
+        }, 760);
+      };
+
+      const timer = setTimeout(finish, 1250);
+      existing.addEventListener('click', () => {
+        clearTimeout(timer);
+        finish();
+      }, { once: true });
+    }
+
+    function replayHomeHuntIntro() {
+      sessionStorage.removeItem('hh_splash_seen_v1');
+      if (!document.getElementById('hhSplash')) {
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = `
+          <div id="hhSplash" aria-hidden="true">
+            <div class="hh-splash-mark" id="hhSplashMark">
+              <svg class="h-14 w-14 shrink-0" viewBox="0 0 64 64" fill="none">
+                <path class="hh-draw" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="hh-pop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
+                <path class="hh-draw-delay" d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+                <path class="hh-draw-delay" d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+                <path class="hh-draw-delay" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="3.2" stroke-linecap="round"/>
+                <circle class="hh-pop" cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="2.6" fill="#1C1917"/>
+                <path class="hh-draw-delay" d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="3.2" stroke-linecap="round"/>
+              </svg>
+              <div class="hh-wordmark leading-none">
+                <span class="block font-serif text-4xl font-semibold tracking-wide text-cream">HomeHunt</span>
+                <span class="block text-[10px] font-medium uppercase tracking-[0.24em] text-gold">Find a home, not just a house</span>
+              </div>
+            </div>
+          </div>`;
+        document.body.prepend(wrapper.firstElementChild);
+      }
+      runHomeHuntSplashReveal(true);
+    }
 
     function wireMicroInteractions() {
       document.querySelectorAll('.hh-spotlight').forEach((card) => {
