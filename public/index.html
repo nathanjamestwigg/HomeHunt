@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="HomeHunt — Neighbourhood Intelligence for UK Estate Agencies" />
   <meta name="twitter:description" content="Bespoke Pre-Valuation & Post-Valuation neighbourhood briefs with live schools, OSRM drive times, sold comparables and EA flood/EPC checks." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 29L32 9L56 29' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 19V12H49.5V23.5' fill='%236D1D2C'/%3E%3Cpath d='M16 26.5V54M48 26.5V54' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M12.5 54H19.5M44.5 54H51.5' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M23 26V52M41 26V52M23 39H28M36 39H41' stroke='%236D1D2C' stroke-width='4.2' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='6' stroke='%23B99A70' stroke-width='3.4' fill='%231C1917'/%3E%3Cpath d='M36.3 43.3L41.5 48.5' stroke='%23B99A70' stroke-width='4.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 31L32 10L56 31' stroke='%236D1D2C' stroke-width='4.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M45 21V13H51V26' fill='%236D1D2C'/%3E%3Cpath d='M16 28V55M48 28V55' stroke='%236D1D2C' stroke-width='4.6' stroke-linecap='round'/%3E%3Cpath d='M11.5 55H20.5M43.5 55H52.5' stroke='%236D1D2C' stroke-width='4.6' stroke-linecap='round'/%3E%3Cpath d='M24 55V31H40V55' stroke='%236D1D2C' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='40' r='7.2' stroke='%23B99A70' stroke-width='4.2' fill='%231C1917'/%3E%3Cpath d='M37.5 45.5L44.5 52.5' stroke='%23B99A70' stroke-width='4.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -184,24 +184,47 @@
       <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
         <defs>
           <clipPath id="hhSplashClip">
-            <path d="M8 29L32 9L56 29V54H8V29Z" />
+            <path d="M8 31L32 10L56 31V55H8V31Z" />
           </clipPath>
           <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
             <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
             <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
           </linearGradient>
+          <linearGradient id="hhScanBeamGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#B99A70" stop-opacity="0" />
+            <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#B99A70" stop-opacity="0" />
+          </linearGradient>
         </defs>
-        <path class="hh-roof-sweep" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="hh-chimney-drop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-        <path class="hh-pillar-left" d="M16 26.5V54M12.5 54H19.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
-        <path class="hh-pillar-right" d="M48 26.5V54M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
-        <path class="hh-frame-inner" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
-        <g class="hh-key-lock">
-          <circle cx="32" cy="39" r="6.2" stroke="#B99A70" stroke-width="3.6" fill="#141210"/>
-          <path d="M36.5 43.5L42 49" stroke="#B99A70" stroke-width="4.4" stroke-linecap="round"/>
+
+        <!-- HUD drafting grid & reticle -->
+        <g class="hh-hud-grid" stroke="#B99A70" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.45">
+          <line x1="2" y1="55" x2="62" y2="55" />
+          <line x1="32" y1="2" x2="32" y2="62" />
+          <path d="M6 12V6H12M52 6H58V12M58 52V58H52M12 58H6V52" stroke="#D4BE9B" stroke-width="1" stroke-dasharray="none" fill="none" />
         </g>
+        <g class="hh-hud-reticle" stroke="#D4BE9B" stroke-width="0.85" stroke-dasharray="4 3" fill="none">
+          <circle cx="32" cy="36" r="24" />
+        </g>
+
+        <!-- Architectural house build -->
+        <path class="hh-footing-sweep" d="M11.5 55H20.5M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        <path class="hh-pillar-left" d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        <path class="hh-pillar-right" d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        <path class="hh-frame-inner" d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="hh-roof-sweep" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="hh-chimney-drop" d="M45 21V13H51V26" fill="#6D1D2C"/>
+
+        <!-- Gold lens / key core -->
+        <g class="hh-key-lock">
+          <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#141210"/>
+          <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Laser scan beam & metallic sheen -->
         <g clip-path="url(#hhSplashClip)">
+          <rect class="hh-hud-scan" x="4" y="28" width="56" height="2.2" fill="url(#hhScanBeamGrad)" />
           <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
         </g>
       </svg>
@@ -237,13 +260,13 @@
     <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
       <a href="#top" onclick="scrollToTop(event)" class="flex items-center gap-3">
         <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="HomeHunt Logo">
-          <path d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-          <path d="M16 26.5V54M48 26.5V54" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
-          <path d="M12.5 54H19.5M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
-          <path d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
-          <circle cx="32" cy="39" r="6" stroke="#B99A70" stroke-width="3.4" fill="#1C1917"/>
-          <path d="M36.3 43.3L41.5 48.5" stroke="#B99A70" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M45 21V13H51V26" fill="#6D1D2C"/>
+          <path d="M16 28V55M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M11.5 55H20.5M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#1C1917"/>
+          <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
         </svg>
         <div class="leading-none">
           <span class="block font-serif text-2xl font-semibold tracking-wide text-cream">HomeHunt</span>
@@ -2111,6 +2134,49 @@
       })();
     });
 
+    function createSplashSvgMarkup() {
+      return `
+        <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <clipPath id="hhSplashClip">
+              <path d="M8 31L32 10L56 31V55H8V31Z" />
+            </clipPath>
+            <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
+              <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="hhScanBeamGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#B99A70" stop-opacity="0" />
+              <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#B99A70" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <g class="hh-hud-grid" stroke="#B99A70" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.45">
+            <line x1="2" y1="55" x2="62" y2="55" />
+            <line x1="32" y1="2" x2="32" y2="62" />
+            <path d="M6 12V6H12M52 6H58V12M58 52V58H52M12 58H6V52" stroke="#D4BE9B" stroke-width="1" stroke-dasharray="none" fill="none" />
+          </g>
+          <g class="hh-hud-reticle" stroke="#D4BE9B" stroke-width="0.85" stroke-dasharray="4 3" fill="none">
+            <circle cx="32" cy="36" r="24" />
+          </g>
+          <path class="hh-footing-sweep" d="M11.5 55H20.5M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path class="hh-pillar-left" d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path class="hh-pillar-right" d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path class="hh-frame-inner" d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="hh-roof-sweep" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="hh-chimney-drop" d="M45 21V13H51V26" fill="#6D1D2C"/>
+          <g class="hh-key-lock">
+            <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#141210"/>
+            <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
+          </g>
+          <g clip-path="url(#hhSplashClip)">
+            <rect class="hh-hud-scan" x="4" y="28" width="56" height="2.2" fill="url(#hhScanBeamGrad)" />
+            <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
+          </g>
+        </svg>`;
+    }
+
     function runHomeHuntSplashReveal(force = false) {
       const splash = document.getElementById('hhSplash');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2211,7 +2277,7 @@
           safetyTimer = setTimeout(cleanup, 760);
         };
 
-        fallbackTimer = setTimeout(finishDock, 1500);
+        fallbackTimer = setTimeout(finishDock, 1950);
         splash.addEventListener('click', finishDock, { once: true });
       });
     }
@@ -2223,30 +2289,7 @@
         wrapper.innerHTML = `
           <div id="hhSplash" aria-hidden="true">
             <div class="hh-splash-mark" id="hhSplashMark">
-              <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
-                <defs>
-                  <clipPath id="hhSplashClip">
-                    <path d="M8 29L32 9L56 29V54H8V29Z" />
-                  </clipPath>
-                  <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
-                    <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
-                    <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
-                  </linearGradient>
-                </defs>
-                <path class="hh-roof-sweep" d="M8 29L32 9L56 29" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="hh-chimney-drop" d="M44 19V12H49.5V23.5" fill="#6D1D2C"/>
-                <path class="hh-pillar-left" d="M16 26.5V54M12.5 54H19.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
-                <path class="hh-pillar-right" d="M48 26.5V54M44.5 54H51.5" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round"/>
-                <path class="hh-frame-inner" d="M23 26V52M41 26V52M23 39H28M36 39H41" stroke="#6D1D2C" stroke-width="4.2" stroke-linecap="round"/>
-                <g class="hh-key-lock">
-                  <circle cx="32" cy="39" r="6.2" stroke="#B99A70" stroke-width="3.6" fill="#141210"/>
-                  <path d="M36.5 43.5L42 49" stroke="#B99A70" stroke-width="4.4" stroke-linecap="round"/>
-                </g>
-                <g clip-path="url(#hhSplashClip)">
-                  <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
-                </g>
-              </svg>
+              ${createSplashSvgMarkup()}
               <div class="hh-wordmark">
                 <div class="hh-letters" aria-label="HomeHunt">
                   <span class="hh-letter" style="--i:0">H</span>
