@@ -863,10 +863,12 @@
         primaryAgeBand: '40-59 (34%)'
       },
       schools: [
-        { name: 'High Oakham Primary School', type: 'Primary', distance: '0.4 km', rating: 'Reference', lat: 53.1286, lng: -1.1945 }
+        { name: 'High Oakham Primary School', type: 'Primary', distance: '0.21 miles', rating: 'Good', lat: 53.1287, lng: -1.1946 }
       ],
       transport: [
-        { name: 'Mansfield Station', distance: '1.6 km', walk: '~20 min walk', note: 'Robin Hood Line', lat: 53.1407, lng: -1.1976 }
+        { name: 'Mansfield Station', distance: '1.13 miles', walk: '~23 min walk', note: 'Robin Hood Line', lat: 53.1407, lng: -1.1976 },
+        { name: 'Sutton Parkway Station', distance: '2.17 miles', walk: '~58 min walk', note: 'Park & ride access', lat: 53.1234, lng: -1.2468 },
+        { name: 'Mansfield Woodhouse', distance: '2.6 miles', walk: 'Straight line', note: 'Alternative rail link', lat: 53.1647, lng: -1.1904 }
       ],
       recentSales: [
         { address: 'High Oakham Park, NG18 5FH', date: 'Recent', price: 'Reference Showcase' }
@@ -931,15 +933,16 @@
       const num = parseFloat(str.replace(/[^0-9.]/g, ''));
       if (Number.isNaN(num)) return null;
       if (str.includes('km')) return num;
-      if (str.includes('m')) return num / 1000;
+      if (str.includes('m') && !str.includes('mi')) return num / 1000;
       if (str.includes('mi')) return num * 1.60934;
       return num;
     }
 
-    function estimateDriveTime(distanceStr) {
+    function estimateDriveTime(distanceStr, item = null) {
+      if (item?.driveTime) return item.driveTime;
       const km = parseDistanceKm(distanceStr);
-      if (km === null) return '—';
-      const mins = Math.max(2, Math.round((km / 0.45) + 1));
+      if (km === null) return 'Check route';
+      const mins = Math.max(1, Math.round((km / 0.42) + 2));
       return `~${mins} min drive`;
     }
 
@@ -1618,40 +1621,44 @@
     function resetMapToPostcode() {
       if (!briefMap) return;
       switchTab('overview');
-      briefMap.stop();
-      briefMap.invalidateSize({ animate: false });
-      briefMap.setView([baseMapCenter.lat, baseMapCenter.lng], 14, { animate: false });
-      if (focusPopup) {
-        briefMap.closePopup(focusPopup);
-        focusPopup = null;
-      }
-      document.getElementById('mapLabel').textContent = baseMapCenter.label;
+      requestAnimationFrame(() => {
+        briefMap.stop();
+        briefMap.invalidateSize({ animate: false });
+        briefMap.setView([baseMapCenter.lat, baseMapCenter.lng], 14, { animate: false });
+        if (focusPopup) {
+          briefMap.closePopup(focusPopup);
+          focusPopup = null;
+        }
+        document.getElementById('mapLabel').textContent = baseMapCenter.label;
+      });
     }
 
     function focusPoiOnMap(poiId) {
       const poi = poiDataRegistry[poiId];
       switchTab('overview');
+      if (!poi) return;
 
-      const mapEl = document.getElementById('briefMap');
-      if (!mapEl || !briefMap || !poi) return;
+      requestAnimationFrame(() => {
+        const mapEl = document.getElementById('briefMap');
+        if (!mapEl || !briefMap) return;
+        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        briefMap.stop();
+        briefMap.invalidateSize({ animate: false });
 
-      mapEl.scrollIntoView({ behavior: 'instant', block: 'center' });
-      briefMap.stop();
-      briefMap.invalidateSize({ animate: false });
+        const latLng = [poi.lat, poi.lng];
+        briefMap.setView(latLng, 16, { animate: false });
+        document.getElementById('mapLabel').textContent = `${poi.name} • ${poi.distance}`;
 
-      const latLng = [poi.lat, poi.lng];
-      briefMap.setView(latLng, 16, { animate: false });
-      document.getElementById('mapLabel').textContent = `${poi.name} • ${poi.distance}`;
-
-      if (focusPopup) briefMap.closePopup(focusPopup);
-      focusPopup = L.popup({ autoPan: false, closeButton: true })
-        .setLatLng(latLng)
-        .setContent(
-          `<strong>${escapeHtml(poi.name)}</strong><br>` +
-          `<span style="color:#D4BE9B">${escapeHtml(poi.categoryLabel)}</span><br>` +
-          `${escapeHtml(poi.distance)} • ${escapeHtml(poi.drive)}`
-        )
-        .openOn(briefMap);
+        if (focusPopup) briefMap.closePopup(focusPopup);
+        focusPopup = L.popup({ autoPan: true, closeButton: true })
+          .setLatLng(latLng)
+          .setContent(
+            `<strong>${escapeHtml(poi.name)}</strong><br>` +
+            `<span style="color:#D4BE9B">${escapeHtml(poi.categoryLabel)}</span><br>` +
+            `${escapeHtml(poi.distance)} • ${escapeHtml(poi.drive)}`
+          )
+          .openOn(briefMap);
+      });
     }
 
     function updateMap(lat, lng, label, schools = [], transport = []) {
@@ -1711,7 +1718,7 @@
       const addPoi = (item, idx, category) => {
         const coords = getPoiCoords(item, numLat, numLng, idx, category);
         const poiId = `${category}-${idx}`;
-        const drive = estimateDriveTime(item.distance);
+        const drive = estimateDriveTime(item.distance, item);
         const dist = item.distance || 'Nearby';
         const categoryLabel = category === 'school' ? 'School' : 'Transport';
 
@@ -1964,8 +1971,8 @@
         const coords = raw.coordinates || sec.overview?.coordinates || {};
         const crime = raw.crime_latest_month || sec.overview?.crime_latest_month;
 
-        const schoolsSource = raw.schools || sec.schools || raw.schools_within_2km || data.schools || [];
-        const transportSource = raw.transport || sec.transport || raw.public_transport_within_2km || data.transport || [];
+        const schoolsSource = data.schools || raw.schools || sec.schools || raw.schools_within_2km || [];
+        const transportSource = data.transport || raw.transport || sec.transport || raw.public_transport_within_2km || [];
         const salesSource = raw.recentSales || sec.soldComparables || raw.soldComparables || raw.recent_sales || data.recentSales || [];
 
         const cleanedBrief = stripCrimeTail(data.brief || data.summaryNarrative || '');
@@ -2012,7 +2019,9 @@
             distance: s.distance || s.walk || (typeof s.distance_m === 'number' ? `${s.distance_m} m` : ''),
             rating: s.rating || 'Geoapify',
             lat: s.lat ?? s.latitude,
-            lng: s.lng ?? s.lon ?? s.longitude
+            lng: s.lng ?? s.lon ?? s.longitude,
+            driveTime: s.driveTime || null,
+            driveMinutes: s.driveMinutes ?? null
           })),
           transport: transportSource.map((t) => ({
             name: t.name || 'Transit stop',
@@ -2020,7 +2029,9 @@
             walk: t.walk || (typeof t.approx_walk_mins === 'number' ? `~${t.approx_walk_mins} min walk` : ''),
             note: t.note || t.type || 'Public transport',
             lat: t.lat ?? t.latitude,
-            lng: t.lng ?? t.lon ?? t.longitude
+            lng: t.lng ?? t.lon ?? t.longitude,
+            driveTime: t.driveTime || null,
+            driveMinutes: t.driveMinutes ?? null
           })),
           recentSales: salesSource.map((sale) => ({
             address: sale.address || sale.postcode || 'Property',
@@ -2129,7 +2140,7 @@
               </td>
               <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.type)}</td>
               <td class="px-5 py-3 text-obsidian/70">${escapeHtml(s.distance)}</td>
-              <td class="px-5 py-3 text-obsidian/80 font-medium">${escapeHtml(estimateDriveTime(s.distance))}</td>
+              <td class="px-5 py-3 text-obsidian/80 font-medium">${escapeHtml(estimateDriveTime(s.distance, s))}</td>
               <td class="px-5 py-3"><span class="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-obsidian">${escapeHtml(s.rating)}</span></td>
             </tr>
           `).join('')
@@ -2140,7 +2151,7 @@
             <button type="button" onclick="focusPoiOnMap('transport-${i}')" class="text-left rounded-xl border border-gold/30 bg-white p-4 transition hover:border-burgundy hover:shadow-md cursor-pointer">
               <p class="font-serif text-lg font-semibold text-obsidian underline decoration-gold/70 underline-offset-2">${escapeHtml(t.name)} →</p>
               <p class="text-xs text-obsidian/70 mt-1">${escapeHtml([t.distance, t.walk].filter(Boolean).join(' • '))}</p>
-              <p class="text-xs font-medium brand-accent-text mt-1">${escapeHtml(estimateDriveTime(t.distance))}</p>
+              <p class="text-xs font-medium brand-accent-text mt-1">${escapeHtml(estimateDriveTime(t.distance, t))}</p>
               <p class="text-[11px] text-gold mt-2 font-medium">${escapeHtml(t.note)}</p>
             </button>
           `).join('')

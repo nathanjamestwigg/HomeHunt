@@ -332,6 +332,43 @@ async function fetchEpcSummary(postcode) {
   }
 }
 
+async function fetchOsrmDriveTimes(origin, items) {
+  const originLat = Number(origin?.lat);
+  const originLng = Number(origin?.lng);
+  if (Number.isNaN(originLat) || Number.isNaN(originLng) || !Array.isArray(items) || !items.length) {
+    return Array.isArray(items) ? items : [];
+  }
+
+  return Promise.all(
+    items.map(async (item) => {
+      const lat = Number(item?.lat ?? item?.latitude);
+      const lng = Number(item?.lng ?? item?.lon ?? item?.longitude);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return item;
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${lng},${lat}?overview=false`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+        if (!res.ok) return { ...item, lat, lng };
+        const json = await res.json();
+        const route = json?.routes?.[0];
+        if (!route || typeof route.duration !== 'number') return { ...item, lat, lng };
+        const mins = Math.max(1, Math.round(route.duration / 60));
+        const roadDistanceKm = typeof route.distance === 'number' ? Number((route.distance / 1000).toFixed(1)) : null;
+        return {
+          ...item,
+          lat,
+          lng,
+          driveMinutes: mins,
+          driveTime: `~${mins} min drive`,
+          roadDistanceKm
+        };
+      } catch {
+        return { ...item, lat, lng };
+      }
+    })
+  );
+}
+
 async function sendPilotEmail(entry) {
   const apiKey = process.env.RESEND_API_KEY;
   const toEmail = process.env.LEAD_NOTIFY_EMAIL;
@@ -436,15 +473,15 @@ const SAMPLE_REPORT_NG18_5FH = {
     householdType: 'Families with young children (29%)'
   },
   schools: [
-    { name: 'High Oakham Primary School', distance: '0.21 miles', rating: 'Good', type: 'Primary' },
-    { name: 'West Nottinghamshire College', distance: '0.40 miles', rating: 'Further Ed.', type: 'College' },
-    { name: 'King Edward Primary School & Nursery', distance: '0.88 miles', rating: 'Check Ofsted', type: 'Primary' },
-    { name: 'Sutton Road Primary School', distance: '1.03 miles', rating: 'Check Ofsted', type: 'Primary' }
+    { name: 'High Oakham Primary School', distance: '0.21 miles', rating: 'Good', type: 'Primary', lat: 53.1287, lng: -1.1946 },
+    { name: 'West Nottinghamshire College', distance: '0.40 miles', rating: 'Further Ed.', type: 'College', lat: 53.1419, lng: -1.2016 },
+    { name: 'King Edward Primary School & Nursery', distance: '0.88 miles', rating: 'Check Ofsted', type: 'Primary', lat: 53.1365, lng: -1.1862 },
+    { name: 'Sutton Road Primary School', distance: '1.03 miles', rating: 'Check Ofsted', type: 'Primary', lat: 53.1348, lng: -1.2134 }
   ],
   transport: [
-    { name: 'Mansfield Station', distance: '1.13 miles', walk: '~23 min walk', note: 'Robin Hood Line' },
-    { name: 'Sutton Parkway Station', distance: '2.17 miles', walk: '~58 min walk', note: 'Park & ride access' },
-    { name: 'Mansfield Woodhouse', distance: '2.6 miles', walk: 'Straight line', note: 'Alternative rail link' }
+    { name: 'Mansfield Station', distance: '1.13 miles', walk: '~23 min walk', note: 'Robin Hood Line', lat: 53.1407, lng: -1.1976 },
+    { name: 'Sutton Parkway Station', distance: '2.17 miles', walk: '~58 min walk', note: 'Park & ride access', lat: 53.1234, lng: -1.2468 },
+    { name: 'Mansfield Woodhouse', distance: '2.6 miles', walk: 'Straight line', note: 'Alternative rail link', lat: 53.1647, lng: -1.1904 }
   ],
   recentSales: [
     { address: 'The Beeches, 10 High Oakham Park', date: 'Feb 2026', price: '£1,500,000' },
@@ -494,12 +531,16 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/sample-report', async (_req, res) => {
   const { lat, lng } = SAMPLE_REPORT_NG18_5FH.coordinates;
-  const [flood, epc] = await Promise.all([
+  const [flood, epc, schools, transport] = await Promise.all([
     fetchFloodAlerts(lat, lng),
-    fetchEpcSummary(SAMPLE_REPORT_NG18_5FH.postcode)
+    fetchEpcSummary(SAMPLE_REPORT_NG18_5FH.postcode),
+    fetchOsrmDriveTimes({ lat, lng }, SAMPLE_REPORT_NG18_5FH.schools),
+    fetchOsrmDriveTimes({ lat, lng }, SAMPLE_REPORT_NG18_5FH.transport)
   ]);
   res.json({
     ...SAMPLE_REPORT_NG18_5FH,
+    schools,
+    transport,
     checks: { flood, epc }
   });
 });
@@ -722,10 +763,20 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
   try {
     const rawData = await fetchPostcodeData(formatted);
     const brief = await generateAreaBrief(rawData);
-    const coords = rawData?.coordinates || rawData?.sections?.overview?.coordinates || {};
-    const [flood, epc] = await Promise.all([
-      fetchFloodAlerts(coords.lat ?? rawData?.lat, coords.lng ?? rawData?.lng ?? rawData?.lon),
-      fetchEpcSummary(formatted)
+    const sec = rawData?.sections || {};
+    const coords = rawData?.coordinates || sec.overview?.coordinates || {};
+    const origin = {
+      lat: coords.lat ?? rawData?.lat,
+      lng: coords.lng ?? rawData?.lng ?? rawData?.lon
+    };
+    const schoolsRaw = rawData?.schools || sec.schools || rawData?.schools_within_2km || [];
+    const transportRaw = rawData?.transport || sec.transport || rawData?.public_transport_within_2km || [];
+
+    const [flood, epc, schools, transport] = await Promise.all([
+      fetchFloodAlerts(origin.lat, origin.lng),
+      fetchEpcSummary(formatted),
+      fetchOsrmDriveTimes(origin, schoolsRaw),
+      fetchOsrmDriveTimes(origin, transportRaw)
     ]);
 
     record.used += 1;
@@ -764,9 +815,11 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
       region: location.region || '',
       parish: location.parish || '',
       crime: rawData?.crime_latest_month || null,
+      schools,
+      transport,
       checks: { flood, epc },
       brief,
-      rawData,
+      rawData: { ...rawData, schools, transport },
       isSample: false,
       remainingReports
     });
