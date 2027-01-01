@@ -37,6 +37,30 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://homehuntapp.co.uk/guides/nottingham-west-bridgford-ng2-neighbourhood-guide.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://homehuntapp.co.uk/guides/derby-derbyshire-de1-de72-neighbourhood-guide.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://homehuntapp.co.uk/guides/southwell-ng25-neighbourhood-guide.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://homehuntapp.co.uk/guides/chesterfield-s40-neighbourhood-guide.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://homehuntapp.co.uk/privacy.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>yearly</changefreq>
