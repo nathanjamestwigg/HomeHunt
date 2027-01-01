@@ -374,8 +374,8 @@
               <span class="font-medium text-emerald-300">Follow-Up Proposal</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
-              <span class="text-cream/75">Reference Showcase</span>
-              <span class="font-medium text-gold">NG18 5FH • Mansfield</span>
+              <span class="text-cream/75">Vendor Tracking</span>
+              <span class="font-medium text-gold">Open Alerts Active</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
               <span class="text-cream/75">White-Label Control</span>
@@ -411,8 +411,8 @@
         </div>
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
-          <h3 class="font-serif text-2xl text-cream">Better-Informed Viewings</h3>
-          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Surface schools, elevation, road status, rail links, and demographics before viewings.</p>
+          <h3 class="font-serif text-2xl text-cream">Instant Open Alerts</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Know the moment a vendor opens your brief and which sections they checked before your valuation appointment.</p>
         </div>
       </div>
     </div>
@@ -453,10 +453,11 @@
       <!-- Partner Studio Bar (Gated) -->
       <div id="partnerStudioBar" class="no-print mb-6 hidden rounded-2xl border border-gold/40 bg-obsidian p-5 text-cream shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gold/20 pb-4">
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">Partner Unlocked</span>
             <span id="activePartnerName" class="text-sm font-medium text-cream">Founding Partner</span>
             <span id="remainingReportsBadge" class="text-xs text-gold"></span>
+            <span id="vendorStatsBadge" class="rounded-full border border-gold/30 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold">No link stats yet</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="saveBranchPreset()" class="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">Save Branch Preset</button>
@@ -493,15 +494,14 @@
           </div>
         </div>
 
-        <!-- Valuation Pack Customiser Fields (Pre & Post Mode) -->
+        <!-- Valuation Pack Customiser Fields (Pre & Post Mode + Open Alert Email) -->
         <div class="mt-5 pt-4 border-t border-gold/20">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Valuation Pack Details (Auto-updates Banner & Short Link)</p>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Valuation Pack Details (Auto-updates Banner, Alerts & Short Link)</p>
               <p id="presetStatusLabel" class="mt-0.5 text-[10px] text-cream/55">No branch preset saved yet.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <!-- Mode Toggle inside Studio -->
               <div class="inline-flex rounded-full border border-gold/35 bg-black/30 p-0.5 text-[10px] font-semibold uppercase tracking-wider">
                 <button type="button" id="studioModePreBtn" onclick="setPackMode('preval')" class="rounded-full px-3 py-1 bg-gold text-obsidian transition cursor-pointer">Pre-Valuation</button>
                 <button type="button" id="studioModePostBtn" onclick="setPackMode('postval')" class="rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer">Post-Valuation</button>
@@ -521,12 +521,15 @@
             <input id="pvInputAppt" type="text" placeholder="Appointment / Visit Date (e.g. Thu 14 Jan, 2:00 PM)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <input id="pvInputPhone" type="text" placeholder="Direct Phone (e.g. 01623 123456)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <input id="pvInputEmail" type="email" placeholder="Valuer Email (e.g. james@agency.co.uk)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
-            <label class="flex h-[34px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10">
+            <input id="pvInputNotifyEmail" type="email" placeholder="Open Alert Email (defaults to Valuer Email)" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+          </div>
+          <div class="mt-3 flex flex-col gap-3 md:flex-row">
+            <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note / thank-you sign-off to the homeowner..." oninput="syncPreValFields()" class="flex-1 rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
+            <label class="flex md:w-48 h-[58px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10 shrink-0">
               Upload Agent Headshot
               <input id="pvHeadshotUpload" type="file" accept="image/*" class="hidden" onchange="handleAgentHeadshot(event)" />
             </label>
           </div>
-          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note / thank-you sign-off to the homeowner..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
 
           <!-- Post-Valuation Follow-Up Specific Fields -->
           <div id="postValFieldsGroup" class="mt-4 pt-3 border-t border-emerald-500/25 hidden">
@@ -574,7 +577,7 @@
                   </div>
                 </div>
 
-                <!-- Post-Valuation Guide Price & Marketing Strategy Block (only visible in postval mode) -->
+                <!-- Post-Valuation Guide Price & Marketing Strategy Block -->
                 <div id="postValHighlightBox" class="mt-5 hidden rounded-xl border border-emerald-500/35 bg-emerald-950/35 p-5">
                   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-emerald-500/20 pb-4">
                     <div>
@@ -805,7 +808,7 @@
           </div>
           <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
         </div>
-        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre- & Post-Valuation Packs, unwatermarked PDF exports, and custom Insider Notes.</p>
+        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre- & Post-Valuation Packs, unwatermarked PDF exports, open tracking alerts, and custom Insider Notes.</p>
         <form id="partnerLoginForm" class="mt-6 space-y-4">
           <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
           <p id="partnerError" class="hidden text-xs text-red-400"></p>
@@ -879,6 +882,7 @@
     let baseMapCenter = { lat: 53.126248, lng: -1.197439, label: 'NG18 5FH • Mansfield' };
     let demoBrandingOn = false;
     let packMode = 'off'; // 'off' | 'preval' | 'postval'
+    let activeShortSlug = null;
     let customAgencyLogoDataUrl = '';
     let customAgentHeadshotDataUrl = '';
 
@@ -935,6 +939,41 @@
       return { lat: baseLat + dLat, lng: baseLng + dLng };
     }
 
+    function renderVendorStatsBadge(stats) {
+      const el = document.getElementById('vendorStatsBadge');
+      if (!el || !stats) return;
+      const views = stats.views || 0;
+      const last = stats.lastViewedAt
+        ? new Date(stats.lastViewedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      el.textContent = views ? `Opened ${views}×${last ? ` • Last ${last}` : ''}` : '0 opens yet';
+    }
+
+    async function loadVendorStats(slug) {
+      if (!slug) return;
+      try {
+        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}/stats`);
+        if (!res.ok) return;
+        renderVendorStatsBadge(await res.json());
+      } catch (_err) {}
+    }
+
+    async function trackVendorEvent(slug, event, tab = '') {
+      if (!slug) return;
+      const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
+      if (partnerToken && !isPreview) return;
+      try {
+        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}/track`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event, tab })
+        });
+        if (res.ok) {
+          renderVendorStatsBadge(await res.json());
+        }
+      } catch (_err) {}
+    }
+
     function collectPreValPayload() {
       const postcode = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
         .toUpperCase()
@@ -951,6 +990,7 @@
         appt: document.getElementById('pvInputAppt')?.value.trim() || '',
         phone: document.getElementById('pvInputPhone')?.value.trim() || '',
         email: document.getElementById('pvInputEmail')?.value.trim() || '',
+        notifyEmail: document.getElementById('pvInputNotifyEmail')?.value.trim() || '',
         pitch: document.getElementById('pvInputPitch')?.value.trim() || '',
         guidePrice: document.getElementById('postInputGuidePrice')?.value.trim() || '',
         postHeading: document.getElementById('postInputHeading')?.value.trim() || '',
@@ -994,6 +1034,7 @@
       if (p.appt != null && document.getElementById('pvInputAppt')) document.getElementById('pvInputAppt').value = p.appt;
       if (p.phone != null && document.getElementById('pvInputPhone')) document.getElementById('pvInputPhone').value = p.phone;
       if (p.email != null && document.getElementById('pvInputEmail')) document.getElementById('pvInputEmail').value = p.email;
+      if (p.notifyEmail != null && document.getElementById('pvInputNotifyEmail')) document.getElementById('pvInputNotifyEmail').value = p.notifyEmail;
       if (p.pitch != null && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = p.pitch;
       if (p.guidePrice != null && document.getElementById('postInputGuidePrice')) document.getElementById('postInputGuidePrice').value = p.guidePrice;
       if (p.postHeading != null && document.getElementById('postInputHeading')) document.getElementById('postInputHeading').value = p.postHeading;
@@ -1036,7 +1077,7 @@
       localStorage.removeItem(PRESET_STORAGE_KEY);
       customAgencyLogoDataUrl = '';
       customAgentHeadshotDataUrl = '';
-      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputPitch', 'postInputGuidePrice', 'postInputHeading', 'postInputMarketingPlan']
+      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputNotifyEmail', 'pvInputPitch', 'postInputGuidePrice', 'postInputHeading', 'postInputMarketingPlan']
         .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       const colorEl = document.getElementById('customBrandColor');
       if (colorEl) colorEl.value = '#6D1D2C';
@@ -1082,9 +1123,7 @@
         const map = getLocalSlugMap();
         map[slug] = payload;
         localStorage.setItem(SLUG_STORAGE_KEY, JSON.stringify(map));
-      } catch (_err) {
-        // Ignore storage quota errors for large inline images
-      }
+      } catch (_err) {}
     }
 
     async function persistShortPreValLink() {
@@ -1104,9 +1143,10 @@
           const data = await res.json();
           if (data && data.slug) finalSlug = data.slug;
         }
-      } catch (_err) {
-        // Offline / static deployment fallback uses local slug
-      }
+      } catch (_err) {}
+
+      activeShortSlug = finalSlug;
+      loadVendorStats(finalSlug);
 
       const url = new URL(window.location.href);
       url.search = '';
@@ -1122,9 +1162,7 @@
           const data = await res.json();
           if (data && (data.payload || data.postcode)) return data.payload || data;
         }
-      } catch (_err) {
-        // Fallback to localStorage
-      }
+      } catch (_err) {}
       const map = getLocalSlugMap();
       return map[slug] || null;
     }
@@ -1327,6 +1365,7 @@
       const shortSlug = params.get('p');
 
       if (shortSlug) {
+        activeShortSlug = shortSlug;
         const stored = await resolveShortSlug(shortSlug);
         if (stored) {
           hydratePreValPayload(stored);
@@ -1338,6 +1377,8 @@
           }
           const targetMode = (stored.packMode === 'postval' || stored.mode === 'postval') ? 'postval' : 'preval';
           setPackMode(targetMode, false);
+          loadVendorStats(shortSlug);
+          trackVendorEvent(shortSlug, 'open');
           setTimeout(() => {
             document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 180);
@@ -1949,6 +1990,7 @@
       document.getElementById('brandingLockIcon').textContent = '✓';
       document.getElementById('exportLockIcon').textContent = '↓';
       document.getElementById('editNoteBtn').textContent = 'Edit Note';
+      if (activeShortSlug) loadVendorStats(activeShortSlug);
       syncOutreachTemplate();
     }
 
@@ -2029,6 +2071,8 @@
         b.classList.toggle('border-transparent', !active);
         b.classList.toggle('text-obsidian/55', !active);
       });
+
+      if (activeShortSlug) trackVendorEvent(activeShortSlug, 'tab', tabId);
     }
 
     function openPartnerModal(customHint) {

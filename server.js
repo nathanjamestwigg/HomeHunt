@@ -41,6 +41,7 @@ const PILOT_LOG_FILE = path.join(DATA_DIR, 'pilot_requests.json');
 const LEGACY_PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
 const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
 const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
+const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
 
 function loadPilotRequests() {
   const sourcePath = fs.existsSync(PILOT_LOG_FILE) ? PILOT_LOG_FILE : LEGACY_PILOT_LOG_FILE;
@@ -93,7 +94,7 @@ function sanitiseSlug(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 }
 
-function sanitisePrevalPayload(payload) {
+function sanitisePrevalPayload(payload, existingTracking = null) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
   const cleanString = (val, maxLen) => (typeof val === 'string' ? val.trim().slice(0, maxLen) : '');
   const cleanImageDataUrl = (val) => {
@@ -103,9 +104,15 @@ function sanitisePrevalPayload(payload) {
   };
   const rawColor = cleanString(payload.color, 16);
   const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#6D1D2C';
+  const mode = payload.packMode === 'postval' || payload.mode === 'postval' ? 'postval' : 'preval';
+
+  const tracking = existingTracking && typeof existingTracking === 'object'
+    ? existingTracking
+    : { views: 0, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {} };
 
   return {
-    mode: 'preval',
+    mode,
+    packMode: mode,
     postcode: cleanString(payload.postcode, 12).toUpperCase(),
     agency: cleanString(payload.agency, 120),
     color,
@@ -115,9 +122,14 @@ function sanitisePrevalPayload(payload) {
     appt: cleanString(payload.appt, 120),
     phone: cleanString(payload.phone, 40),
     email: cleanString(payload.email, 160),
+    notifyEmail: cleanString(payload.notifyEmail, 160) || cleanString(payload.email, 160),
     pitch: cleanString(payload.pitch, 1200),
+    guidePrice: cleanString(payload.guidePrice, 120),
+    postHeading: cleanString(payload.postHeading, 120),
+    marketingPlan: cleanString(payload.marketingPlan, 1200),
     headshot: cleanImageDataUrl(payload.headshot),
-    savedAt: new Date().toISOString()
+    savedAt: new Date().toISOString(),
+    tracking
   };
 }
 
@@ -159,6 +171,51 @@ async function sendPilotEmail(entry) {
   if (!res.ok) {
     const errText = await res.text();
     throw new Error(`Resend HTTP ${res.status}: ${errText}`);
+  }
+
+  return true;
+}
+
+/**
+ * Send real-time alert when a vendor opens a shared Pre/Post-Valuation link
+ */
+async function sendVendorOpenAlert({ slug, record, eventType, tab }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const toEmail = record.notifyEmail || record.email || process.env.LEAD_NOTIFY_EMAIL;
+  const fromEmail = process.env.RESEND_FROM || 'HomeHunt <onboarding@resend.dev>';
+
+  if (!apiKey || !toEmail) return false;
+
+  const packLabel = record.mode === 'postval' ? 'Post-Valuation Follow-Up' : 'Pre-Valuation Pack';
+  const subject = `Vendor Opened Brief: ${record.postcode || slug} (${record.agency || 'HomeHunt'})`;
+  const lines = [
+    `Valuer: ${record.agent || 'Partner'}`,
+    `Agency: ${record.agency || 'HomeHunt Partner'}`,
+    `Postcode: ${record.postcode || 'N/A'}`,
+    `Pack Mode: ${packLabel}`,
+    `Event: ${eventType}${tab ? ` (${tab})` : ''}`,
+    `Total Opens: ${record.tracking.views}`,
+    `Last Viewed: ${record.tracking.lastViewedAt}`,
+    `Slug: ${slug}`
+  ];
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [toEmail],
+      subject,
+      text: lines.join('\n')
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Resend alert HTTP ${res.status}: ${errText}`);
   }
 
   return true;
@@ -249,18 +306,21 @@ app.get('/api/sample-report', (_req, res) => {
 
 app.post('/api/preval/slug', (req, res) => {
   const { slug, payload } = req.body || {};
-  const cleanPayload = sanitisePrevalPayload(payload);
+  const cleanSlugInput = sanitiseSlug(slug);
+  const store = loadSlugStore();
+  const existingTracking = cleanSlugInput && store[cleanSlugInput]?.tracking ? store[cleanSlugInput].tracking : null;
+
+  const cleanPayload = sanitisePrevalPayload(payload, existingTracking);
   if (!cleanPayload) {
     return res.status(400).json({ error: 'Invalid Pre-Valuation payload.' });
   }
 
-  let finalSlug = sanitiseSlug(slug);
+  let finalSlug = cleanSlugInput;
   if (!SLUG_REGEX.test(finalSlug)) {
     finalSlug = `brief-${crypto.randomBytes(4).toString('hex')}`;
   }
 
   try {
-    const store = loadSlugStore();
     store[finalSlug] = cleanPayload;
     saveSlugStore(store);
     return res.status(201).json({ ok: true, slug: finalSlug });
@@ -283,6 +343,85 @@ app.get('/api/preval/slug/:slug', (req, res) => {
   }
 
   return res.json({ ok: true, slug: cleanSlug, payload });
+});
+
+app.get('/api/preval/slug/:slug/stats', (req, res) => {
+  const cleanSlug = sanitiseSlug(req.params.slug);
+  if (!SLUG_REGEX.test(cleanSlug)) {
+    return res.status(400).json({ error: 'Invalid vendor link slug.' });
+  }
+
+  const store = loadSlugStore();
+  const record = store[cleanSlug];
+  if (!record) {
+    return res.status(404).json({ error: 'Vendor link not found.' });
+  }
+
+  const tracking = record.tracking || { views: 0, firstViewedAt: null, lastViewedAt: null, sections: {} };
+  return res.json({
+    ok: true,
+    slug: cleanSlug,
+    views: tracking.views || 0,
+    firstViewedAt: tracking.firstViewedAt || null,
+    lastViewedAt: tracking.lastViewedAt || null,
+    sections: tracking.sections || {}
+  });
+});
+
+app.post('/api/preval/slug/:slug/track', async (req, res) => {
+  const cleanSlug = sanitiseSlug(req.params.slug);
+  if (!SLUG_REGEX.test(cleanSlug)) {
+    return res.status(400).json({ error: 'Invalid vendor link slug.' });
+  }
+
+  const store = loadSlugStore();
+  const record = store[cleanSlug];
+  if (!record) {
+    return res.status(404).json({ error: 'Vendor link not found.' });
+  }
+
+  const eventType = req.body?.event === 'tab' ? 'tab' : 'open';
+  const tab = typeof req.body?.tab === 'string' ? req.body.tab.slice(0, 32) : '';
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+
+  record.tracking = record.tracking || { views: 0, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {} };
+  record.tracking.sections = record.tracking.sections || {};
+
+  if (eventType === 'open') {
+    record.tracking.views = (record.tracking.views || 0) + 1;
+    if (!record.tracking.firstViewedAt) record.tracking.firstViewedAt = nowIso;
+    record.tracking.lastViewedAt = nowIso;
+  } else if (tab) {
+    record.tracking.sections[tab] = (record.tracking.sections[tab] || 0) + 1;
+    record.tracking.lastViewedAt = nowIso;
+  }
+
+  const lastAlertMs = record.tracking.lastAlertSentAt ? new Date(record.tracking.lastAlertSentAt).getTime() : 0;
+  const shouldAlert = eventType === 'open' && (nowMs - lastAlertMs > ALERT_COOLDOWN_MS);
+
+  if (shouldAlert) {
+    try {
+      const sent = await sendVendorOpenAlert({ slug: cleanSlug, record, eventType, tab });
+      if (sent) record.tracking.lastAlertSentAt = nowIso;
+    } catch (err) {
+      console.error('Vendor open alert email failed:', err.message);
+    }
+  }
+
+  try {
+    saveSlugStore(store);
+  } catch (err) {
+    console.error('Failed to save tracking stats:', err.message);
+  }
+
+  return res.json({
+    ok: true,
+    alertSent: shouldAlert,
+    views: record.tracking.views,
+    lastViewedAt: record.tracking.lastViewedAt,
+    sections: record.tracking.sections
+  });
 });
 
 app.post('/api/pilot-request', async (req, res) => {
