@@ -602,6 +602,22 @@
                 </div>
               </div>
 
+              <div class="rounded-xl border border-gold/30 bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="dataCoverageBadge" class="rounded-full border border-gold/40 bg-cream px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-obsidian">Reference Showcase</span>
+                    <span id="dataSourceNote" class="text-xs text-obsidian/65">ONS, OS/Postcode, POI & Land Registry coverage varies by postcode.</span>
+                  </div>
+                  <p class="text-[11px] text-obsidian/55">Verify property-specific records on official UK registers before exchange:</p>
+                </div>
+                <div class="no-print flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                  <a href="https://www.gov.uk/check-long-term-flood-risk" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-gold/40 bg-cream/60 px-3 py-1.5 text-obsidian hover:border-burgundy hover:text-burgundy transition">Flood Risk ↗</a>
+                  <a href="https://check-for-flooding.service.gov.uk/" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-gold/40 bg-cream/60 px-3 py-1.5 text-obsidian hover:border-burgundy hover:text-burgundy transition">Live Alerts ↗</a>
+                  <a href="https://www.gov.uk/find-energy-certificate" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-gold/40 bg-cream/60 px-3 py-1.5 text-obsidian hover:border-burgundy hover:text-burgundy transition">EPC Register ↗</a>
+                  <a href="https://www.gov.uk/council-tax-bands" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-gold/40 bg-cream/60 px-3 py-1.5 text-obsidian hover:border-burgundy hover:text-burgundy transition">Council Tax ↗</a>
+                </div>
+              </div>
+
               <div class="no-print overflow-hidden rounded-xl border border-gold/35 bg-obsidian shadow-inner">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold/20 px-4 py-2.5 text-[11px]">
                   <span class="font-semibold uppercase tracking-[0.18em] text-gold">Live Geospatial Pin & Key POIs</span>
@@ -643,6 +659,10 @@
 
             <div id="tab-sales" class="tab-panel hidden">
               <p class="print-section-heading">Sold Comparables</p>
+              <div id="salesContextBar" class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-gold/30 bg-white px-4 py-2.5 text-xs text-obsidian/70">
+                <span id="salesCountSummary" class="font-medium text-obsidian">Sold comparables</span>
+                <span class="text-[11px] text-obsidian/55">Contains HM Land Registry Price Paid data • Registration lag & exact-postcode sparsity can apply.</span>
+              </div>
               <div class="overflow-x-auto rounded-xl border border-gold/30 bg-white">
                 <table class="w-full text-left text-sm">
                   <thead class="border-b border-gold/25 bg-cream/50 text-[10px] uppercase tracking-wider text-obsidian/60">
@@ -1841,12 +1861,12 @@
             type: raw.roadProfile?.type || 'UK Postcode Area',
             lengthMeters: raw.roadProfile?.lengthMeters || null,
             propertiesCount: raw.roadProfile?.propertiesCount || '',
-            elevationAvgMeters: raw.roadProfile?.elevationAvgMeters ?? null,
+            elevationAvgMeters: typeof raw.roadProfile?.elevationAvgMeters === 'number' ? raw.roadProfile.elevationAvgMeters : null,
             elevationRangeMeters: raw.roadProfile?.elevationRangeMeters || ''
           },
           indices: {
-            deprivationScore: raw.indices?.deprivationScore || 'Data coming soon',
-            householdType: raw.indices?.householdType || 'Data coming soon',
+            deprivationScore: raw.indices?.deprivationScore || '',
+            householdType: raw.indices?.householdType || '',
             primaryAgeBand: raw.indices?.primaryAgeBand || ''
           },
           insiderNote: raw.insiderNote || crimeNote,
@@ -1918,6 +1938,20 @@
       const rp = r.roadProfile || {};
       const idx = r.indices || {};
 
+      const isShowcase = (r.postcode || '').replace(/\s+/g, '').toUpperCase() === 'NG185FH' && r.street === 'High Oakham Park';
+      const coverageBadge = document.getElementById('dataCoverageBadge');
+      const sourceNote = document.getElementById('dataSourceNote');
+      if (coverageBadge) {
+        coverageBadge.textContent = isShowcase ? 'Reference Showcase' : 'Live Postcode Brief';
+      }
+      if (sourceNote) {
+        const hasCoords = r.coordinates?.lat != null && r.coordinates?.lat !== '' && r.coordinates?.lng != null && r.coordinates?.lng !== '';
+        const lsoaNote = r.coordinates?.lsoa ? ` • LSOA ${r.coordinates.lsoa}` : '';
+        sourceNote.textContent = hasCoords
+          ? `Coords verified (${r.coordinates.lat}, ${r.coordinates.lng})${lsoaNote} • Sparse fields stay unfabricated.`
+          : 'Coordinates unavailable for this postcode; check GOV.UK links by postcode.';
+      }
+
       document.getElementById('statRoadType').textContent =
         rp.type && rp.type !== 'Live OSM / Postcode Brief' ? rp.type : 'UK Postcode Area';
       document.getElementById('statRoadLength').textContent = rp.lengthMeters
@@ -1927,23 +1961,23 @@
       document.getElementById('statElevation').textContent =
         typeof rp.elevationAvgMeters === 'number'
           ? `${rp.elevationAvgMeters}m avg`
-          : 'Data coming soon';
+          : 'Not in API feed';
       document.getElementById('statElevRange').textContent =
-        rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : '';
+        rp.elevationRangeMeters && rp.elevationRangeMeters !== 'N/A' ? rp.elevationRangeMeters : 'Elevation feed not returned';
 
       const depScore = String(idx.deprivationScore || '').trim();
-      document.getElementById('statDeprivation').textContent =
-        depScore && !depScore.startsWith('N/A')
-          ? depScore.split(' ')[0] + (depScore.includes('/ 10') ? ' / 10' : depScore.startsWith('LSOA') ? ` ${depScore.slice(5)}` : '')
-          : 'Data coming soon';
-      document.getElementById('statDeprivationNote').textContent =
-        depScore.startsWith('LSOA') ? 'ONS LSOA reference' : 'Non-deprived enclave';
+      const hasDep = depScore && !/^n\/a$/i.test(depScore) && !/data coming soon/i.test(depScore);
+      document.getElementById('statDeprivation').textContent = hasDep
+        ? (depScore.includes('/ 10') || depScore.startsWith('LSOA') ? depScore : depScore)
+        : 'Not in API feed';
+      document.getElementById('statDeprivationNote').textContent = hasDep
+        ? (depScore.startsWith('LSOA') ? 'ONS small-area reference' : 'IMD / ONS area indicator')
+        : 'No ONS deprivation value returned';
 
-      document.getElementById('statHousehold').textContent =
-        idx.householdType && idx.householdType !== 'Live data pending'
-          ? idx.householdType
-          : 'Data coming soon';
-      document.getElementById('statAge').textContent = idx.primaryAgeBand || '';
+      const hh = String(idx.householdType || '').trim();
+      const hasHh = hh && !/live data pending/i.test(hh) && !/data coming soon/i.test(hh) && !/^n\/a$/i.test(hh);
+      document.getElementById('statHousehold').textContent = hasHh ? hh : 'Not in API feed';
+      document.getElementById('statAge').textContent = idx.primaryAgeBand || 'Census breakdown unavailable';
 
       document.getElementById('docInsiderNote').textContent = `“${r.insiderNote || ''}”`;
       document.getElementById('insiderNoteEditor').value = r.insiderNote || '';
@@ -1976,6 +2010,12 @@
         : '<div class="sm:col-span-3 rounded-xl border border-gold/30 bg-white p-5 text-center text-sm text-obsidian/60">No public transport stops recorded within 2 km for this postcode.</div>';
 
       const sales = Array.isArray(r.recentSales) ? r.recentSales : [];
+      const salesSummary = document.getElementById('salesCountSummary');
+      if (salesSummary) {
+        salesSummary.textContent = sales.length
+          ? `${sales.length} recorded ${sales.length === 1 ? 'entry' : 'entries'} for ${r.postcode || 'area'}`
+          : `0 exact-postcode records returned for ${r.postcode || 'area'}`;
+      }
       document.getElementById('salesTableBody').innerHTML = sales.length
         ? sales.map(s => `
             <tr>
