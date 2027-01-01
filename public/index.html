@@ -467,6 +467,29 @@
             <label for="outreachMessagePreview" id="outreachLabel" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Short Link)</label>
             <textarea id="outreachMessagePreview" rows="4" readonly class="w-full rounded-lg border border-gold/25 bg-black/30 px-3 py-2 text-xs leading-relaxed text-cream/90 focus:border-gold focus:outline-none"></textarea>
           </div>
+
+          <!-- Vendor Activity Log -->
+          <div id="vendorActivityWrap" class="mt-4 pt-3 border-t border-gold/15 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Vendor Activity Log</p>
+              <button type="button" onclick="loadVendorStats(activeShortSlug)" class="text-[10px] font-semibold uppercase tracking-wider text-cream/65 hover:text-gold transition cursor-pointer">Refresh Stats ↻</button>
+            </div>
+            <div class="grid gap-2.5 sm:grid-cols-3 text-xs">
+              <div class="rounded-lg border border-gold/20 bg-black/25 px-3 py-2">
+                <span class="block text-[9px] uppercase tracking-wider text-cream/50">Last Opened</span>
+                <span id="vaLastOpened" class="mt-0.5 block font-medium text-cream">—</span>
+              </div>
+              <div class="rounded-lg border border-gold/20 bg-black/25 px-3 py-2">
+                <span class="block text-[9px] uppercase tracking-wider text-cream/50">Tabs Viewed</span>
+                <span id="vaTabsViewed" class="mt-0.5 block font-medium text-cream/90">None yet</span>
+              </div>
+              <div class="rounded-lg border border-gold/20 bg-black/25 px-3 py-2">
+                <span class="block text-[9px] uppercase tracking-wider text-cream/50">Confirm Appointment</span>
+                <span id="vaCtaStatus" class="mt-0.5 block font-medium text-cream/70">Not clicked yet</span>
+              </div>
+            </div>
+            <ul id="vaEventsList" class="mt-2.5 space-y-1 text-[11px] text-cream/65"></ul>
+          </div>
         </div>
       </div>
 
@@ -854,14 +877,74 @@
       return { lat: baseLat + dLat, lng: baseLng + dLng };
     }
 
+    function formatRelativeTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '—';
+      return d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
     function renderVendorStatsBadge(stats) {
       const el = document.getElementById('vendorStatsBadge');
+      const wrap = document.getElementById('vendorActivityWrap');
       if (!el || !stats) return;
+
       const views = stats.views || 0;
       const last = stats.lastViewedAt
         ? new Date(stats.lastViewedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : '';
       el.textContent = views ? `Opened ${views}×${last ? ` • Last ${last}` : ''}` : '0 opens yet';
+
+      if (!wrap) return;
+      wrap.classList.remove('hidden');
+
+      const lastOpenedEl = document.getElementById('vaLastOpened');
+      if (lastOpenedEl) {
+        lastOpenedEl.textContent = views ? `${formatRelativeTime(stats.lastViewedAt)} (${views}×)` : 'Not opened yet';
+      }
+
+      const tabsEl = document.getElementById('vaTabsViewed');
+      if (tabsEl) {
+        const labelMap = {
+          overview: 'Overview',
+          schools: 'Schools',
+          transport: 'Transport',
+          sales: 'Sold Comparables'
+        };
+        const entries = Object.entries(stats.tabs || {}).filter(([, count]) => count > 0);
+        tabsEl.textContent = entries.length
+          ? entries.map(([k, count]) => `${labelMap[k] || k} (${count})`).join(', ')
+          : 'None yet';
+      }
+
+      const ctaEl = document.getElementById('vaCtaStatus');
+      if (ctaEl) {
+        const clicks = stats.ctaClicks || 0;
+        if (clicks > 0) {
+          ctaEl.textContent = `Clicked ${clicks}× • ${formatRelativeTime(stats.lastCtaAt)}`;
+          ctaEl.className = 'mt-0.5 block font-medium text-emerald-300';
+        } else {
+          ctaEl.textContent = 'Not clicked yet';
+          ctaEl.className = 'mt-0.5 block font-medium text-cream/70';
+        }
+      }
+
+      const listEl = document.getElementById('vaEventsList');
+      if (listEl) {
+        const events = Array.isArray(stats.events) ? stats.events.slice(-6).reverse() : [];
+        const eventText = (ev) => {
+          if (ev.event === 'open') return 'Opened vendor brief';
+          if (ev.event === 'cta_confirm') return 'Clicked Confirm Appointment / Instruct';
+          if (ev.event === 'tab') {
+            const name = { overview: 'Overview', schools: 'Schools', transport: 'Transport', sales: 'Sold Comparables' }[ev.tab] || ev.tab;
+            return `Viewed ${name} tab`;
+          }
+          return ev.event || 'Activity';
+        };
+        listEl.innerHTML = events.length
+          ? events.map(ev => `<li class="flex items-center justify-between gap-2 border-b border-white/5 pb-1"><span>${escapeHtml(eventText(ev))}</span><span class="font-mono text-[10px] text-cream/45">${escapeHtml(formatRelativeTime(ev.at))}</span></li>`).join('')
+          : '<li class="text-cream/45 italic">No vendor events recorded for this link yet.</li>';
+      }
     }
 
     async function loadVendorStats(slug) {
@@ -1656,6 +1739,10 @@
           btn.disabled = false;
           btn.textContent = 'Request Founding Partner Pilot';
         }
+      });
+
+      document.getElementById('pvConfirmCta')?.addEventListener('click', () => {
+        if (activeShortSlug) trackVendorEvent(activeShortSlug, 'cta_confirm');
       });
 
       document.addEventListener('keydown', (e) => {
