@@ -46,7 +46,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://homehuntapp.co.uk/" },
-          { "@type": "ListItem", "position": 2, "name": "Guide", "item": "https://homehuntapp.co.uk/guide.html" }
+          { "@type": "ListItem", "position": 2, "name": "How It Works", "item": "https://homehuntapp.co.uk/guide.html" }
         ]
       },
       {
@@ -114,6 +114,8 @@
     .guide-card { transition: border-color 200ms ease, transform 200ms ease; }
     .guide-card:hover { border-color: rgba(185,154,112,0.55); transform: translateY(-2px); }
     .toc-link { transition: color 180ms ease, border-color 180ms ease; }
+    .hh-reveal { opacity: 0; transform: translateX(-22px); transition: opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .hh-reveal.hh-revealed { opacity: 1; transform: translate3d(0, 0, 0); }
   </style>
 </head>
 <body class="bg-obsidian text-cream antialiased selection:bg-burgundy selection:text-cream">
@@ -136,7 +138,7 @@
       </a>
       <nav aria-label="Primary Navigation" class="flex items-center gap-4 sm:gap-7 text-xs font-medium uppercase tracking-wider text-cream/80">
         <a href="/#platform" class="hidden md:inline hover:text-gold transition">Platform</a>
-        <a href="/guide.html" class="text-gold font-semibold" aria-current="page">Guide</a>
+        <a href="/guide.html" class="text-gold font-semibold" aria-current="page">How It Works</a>
         <a href="/#report-section" class="hidden sm:inline hover:text-gold transition">Sample Brief</a>
         <a href="/#pilot" class="rounded-full bg-burgundy px-4 py-2 text-cream hover:bg-burgundyDark transition">Request Pilot</a>
       </nav>
@@ -319,7 +321,7 @@
     <p class="mt-1">Find a home, not just a house. • homehuntapp.co.uk</p>
     <div class="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-cream/65">
       <a href="/" class="hover:text-gold transition">Home</a>
-      <a href="/guide.html" class="text-gold">Guide</a>
+      <a href="/guide.html" class="text-gold">How It Works</a>
       <a href="/about.html" class="hover:text-gold transition">About</a>
       <a href="/guides/pre-valuation-neighbourhood-brief.html" class="hover:text-gold transition">Pre-Valuation Guide</a>
       <a href="/guides/how-to-check-uk-flood-risk-and-epc-before-valuation.html" class="hover:text-gold transition">Flood &amp; EPC Guide</a>
@@ -328,5 +330,57 @@
       <a href="/terms.html" class="hover:text-gold transition">Terms</a>
     </div>
   </footer>
+  <script>
+    (function () {
+      const grids = document.querySelectorAll('main section .grid');
+      const targets = [];
+      grids.forEach((grid) => {
+        const cards = Array.from(grid.children);
+        if (cards.length === 3) {
+          cards.forEach((el, idx) => {
+            el.classList.add('hh-reveal');
+            el.style.transitionDelay = `${idx * 140}ms`;
+            targets.push(el);
+          });
+        }
+      });
+      if (!targets.length) return;
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        targets.forEach((el) => el.classList.add('hh-revealed'));
+        return;
+      }
+
+      const reveal = (el) => {
+        if (el.classList.contains('hh-revealed')) return;
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('hh-revealed')));
+      };
+
+      const checkVisible = () => {
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        targets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < vh * 0.92 && rect.bottom > 0) reveal(el);
+        });
+      };
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              reveal(entry.target);
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+        targets.forEach((el) => observer.observe(el));
+      }
+
+      window.addEventListener('scroll', checkVisible, { passive: true });
+      window.addEventListener('resize', checkVisible, { passive: true });
+      window.addEventListener('load', checkVisible, { once: true });
+      setTimeout(checkVisible, 120);
+    })();
+  </script>
 </body>
 </html>
