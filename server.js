@@ -36,12 +36,17 @@ if (process.env.PARTNER_CODES) {
 }
 
 const sessions = new Map();
-const PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
+const DATA_DIR = process.env.PREVAL_DATA_DIR || path.join(__dirname, 'data');
+const PILOT_LOG_FILE = path.join(DATA_DIR, 'pilot_requests.json');
+const LEGACY_PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
+const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
+const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
 
 function loadPilotRequests() {
+  const sourcePath = fs.existsSync(PILOT_LOG_FILE) ? PILOT_LOG_FILE : LEGACY_PILOT_LOG_FILE;
   try {
-    if (fs.existsSync(PILOT_LOG_FILE)) {
-      return JSON.parse(fs.readFileSync(PILOT_LOG_FILE, 'utf8'));
+    if (fs.existsSync(sourcePath)) {
+      return JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
     }
   } catch (err) {
     console.error('Could not read pilot_requests.json:', err.message);
@@ -49,14 +54,71 @@ function loadPilotRequests() {
   return [];
 }
 
+function writeJsonAtomic(filePath, value) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmpFile = `${filePath}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(value, null, 2), 'utf8');
+  fs.renameSync(tmpFile, filePath);
+}
+
 function savePilotRequest(entry) {
   const list = loadPilotRequests();
   list.push(entry);
   try {
-    fs.writeFileSync(PILOT_LOG_FILE, JSON.stringify(list, null, 2), 'utf8');
+    writeJsonAtomic(PILOT_LOG_FILE, list);
   } catch (err) {
     console.error('Could not write pilot_requests.json:', err.message);
   }
+}
+
+function loadSlugStore() {
+  try {
+    if (fs.existsSync(SLUG_STORE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SLUG_STORE_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (err) {
+    console.error('Could not read preval-slugs.json:', err.message);
+  }
+  return {};
+}
+
+function saveSlugStore(store) {
+  writeJsonAtomic(SLUG_STORE_FILE, store);
+}
+
+function sanitiseSlug(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+}
+
+function sanitisePrevalPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const cleanString = (val, maxLen) => (typeof val === 'string' ? val.trim().slice(0, maxLen) : '');
+  const cleanImageDataUrl = (val) => {
+    if (typeof val !== 'string' || !val) return '';
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(val)) return '';
+    return val.length <= 1_800_000 ? val : '';
+  };
+  const rawColor = cleanString(payload.color, 16);
+  const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#6D1D2C';
+
+  return {
+    mode: 'preval',
+    postcode: cleanString(payload.postcode, 12).toUpperCase(),
+    agency: cleanString(payload.agency, 120),
+    color,
+    logo: cleanImageDataUrl(payload.logo),
+    agent: cleanString(payload.agent, 120),
+    role: cleanString(payload.role, 120),
+    appt: cleanString(payload.appt, 120),
+    phone: cleanString(payload.phone, 40),
+    email: cleanString(payload.email, 160),
+    pitch: cleanString(payload.pitch, 1200),
+    headshot: cleanImageDataUrl(payload.headshot),
+    savedAt: new Date().toISOString()
+  };
 }
 
 /**
@@ -183,6 +245,44 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/sample-report', (_req, res) => {
   res.json(SAMPLE_REPORT_NG18_5FH);
+});
+
+app.post('/api/preval/slug', (req, res) => {
+  const { slug, payload } = req.body || {};
+  const cleanPayload = sanitisePrevalPayload(payload);
+  if (!cleanPayload) {
+    return res.status(400).json({ error: 'Invalid Pre-Valuation payload.' });
+  }
+
+  let finalSlug = sanitiseSlug(slug);
+  if (!SLUG_REGEX.test(finalSlug)) {
+    finalSlug = `brief-${crypto.randomBytes(4).toString('hex')}`;
+  }
+
+  try {
+    const store = loadSlugStore();
+    store[finalSlug] = cleanPayload;
+    saveSlugStore(store);
+    return res.status(201).json({ ok: true, slug: finalSlug });
+  } catch (err) {
+    console.error('Failed to persist Pre-Valuation slug:', err.message);
+    return res.status(500).json({ error: 'Could not save short vendor link.' });
+  }
+});
+
+app.get('/api/preval/slug/:slug', (req, res) => {
+  const cleanSlug = sanitiseSlug(req.params.slug);
+  if (!SLUG_REGEX.test(cleanSlug)) {
+    return res.status(400).json({ error: 'Invalid vendor link slug.' });
+  }
+
+  const store = loadSlugStore();
+  const payload = store[cleanSlug];
+  if (!payload) {
+    return res.status(404).json({ error: 'Vendor link not found.' });
+  }
+
+  return res.json({ ok: true, slug: cleanSlug, payload });
 });
 
 app.post('/api/pilot-request', async (req, res) => {
@@ -326,6 +426,16 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     console.error('Report generation failed:', err);
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
+});
+
+// Clean JSON response when base64 logos/headshots exceed the 5mb body limit
+app.use((err, _req, res, next) => {
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    return res.status(413).json({
+      error: 'Logo or headshot is too large. Please use a smaller image.'
+    });
+  }
+  return next(err);
 });
 
 app.get('/{*splat}', (_req, res) => {
