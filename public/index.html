@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HomeHunt - Find a home, not just a house</title>
+  <meta name="description" content="Curated, AI-structured UK neighbourhood briefings for homebuyers and white-label Pre/Post-Valuation packs for estate agencies." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="HomeHunt" />
+  <meta property="og:title" content="HomeHunt — Neighbourhood Intelligence for UK Estate Agencies" />
+  <meta property="og:description" content="Bespoke Pre-Valuation & Post-Valuation neighbourhood briefs with live schools, OSRM drive times, sold comparables and EA flood/EPC checks." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HomeHunt — Neighbourhood Intelligence for UK Estate Agencies" />
+  <meta name="twitter:description" content="Bespoke Pre-Valuation & Post-Valuation neighbourhood briefs with live schools, OSRM drive times, sold comparables and EA flood/EPC checks." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%231C1917'/%3E%3Cpath d='M8 29L32 9L56 29' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M44 19V12H49.5V23.5' fill='%236D1D2C'/%3E%3Cpath d='M16 26.5V54M48 26.5V54' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M12.5 54H19.5M44.5 54H51.5' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M23 26V52M41 26V52M23 39H28M36 39H41' stroke='%236D1D2C' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='39' r='6' stroke='%23B99A70' stroke-width='2.8' fill='%231C1917'/%3E%3Cpath d='M36.3 43.3L41.5 48.5' stroke='%23B99A70' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -73,11 +81,7 @@
     .brand-accent-bg { background-color: var(--brand-accent); }
     .brand-accent-border { border-color: var(--brand-accent); }
 
-    /* Interactive Spotlight Cards */
-    .hh-spotlight {
-      position: relative;
-      overflow: hidden;
-    }
+    .hh-spotlight { position: relative; overflow: hidden; }
     .hh-spotlight::before {
       content: "";
       position: absolute;
@@ -87,20 +91,14 @@
       transition: opacity 0.35s ease;
       pointer-events: none;
     }
-    .hh-spotlight:hover::before {
-      opacity: 1;
-    }
+    .hh-spotlight:hover::before { opacity: 1; }
 
-    /* Tab Fade-Slide Transition */
     @keyframes hhTabEnter {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .hh-tab-enter {
-      animation: hhTabEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    }
+    .hh-tab-enter { animation: hhTabEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
 
-    /* Smooth Slide-Down Accordion for Pre-Valuation & Post-Valuation Banners */
     #preValuationBanner {
       display: grid;
       grid-template-rows: 0fr;
@@ -121,11 +119,8 @@
       opacity: 1;
       border-bottom-width: 1px;
     }
-    #preValuationBanner.pv-open > .pv-inner {
-      transform: translateY(0);
-    }
+    #preValuationBanner.pv-open > .pv-inner { transform: translateY(0); }
 
-    /* Leaflet Dark Map & Pulsing Gold Pin */
     .leaflet-container { background: #141210; font-family: 'Inter', system-ui, sans-serif; }
     #briefMap .leaflet-tile-pane {
       filter: invert(92%) hue-rotate(180deg) saturate(45%) brightness(88%) contrast(105%);
@@ -148,30 +143,33 @@
     .hh-poi-school { background: #6D1D2C; }
     .hh-poi-transport { background: #B99A70; }
 
-    /* Print-Only Section Headings */
-    .print-section-heading {
-      display: none;
+    #copyToast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 10010;
+    }
+    #copyToast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
 
-    @page {
-      size: A4;
-      margin: 12mm;
-    }
+    .print-section-heading { display: none; }
+
+    @page { size: A4; margin: 12mm; }
 
     @media print {
       *, *::before, *::after {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      body {
-        background: #FFFFFF !important;
-        color: #1C1917 !important;
-      }
+      body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
-      #report-section {
-        padding: 0 !important;
-        background: #FFFFFF !important;
-      }
+      #report-section { padding: 0 !important; background: #FFFFFF !important; }
       .editorial-paper {
         box-shadow: none !important;
         border: 1px solid rgba(185, 154, 112, 0.35) !important;
@@ -190,14 +188,8 @@
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      #preValuationBanner.pv-open > .pv-inner {
-        transform: none !important;
-        overflow: visible !important;
-      }
-      .tab-panel {
-        display: block !important;
-        margin-top: 1.25rem !important;
-      }
+      #preValuationBanner.pv-open > .pv-inner { transform: none !important; overflow: visible !important; }
+      .tab-panel { display: block !important; margin-top: 1.25rem !important; }
       .print-section-heading {
         display: block !important;
         font-family: 'Inter', system-ui, sans-serif;
@@ -208,27 +200,12 @@
         color: #6D1D2C;
         margin-bottom: 0.65rem;
       }
-      #tab-schools {
-        break-before: page;
-        page-break-before: always;
-      }
-      #tab-overview,
-      #tab-schools,
-      #tab-transport,
-      #tab-sales,
-      #tab-checks,
-      table,
-      tr {
+      #tab-schools { break-before: page; page-break-before: always; }
+      #tab-overview, #tab-schools, #tab-transport, #tab-sales, #tab-checks, table, tr, #insiderNoteCard {
         break-inside: avoid;
         page-break-inside: avoid;
       }
-      thead {
-        display: table-header-group;
-      }
-      #insiderNoteCard {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
+      thead { display: table-header-group; }
     }
   </style>
 </head>
@@ -307,7 +284,7 @@
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
               <span class="text-cream/75">Vendor Tracking</span>
-              <span class="font-medium text-gold">Open Alerts Active</span>
+              <span class="font-medium text-gold">Open & CTA Alerts Active</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
               <span class="text-cream/75">White-Label Control</span>
@@ -344,7 +321,7 @@
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
           <h3 class="font-serif text-2xl text-cream">Instant Open Alerts</h3>
-          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Know the moment a vendor opens your brief and which sections they checked before your valuation appointment.</p>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Know the moment a vendor opens your brief, which tabs they checked, and when they click Confirm Appointment.</p>
         </div>
       </div>
     </div>
@@ -354,7 +331,10 @@
     <div class="mx-auto max-w-5xl">
       <div class="no-print mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-burgundy">Editorial Light-Theme Output</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-burgundy">Editorial Light-Theme Output</p>
+            <span id="viewModeBannerPill" class="rounded-full border border-gold/50 bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-obsidian">Sample Showcase</span>
+          </div>
           <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -438,10 +418,13 @@
                 <button type="button" id="studioModePostBtn" onclick="setPackMode('postval')" class="rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer">Post-Valuation</button>
               </div>
               <button type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">
-                Copy Short Vendor Link
+                Copy Short Link
+              </button>
+              <button type="button" onclick="copyWhatsAppMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
+                Copy WhatsApp
               </button>
               <button type="button" onclick="copyOutreachMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
-                Copy Outreach Message
+                Copy Email Outreach
               </button>
             </div>
           </div>
@@ -476,7 +459,6 @@
             <textarea id="outreachMessagePreview" rows="4" readonly class="w-full rounded-lg border border-gold/25 bg-black/30 px-3 py-2 text-xs leading-relaxed text-cream/90 focus:border-gold focus:outline-none"></textarea>
           </div>
 
-          <!-- Vendor Activity Log -->
           <div id="vendorActivityWrap" class="mt-4 pt-3 border-t border-gold/15 hidden">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Vendor Activity Log</p>
@@ -687,8 +669,6 @@
 
             <div id="tab-checks" class="tab-panel hidden space-y-5">
               <p class="print-section-heading">Checks & Risk (Live Feeds & Official Registers)</p>
-
-              <!-- Live Flood Alerts Card -->
               <div class="rounded-xl border border-gold/30 bg-white p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold/20 pb-3">
                   <div>
@@ -697,12 +677,9 @@
                   </div>
                   <span id="floodStatusBadge" class="rounded-full border border-gold/40 bg-cream px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-obsidian">Checking...</span>
                 </div>
-                <div id="floodAlertsBody" class="mt-4 text-sm text-obsidian/75">
-                  Loading real-time Environment Agency status...
-                </div>
+                <div id="floodAlertsBody" class="mt-4 text-sm text-obsidian/75">Loading real-time Environment Agency status...</div>
               </div>
 
-              <!-- Postcode EPC Summary Card -->
               <div class="rounded-xl border border-gold/30 bg-white p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gold/20 pb-3">
                   <div>
@@ -711,12 +688,9 @@
                   </div>
                   <span id="epcStatusBadge" class="rounded-full border border-gold/40 bg-cream px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-obsidian">Pending</span>
                 </div>
-                <div id="epcSummaryBody" class="mt-4 text-sm text-obsidian/75">
-                  Connects to the GOV.UK Developer API via <code>EPC_API_TOKEN</code> on your server.
-                </div>
+                <div id="epcSummaryBody" class="mt-4 text-sm text-obsidian/75">Connects to the GOV.UK Developer API via <code>EPC_API_TOKEN</code> on your server.</div>
               </div>
 
-              <!-- Official Property-Level Registers -->
               <div class="rounded-xl border border-gold/30 bg-cream/60 p-5">
                 <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian/60 mb-3">Verify Exact Property Records Before Exchange</p>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs font-semibold">
@@ -751,7 +725,7 @@
           </div>
 
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-gold/25 bg-cream/60 px-6 py-4 sm:px-10 text-[11px] text-obsidian/60">
-            <span>Prepared via <strong class="text-obsidian">HomeHunt</strong> • Find a home, not just a house.</span>
+            <span>Prepared via <a href="#pilot" class="font-semibold text-obsidian underline decoration-gold/70 hover:text-burgundy">HomeHunt</a> • Find a home, not just a house.</span>
             <span id="docFooterRight">homehuntapp.co.uk • Intelligence Report</span>
           </div>
         </article>
@@ -1301,9 +1275,11 @@
 
       let finalSlug = slug;
       try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (partnerToken) headers.Authorization = `Bearer ${partnerToken}`;
         const res = await fetch('/api/preval/slug', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ slug, payload })
         });
         if (res.ok) {
@@ -1490,6 +1466,18 @@
       );
     }
 
+    function buildWhatsAppMessage(customUrl) {
+      const agency = document.getElementById('customAgencyName')?.value.trim() || 'our team';
+      const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH').toUpperCase();
+      const shareUrl = customUrl || buildShareablePreValUrl();
+      const guide = document.getElementById('postInputGuidePrice')?.value.trim() || '£450,000 – £475,000';
+
+      if (packMode === 'postval') {
+        return `Hi there — thanks again for having ${agency} round today for ${pc}. Here's your personalised follow-up brief (guide price ${guide} + launch plan + local comparables):\n${shareUrl}`;
+      }
+      return `Hi there — ahead of our valuation visit at ${pc}, here's a quick neighbourhood brief prepared by ${agency} with local schools, drive times & sold comparables:\n${shareUrl}`;
+    }
+
     function syncOutreachTemplate(customUrl) {
       const box = document.getElementById('outreachMessagePreview');
       const label = document.getElementById('outreachLabel');
@@ -1500,6 +1488,18 @@
       }
       if (!box) return;
       box.value = buildOutreachMessage(customUrl);
+    }
+
+    async function copyWhatsAppMessage() {
+      const shortUrl = await persistShortPreValLink();
+      const msg = buildWhatsAppMessage(shortUrl);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg)
+          .then(() => showToast('WhatsApp message copied ✓'))
+          .catch(() => prompt('Copy this WhatsApp message:', msg));
+      } else {
+        prompt('Copy this WhatsApp message:', msg);
+      }
     }
 
     async function copyOutreachMessage() {
@@ -1541,6 +1541,11 @@
             const studioInput = document.getElementById('studioPostcodeInput');
             if (heroInput) heroInput.value = stored.postcode;
             if (studioInput) studioInput.value = stored.postcode;
+          }
+          const pill = document.getElementById('viewModeBannerPill');
+          if (pill) {
+            pill.textContent = stored.agency ? `Live Vendor Brief • ${stored.agency}` : 'Live Vendor Brief';
+            pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800';
           }
           const targetMode = (stored.packMode === 'postval' || stored.mode === 'postval') ? 'postval' : 'preval';
           setPackMode(targetMode, false);
@@ -1697,6 +1702,8 @@
           center: [numLat, numLng],
           zoom: 14,
           scrollWheelZoom: false,
+          dragging: !L.Browser.mobile,
+          tap: false,
           attributionControl: false
         });
 
@@ -2054,6 +2061,11 @@
 
         activeReport = adapted;
         renderReport(adapted);
+        const pill = document.getElementById('viewModeBannerPill');
+        if (pill) {
+          pill.textContent = 'Live Postcode Brief';
+          pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800';
+        }
         if (typeof data.remainingReports === 'number') {
           document.getElementById('remainingReportsBadge').textContent = `${data.remainingReports} pilot reports remaining`;
         }

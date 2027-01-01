@@ -12,10 +12,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: '5mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Lightweight security headers (zero extra dependencies)
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 
-// Public demo code removed; add/override codes anytime via PARTNER_CODES env var in Render
+app.use(express.json({ limit: '5mb' }));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+
 const DEFAULT_CODES = {
   'MANSFIELD-01': {
     agency: 'Mansfield Founding Branch',
@@ -38,8 +46,30 @@ const PILOT_LOG_FILE = path.join(DATA_DIR, 'pilot_requests.json');
 const LEGACY_PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
 const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
 const PARTNER_USAGE_FILE = path.join(DATA_DIR, 'partner-usage.json');
+const INDEX_HTML_PATH = path.join(__dirname, 'public', 'index.html');
 const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
 const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+const DAILY_REPORT_CAP = Math.max(1, Number(process.env.DAILY_REPORT_CAP) || 100);
+const REQUIRE_PARTNER_FOR_SLUG = process.env.REQUIRE_PARTNER_FOR_SLUG === 'true';
+
+let dailyReportCounter = { date: new Date().toISOString().slice(0, 10), count: 0 };
+function checkAndIncrementDailyCap() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (dailyReportCounter.date !== today) {
+    dailyReportCounter = { date: today, count: 0 };
+  }
+  if (dailyReportCounter.count >= DAILY_REPORT_CAP) return false;
+  dailyReportCounter.count += 1;
+  return true;
+}
+
+function escapeAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 function writeJsonAtomic(filePath, value) {
   const dir = path.dirname(filePath);
@@ -92,7 +122,6 @@ for (const [code, usedCount] of Object.entries(savedUsage)) {
 
 const sessions = new Map();
 
-// Simple in-memory IP rate limiter
 function createRateLimiter({ windowMs, max, message }) {
   const buckets = new Map();
   return (req, res, next) => {
@@ -192,7 +221,7 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
 
   const tracking = existingTracking && typeof existingTracking === 'object'
     ? existingTracking
-    : { views: 0, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {} };
+    : { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {}, events: [] };
 
   return {
     mode,
@@ -435,7 +464,9 @@ async function sendVendorOpenAlert({ slug, record, eventType, tab }) {
   if (!apiKey || !toEmail) return false;
 
   const packLabel = record.mode === 'postval' ? 'Post-Valuation Follow-Up' : 'Pre-Valuation Pack';
-  const subject = `Vendor Opened Brief: ${record.postcode || slug} (${record.agency || 'HomeHunt'})`;
+  const subject = eventType === 'cta_confirm'
+    ? `Vendor Clicked Confirm/Instruct: ${record.postcode || slug}`
+    : `Vendor Opened Brief: ${record.postcode || slug} (${record.agency || 'HomeHunt'})`;
   const lines = [
     `Valuer: ${record.agent || 'Partner'}`,
     `Agency: ${record.agency || 'HomeHunt Partner'}`,
@@ -443,6 +474,7 @@ async function sendVendorOpenAlert({ slug, record, eventType, tab }) {
     `Pack Mode: ${packLabel}`,
     `Event: ${eventType}${tab ? ` (${tab})` : ''}`,
     `Total Opens: ${record.tracking.views}`,
+    `Total Confirm Clicks: ${record.tracking.ctaClicks || 0}`,
     `Last Viewed: ${record.tracking.lastViewedAt}`,
     `Slug: ${slug}`
   ];
@@ -533,6 +565,11 @@ function requirePartnerAuth(req, res, next) {
   next();
 }
 
+function optionalPartnerForSlug(req, res, next) {
+  if (!REQUIRE_PARTNER_FOR_SLUG) return next();
+  return requirePartnerAuth(req, res, next);
+}
+
 function normalisePostcode(raw) {
   if (!raw || typeof raw !== 'string') return '';
   return raw.toUpperCase().replace(/\s+/g, '').trim();
@@ -544,7 +581,13 @@ function formatPostcode(compact) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'HomeHunt Intelligence API', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    service: 'HomeHunt Intelligence API',
+    dailyReportsUsed: dailyReportCounter.count,
+    dailyReportCap: DAILY_REPORT_CAP,
+    timestamp: new Date().toISOString()
+  });
 });
 
 app.get('/api/sample-report', async (_req, res) => {
@@ -563,7 +606,7 @@ app.get('/api/sample-report', async (_req, res) => {
   });
 });
 
-app.post('/api/preval/slug', slugCreateRateLimit, (req, res) => {
+app.post('/api/preval/slug', slugCreateRateLimit, optionalPartnerForSlug, (req, res) => {
   const { slug, payload } = req.body || {};
   const cleanSlugInput = sanitiseSlug(slug);
   const store = loadSlugStore();
@@ -616,14 +659,17 @@ app.get('/api/preval/slug/:slug/stats', requirePartnerAuth, (req, res) => {
     return res.status(404).json({ error: 'Vendor link not found.' });
   }
 
-  const tracking = record.tracking || { views: 0, firstViewedAt: null, lastViewedAt: null, sections: {} };
+  const tracking = record.tracking || { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, sections: {}, events: [] };
   return res.json({
     ok: true,
     slug: cleanSlug,
     views: tracking.views || 0,
+    ctaClicks: tracking.ctaClicks || 0,
+    lastCtaAt: tracking.lastCtaAt || null,
     firstViewedAt: tracking.firstViewedAt || null,
     lastViewedAt: tracking.lastViewedAt || null,
-    sections: tracking.sections || {}
+    sections: tracking.sections || {},
+    events: Array.isArray(tracking.events) ? tracking.events.slice(-20) : []
   });
 });
 
@@ -639,32 +685,45 @@ app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
     return res.status(404).json({ error: 'Vendor link not found.' });
   }
 
-  const eventType = req.body?.event === 'tab' ? 'tab' : 'open';
+  const rawEvent = req.body?.event;
+  const eventType = rawEvent === 'tab' ? 'tab' : (rawEvent === 'cta_confirm' ? 'cta_confirm' : 'open');
   const tab = typeof req.body?.tab === 'string' ? req.body.tab.slice(0, 32) : '';
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
 
-  record.tracking = record.tracking || { views: 0, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {} };
+  record.tracking = record.tracking || { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {}, events: [] };
   record.tracking.sections = record.tracking.sections || {};
+  record.tracking.events = Array.isArray(record.tracking.events) ? record.tracking.events : [];
 
   if (eventType === 'open') {
     record.tracking.views = (record.tracking.views || 0) + 1;
     if (!record.tracking.firstViewedAt) record.tracking.firstViewedAt = nowIso;
+    record.tracking.lastViewedAt = nowIso;
+  } else if (eventType === 'cta_confirm') {
+    record.tracking.ctaClicks = (record.tracking.ctaClicks || 0) + 1;
+    record.tracking.lastCtaAt = nowIso;
     record.tracking.lastViewedAt = nowIso;
   } else if (tab) {
     record.tracking.sections[tab] = (record.tracking.sections[tab] || 0) + 1;
     record.tracking.lastViewedAt = nowIso;
   }
 
+  record.tracking.events.push({ event: eventType, tab: tab || undefined, at: nowIso });
+  if (record.tracking.events.length > 50) {
+    record.tracking.events = record.tracking.events.slice(-50);
+  }
+
   const lastAlertMs = record.tracking.lastAlertSentAt ? new Date(record.tracking.lastAlertSentAt).getTime() : 0;
-  const shouldAlert = eventType === 'open' && (nowMs - lastAlertMs > ALERT_COOLDOWN_MS);
+  const shouldAlert =
+    (eventType === 'cta_confirm') ||
+    (eventType === 'open' && (nowMs - lastAlertMs > ALERT_COOLDOWN_MS));
 
   if (shouldAlert) {
     try {
       const sent = await sendVendorOpenAlert({ slug: cleanSlug, record, eventType, tab });
-      if (sent) record.tracking.lastAlertSentAt = nowIso;
+      if (sent && eventType === 'open') record.tracking.lastAlertSentAt = nowIso;
     } catch (err) {
-      console.error('Vendor open alert email failed:', err.message);
+      console.error('Vendor alert email failed:', err.message);
     }
   }
 
@@ -678,8 +737,11 @@ app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
     ok: true,
     alertSent: shouldAlert,
     views: record.tracking.views,
+    ctaClicks: record.tracking.ctaClicks || 0,
+    lastCtaAt: record.tracking.lastCtaAt || null,
     lastViewedAt: record.tracking.lastViewedAt,
-    sections: record.tracking.sections
+    sections: record.tracking.sections,
+    events: record.tracking.events.slice(-20)
   });
 });
 
@@ -776,6 +838,10 @@ app.post('/api/report/generate', reportRateLimit, requirePartnerAuth, async (req
     return res.status(429).json({ error: 'Pilot report allowance reached. Contact HomeHunt to expand your tier.' });
   }
 
+  if (!checkAndIncrementDailyCap()) {
+    return res.status(429).json({ error: 'Global daily generation cap reached. Please try again tomorrow.' });
+  }
+
   const formatted = formatPostcode(compact);
 
   try {
@@ -856,8 +922,39 @@ app.use((err, _req, res, next) => {
   return next(err);
 });
 
-app.get('/{*splat}', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+// Serve index.html with dynamic Open Graph / WhatsApp preview tags for ?p=<slug>
+app.get('/{*splat}', (req, res) => {
+  const rawSlug = typeof req.query?.p === 'string' ? sanitiseSlug(req.query.p) : '';
+  if (!rawSlug || !SLUG_REGEX.test(rawSlug)) {
+    return res.sendFile(INDEX_HTML_PATH);
+  }
+
+  try {
+    const store = loadSlugStore();
+    const record = store[rawSlug];
+    if (!record) return res.sendFile(INDEX_HTML_PATH);
+
+    const packLabel = record.mode === 'postval' ? 'Post-Valuation Follow-Up' : 'Pre-Valuation Neighbourhood Brief';
+    const agencyLabel = record.agency || 'HomeHunt Partner';
+    const postcodeLabel = record.postcode || '';
+    const ogTitle = `${packLabel}${postcodeLabel ? ` • ${postcodeLabel}` : ''} | ${agencyLabel}`;
+    const ogDesc = record.mode === 'postval' && record.guidePrice
+      ? `Prepared by ${agencyLabel}. Recommended guide price: ${record.guidePrice}. View local comparables, schools, transport and flood/EPC checks.`
+      : `Bespoke neighbourhood briefing prepared by ${agencyLabel} with local schools, drive times, sold comparables and live flood/EPC checks.`;
+
+    let html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+    html = html
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(ogTitle)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(ogDesc)}" />`)
+      .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeAttr(ogTitle)}" />`)
+      .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeAttr(ogDesc)}" />`);
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (err) {
+    console.warn('OG tag injection skipped:', err.message);
+    return res.sendFile(INDEX_HTML_PATH);
+  }
 });
 
 app.listen(PORT, () => {
