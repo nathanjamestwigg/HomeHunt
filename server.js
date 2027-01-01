@@ -123,6 +123,18 @@ const trackRateLimit = createRateLimiter({
   message: 'Tracking rate limit reached.'
 });
 
+const reportRateLimit = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 15,
+  message: 'Report generation rate limit reached. Please wait a few minutes before running more postcodes.'
+});
+
+const slugCreateRateLimit = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: 'Link creation rate limit reached. Please wait a few minutes and try again.'
+});
+
 function loadPilotRequests() {
   const sourcePath = fs.existsSync(PILOT_LOG_FILE) ? PILOT_LOG_FILE : LEGACY_PILOT_LOG_FILE;
   try {
@@ -203,6 +215,12 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
     savedAt: new Date().toISOString(),
     tracking
   };
+}
+
+function toPublicVendorPayload(record) {
+  if (!record || typeof record !== 'object') return null;
+  const { notifyEmail: _notifyEmail, tracking: _tracking, ...publicFields } = record;
+  return publicFields;
 }
 
 async function fetchFloodAlerts(lat, lng) {
@@ -545,7 +563,7 @@ app.get('/api/sample-report', async (_req, res) => {
   });
 });
 
-app.post('/api/preval/slug', (req, res) => {
+app.post('/api/preval/slug', slugCreateRateLimit, (req, res) => {
   const { slug, payload } = req.body || {};
   const cleanSlugInput = sanitiseSlug(slug);
   const store = loadSlugStore();
@@ -578,12 +596,12 @@ app.get('/api/preval/slug/:slug', (req, res) => {
   }
 
   const store = loadSlugStore();
-  const payload = store[cleanSlug];
-  if (!payload) {
+  const record = store[cleanSlug];
+  if (!record) {
     return res.status(404).json({ error: 'Vendor link not found.' });
   }
 
-  return res.json({ ok: true, slug: cleanSlug, payload });
+  return res.json({ ok: true, slug: cleanSlug, payload: toPublicVendorPayload(record) });
 });
 
 app.get('/api/preval/slug/:slug/stats', requirePartnerAuth, (req, res) => {
@@ -747,7 +765,7 @@ app.post('/api/partner/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
+app.post('/api/report/generate', reportRateLimit, requirePartnerAuth, async (req, res) => {
   const compact = normalisePostcode(req.body && req.body.postcode);
   if (compact.length < 5 || compact.length > 7) {
     return res.status(400).json({ error: 'Please enter a valid UK postcode (e.g. NG18 5FH or SW3 4LY).' });

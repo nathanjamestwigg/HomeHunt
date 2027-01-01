@@ -24,6 +24,13 @@
       color: var(--cream);
       overflow-x: hidden;
     }
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
     .hero-grid {
       background-image:
         radial-gradient(circle at 75% 30%, rgba(185, 154, 112, 0.12) 0%, transparent 45%),
@@ -394,23 +401,23 @@
 
         <div class="mt-4 grid gap-4 md:grid-cols-3">
           <div>
-            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Generate Any UK Postcode</label>
+            <label for="studioPostcodeInput" class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Generate Any UK Postcode</label>
             <div class="flex gap-2">
               <input id="studioPostcodeInput" type="text" placeholder="e.g. SW3 4LY" oninput="syncOutreachTemplate()" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs uppercase text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
               <button id="runReportBtn" type="button" onclick="generateLiveReport()" class="rounded-lg bg-burgundy px-3 py-2 text-xs font-semibold text-cream hover:bg-burgundyDark shrink-0 cursor-pointer">Run</button>
             </div>
           </div>
           <div>
-            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Name (White-Label)</label>
+            <label for="customAgencyName" class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Name (White-Label)</label>
             <input id="customAgencyName" type="text" placeholder="e.g. Savills Mansfield" oninput="applyWhiteLabel(); syncOutreachTemplate();" class="w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
           </div>
           <div class="flex gap-3">
             <div class="flex-1">
-              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Brand Colour</label>
+              <label for="customBrandColor" class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Brand Colour</label>
               <input id="customBrandColor" type="color" value="#6D1D2C" oninput="applyWhiteLabel()" class="h-8 w-full cursor-pointer rounded-lg border border-gold/30 bg-transparent p-0.5" />
             </div>
             <div class="flex-1">
-              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Logo</label>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-gold mb-1.5">Agency Logo</span>
               <label class="flex h-8 cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10">
                 Upload
                 <input id="customLogoUpload" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
@@ -502,7 +509,7 @@
                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div class="flex items-center gap-4">
                     <div class="relative shrink-0">
-                      <img id="pvAgentPhoto" src="" alt="Valuer" class="hidden h-16 w-16 rounded-full object-cover border-2 border-gold shadow-lg" />
+                      <img id="pvAgentPhoto" src="" alt="Valuer headshot" class="hidden h-16 w-16 rounded-full object-cover border-2 border-gold shadow-lg" />
                       <div id="pvAgentAvatarFallback" class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-gold bg-burgundy text-cream font-serif text-xl font-semibold">JB</div>
                     </div>
                     <div>
@@ -554,7 +561,7 @@
             <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div class="flex items-center gap-3">
-                  <img id="docAgencyLogo" src="" alt="" class="hidden h-9 w-auto object-contain" />
+                  <img id="docAgencyLogo" src="" alt="Agency logo" class="hidden h-9 w-auto object-contain" />
                   <p id="docAgencyBadge" class="text-[11px] font-semibold uppercase tracking-[0.22em] brand-accent-text">HomeHunt Reference Showcase</p>
                 </div>
                 <h3 id="docStreet" class="mt-2 font-serif text-4xl font-semibold text-obsidian sm:text-5xl">High Oakham Park</h3>
@@ -813,14 +820,14 @@
 
   <!-- Partner Access Backdrop & Decoupled Right-Edge Drawer -->
   <div id="partnerModal" onclick="if(event.target === this) closePartnerModal()" class="no-print fixed inset-0 z-[10002] hidden bg-black/65 opacity-0 pointer-events-none transition-opacity duration-300"></div>
-  <aside id="partnerDrawerPanel" aria-label="Partner Access Drawer" class="no-print fixed top-0 right-0 bottom-0 z-[10003] flex w-full max-w-[min(28rem,100vw)] flex-col justify-between overflow-y-auto border-l border-gold/25 bg-[#1C1917] p-6 sm:p-8 shadow-2xl translate-x-full transition-transform duration-300 ease-out" style="background-color:#1C1917;">
+  <aside id="partnerDrawerPanel" role="dialog" aria-modal="true" aria-labelledby="partnerDrawerTitle" class="no-print fixed top-0 right-0 bottom-0 z-[10003] flex w-full max-w-[min(28rem,100vw)] flex-col justify-between overflow-y-auto border-l border-gold/25 bg-[#1C1917] p-6 sm:p-8 shadow-2xl translate-x-full transition-transform duration-300 ease-out" style="background-color:#1C1917;">
     <div>
       <div class="flex items-start justify-between">
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold">Invite-Only Studio</p>
-          <h3 class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
+          <h3 id="partnerDrawerTitle" class="mt-1 font-serif text-3xl text-cream">Partner Access</h3>
         </div>
-        <button type="button" onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
+        <button type="button" aria-label="Close Partner Access drawer" onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
       </div>
       <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s Partner Access Code to unlock the full Partner Studio, white-label branding, unwatermarked PDF exports, live postcode briefs, and vendor open alerts.</p>
       <form id="partnerLoginForm" class="mt-6 space-y-4">
@@ -835,7 +842,7 @@
   </aside>
 
   <!-- Copy-to-Clipboard Toast -->
-  <div id="copyToast" class="no-print rounded-full border border-gold/40 bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-xl">
+  <div id="copyToast" role="status" aria-live="polite" class="no-print rounded-full border border-gold/40 bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-xl">
     Copied coordinates ✓
   </div>
 
@@ -1173,6 +1180,7 @@
         const logoImg = document.getElementById('docAgencyLogo');
         if (logoImg) {
           logoImg.src = p.logo;
+          logoImg.alt = p.agency ? `${p.agency} logo` : 'Agency logo';
           logoImg.classList.remove('hidden');
         }
       }
@@ -1182,6 +1190,7 @@
         const fallback = document.getElementById('pvAgentAvatarFallback');
         if (photoImg) {
           photoImg.src = p.headshot;
+          photoImg.alt = p.agent ? `${p.agent} headshot` : 'Valuer headshot';
           photoImg.classList.remove('hidden');
         }
         if (fallback) fallback.classList.add('hidden');
@@ -1240,9 +1249,9 @@
       const colorEl = document.getElementById('customBrandColor');
       if (colorEl) colorEl.value = '#6D1D2C';
       const logoImg = document.getElementById('docAgencyLogo');
-      if (logoImg) { logoImg.src = ''; logoImg.classList.add('hidden'); }
+      if (logoImg) { logoImg.src = ''; logoImg.alt = 'Agency logo'; logoImg.classList.add('hidden'); }
       const photoImg = document.getElementById('pvAgentPhoto');
-      if (photoImg) { photoImg.src = ''; photoImg.classList.add('hidden'); }
+      if (photoImg) { photoImg.src = ''; photoImg.alt = 'Valuer headshot'; photoImg.classList.add('hidden'); }
       const fallback = document.getElementById('pvAgentAvatarFallback');
       if (fallback) fallback.classList.remove('hidden');
       applyWhiteLabel();
@@ -1611,7 +1620,9 @@
       reader.onload = (e) => {
         customAgentHeadshotDataUrl = e.target.result;
         const img = document.getElementById('pvAgentPhoto');
+        const agentName = document.getElementById('pvInputName')?.value.trim();
         img.src = e.target.result;
+        img.alt = agentName ? `${agentName} headshot` : 'Valuer headshot';
         img.classList.remove('hidden');
         document.getElementById('pvAgentAvatarFallback').classList.add('hidden');
       };
@@ -2262,7 +2273,9 @@
       reader.onload = (e) => {
         customAgencyLogoDataUrl = e.target.result;
         const img = document.getElementById('docAgencyLogo');
+        const agencyName = document.getElementById('customAgencyName')?.value.trim();
         img.src = e.target.result;
+        img.alt = agencyName ? `${agencyName} logo` : 'Agency logo';
         img.classList.remove('hidden');
       };
       reader.readAsDataURL(file);
