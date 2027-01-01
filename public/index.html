@@ -26,19 +26,6 @@
       --alabaster: #FAF8F4;
       --brand-accent: #6D1D2C;
     }
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: var(--obsidian);
-      color: var(--cream);
-      overflow-x: hidden;
-    }
-    a:focus-visible,
-    button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible {
-      outline: 2px solid var(--gold);
-      outline-offset: 2px;
-    }
     .hero-grid {
       background-image:
         radial-gradient(circle at 75% 30%, rgba(185, 154, 112, 0.12) 0%, transparent 45%),
@@ -243,7 +230,7 @@
     })();
   </script>
 
-  <header class="no-print fixed top-0 left-0 right-0 z-40 border-b border-gold/15 bg-obsidian/90 backdrop-blur-md">
+  <header class="no-print">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
       <a href="#top" onclick="scrollToTop(event)" class="flex items-center gap-3">
         <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="HomeHunt Logo">
@@ -968,6 +955,67 @@
     let undoTimer = null;
     let splashSettledPromise = null;
 
+    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB raw input cap
+    const MAX_DATAURL_CHARS = 350_000; // ~260 KB base64 cap per image for localStorage safety
+
+    function sanitizeTelHref(phone) {
+      const cleaned = String(phone || '').trim().replace(/[^\d+]/g, '');
+      const normalized = cleaned.startsWith('+')
+        ? '+' + cleaned.slice(1).replace(/\+/g, '')
+        : cleaned.replace(/\+/g, '');
+      return normalized ? `tel:${normalized}` : '#';
+    }
+
+    function downscaleImageFile(file, { maxDim = 480, quality = 0.82, preserveAlpha = false } = {}) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          reject(new Error('Please select a valid image file.'));
+          return;
+        }
+        if (file.size > MAX_UPLOAD_BYTES) {
+          reject(new Error('Image is too large (max 5 MB).'));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Could not decode image file.'));
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height, 1));
+            const width = Math.max(1, Math.round(img.width * scale));
+            const height = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              reject(new Error('Canvas compression unavailable.'));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const mime = preserveAlpha
+              ? (file.type === 'image/png' || file.type === 'image/webp' ? 'image/webp' : 'image/jpeg')
+              : 'image/jpeg';
+
+            let dataUrl = canvas.toDataURL(mime, quality);
+            if (dataUrl.length > MAX_DATAURL_CHARS && mime !== 'image/png') {
+              dataUrl = canvas.toDataURL(mime, 0.65);
+            }
+            if (dataUrl.length > MAX_DATAURL_CHARS) {
+              reject(new Error('Image is still too large after resizing. Try a simpler image.'));
+              return;
+            }
+            resolve(dataUrl);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function scrollToTop(event) {
       if (event) event.preventDefault();
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1480,7 +1528,7 @@
         updatePresetStatusLabel(payload);
         showToast('Branch preset saved ✓');
       } catch (_err) {
-        showToast('Preset too large (try smaller images)');
+        showToast('Storage full — try smaller logo/headshot images.');
       }
     }
 
@@ -1713,7 +1761,7 @@
 
       const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'HH';
       document.getElementById('pvAgentAvatarFallback').textContent = initials;
-      document.getElementById('pvCallCta').href = `tel:${phone.replace(/\s+/g, '')}`;
+      document.getElementById('pvCallCta').href = sanitizeTelHref(phone);
       syncOutreachTemplate();
     }
 
@@ -1913,20 +1961,23 @@
       syncOutreachTemplate();
     }
 
-    function handleAgentHeadshot(event) {
-      const file = event.target.files[0];
+    async function handleAgentHeadshot(event) {
+      const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        customAgentHeadshotDataUrl = e.target.result;
+      try {
+        const dataUrl = await downscaleImageFile(file, { maxDim: 256, quality: 0.82, preserveAlpha: false });
+        customAgentHeadshotDataUrl = dataUrl;
         const img = document.getElementById('pvAgentPhoto');
         const agentName = document.getElementById('pvInputName')?.value.trim();
-        img.src = e.target.result;
+        img.src = dataUrl;
         img.alt = agentName ? `${agentName} headshot` : 'Valuer headshot';
         img.classList.remove('hidden');
         document.getElementById('pvAgentAvatarFallback').classList.add('hidden');
-      };
-      reader.readAsDataURL(file);
+        showToast('Headshot resized & ready ✓');
+      } catch (err) {
+        showToast(err.message || 'Could not process headshot.');
+        event.target.value = '';
+      }
     }
 
     function resetMapToPostcode() {
@@ -2760,19 +2811,22 @@
       updateTabIndicator();
     }
 
-    function handleLogoUpload(event) {
-      const file = event.target.files[0];
+    async function handleLogoUpload(event) {
+      const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        customAgencyLogoDataUrl = e.target.result;
+      try {
+        const dataUrl = await downscaleImageFile(file, { maxDim: 480, quality: 0.85, preserveAlpha: true });
+        customAgencyLogoDataUrl = dataUrl;
         const img = document.getElementById('docAgencyLogo');
         const agencyName = document.getElementById('customAgencyName')?.value.trim();
-        img.src = e.target.result;
+        img.src = dataUrl;
         img.alt = agencyName ? `${agencyName} logo` : 'Agency logo';
         img.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+        showToast('Logo resized & ready ✓');
+      } catch (err) {
+        showToast(err.message || 'Could not process logo.');
+        event.target.value = '';
+      }
     }
 
     function syncInsiderNote() {

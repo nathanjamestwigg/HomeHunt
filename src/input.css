@@ -20,6 +20,7 @@
 
   body {
     padding-top: 73px;
+    font-family: var(--font-sans);
     background-color: #141210;
     color: #F5F0E8;
     background-image:
@@ -68,7 +69,7 @@
     animation-timeline: scroll(root);
   }
 
-  /* Frosted-glass fixed top navigation (header only, no inner nav box) */
+  /* Frosted-glass fixed top navigation (single source of truth) */
   header {
     position: fixed;
     top: 0;
@@ -108,6 +109,14 @@
   nav a:hover,
   header a:hover {
     color: #D4BE9B;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #B99A70;
+    outline-offset: 2px;
   }
 
   input:focus-visible,
