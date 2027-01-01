@@ -22,6 +22,13 @@ const DEFAULT_CODES = {
     used: 0,
     expiresAt: '2027-06-30T23:59:59Z',
     active: true
+  },
+  'HH-FOUNDER-TEST': {
+    agency: 'HomeHunt Founder Test Lab',
+    limit: 999999,
+    used: 0,
+    expiresAt: '2030-12-31T23:59:59Z',
+    active: true
   }
 };
 
@@ -227,7 +234,6 @@ const SAMPLE_REPORT_NG18_5FH = {
   street: 'High Oakham Park',
   town: 'Mansfield',
   county: 'Nottinghamshire',
-  district: 'Mansfield District Council',
   ward: 'Lindhurst',
   coordinates: { lat: 53.126248, lng: -1.197439, easting: 453697, northing: 359120, osGrid: 'SK537591' },
   roadProfile: {

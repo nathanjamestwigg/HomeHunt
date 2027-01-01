@@ -324,7 +324,7 @@
         <a href="#pilot" class="hover:text-gold transition">Founding Pilot</a>
       </nav>
       <div class="flex items-center gap-3">
-        <button id="partnerBtn" onclick="openPartnerModal()" class="rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian">Partner Access</button>
+        <button id="partnerBtn" onclick="openPartnerModal()" class="rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">Partner Access</button>
         <a href="#pilot" class="hidden sm:inline-flex rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream transition hover:bg-burgundyDark">Request Pilot</a>
       </div>
     </div>
@@ -346,10 +346,10 @@
         <div class="glass-dark rounded-2xl p-2 sm:p-2.5 max-w-xl shadow-2xl">
           <form id="heroPostcodeForm" class="flex flex-col sm:flex-row gap-2">
             <input id="heroPostcodeInput" type="text" value="NG18 5FH" placeholder="Enter UK postcode (e.g. NG18 5FH)" class="flex-1 rounded-xl bg-transparent px-4 py-3 text-sm font-medium uppercase tracking-wider text-cream placeholder:text-cream/40 focus:outline-none focus:ring-1 focus:ring-gold/50" />
-            <button type="submit" class="rounded-xl bg-burgundy px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-cream transition hover:bg-burgundyDark shrink-0">View Brief →</button>
+            <button type="submit" class="rounded-xl bg-burgundy px-6 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-cream transition hover:bg-burgundyDark shrink-0 cursor-pointer">View Brief →</button>
           </form>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[11px] text-cream/55">
-            <span>Public showcase unlocked: <button type="button" onclick="scrollToSample()" class="text-gold underline hover:text-goldLight">NG18 5FH (High Oakham Park)</button></span>
+            <span>Public showcase unlocked: <button type="button" onclick="scrollToSample()" class="text-gold underline hover:text-goldLight cursor-pointer">NG18 5FH (High Oakham Park)</button></span>
             <span id="heroGateLabel">Other postcodes require Partner Code</span>
           </div>
         </div>
@@ -384,7 +384,7 @@
           </div>
           <div class="mt-6 flex items-center justify-between pt-4 border-t border-gold/15 text-xs text-cream/60">
             <span>Built in the UK for estate agencies</span>
-            <button onclick="openPartnerModal()" class="text-gold hover:underline font-medium">Unlock Studio →</button>
+            <button onclick="openPartnerModal()" class="text-gold hover:underline font-medium cursor-pointer">Unlock Studio →</button>
           </div>
         </div>
       </div>
@@ -808,7 +808,7 @@
           </div>
           <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
         </div>
-        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre- & Post-Valuation Packs, unwatermarked PDF exports, open tracking alerts, and custom Insider Notes.</p>
+        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s Partner Access Code to unlock the full Partner Studio, white-label branding, unwatermarked PDF exports, live postcode briefs, and vendor open alerts.</p>
         <form id="partnerLoginForm" class="mt-6 space-y-4">
           <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
           <p id="partnerError" class="hidden text-xs text-red-400"></p>
@@ -873,6 +873,7 @@
     ];
 
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
+    let pendingPartnerAction = null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
     let briefMap = null;
     let briefMarker = null;
@@ -1695,6 +1696,11 @@
           unlockPartnerUI(data.agency, data.remainingReports);
           loadBranchPreset(false);
           closePartnerModal();
+          const nextAction = pendingPartnerAction;
+          pendingPartnerAction = null;
+          if (nextAction) {
+            setTimeout(() => runUnlockedAction(nextAction), 250);
+          }
         } catch (err) {
           errEl.textContent = err.message;
           errEl.classList.remove('hidden');
@@ -2003,17 +2009,32 @@
       location.reload();
     }
 
-    function handleGatedAction(action) {
-      if (!partnerToken) { openPartnerModal(); return; }
-      if (action === 'export') window.print();
-      else if (action === 'note') {
+    function runUnlockedAction(action) {
+      if (action === 'export') {
+        window.print();
+      } else if (action === 'note') {
         const editor = document.getElementById('insiderNoteEditor');
-        editor.classList.toggle('hidden');
-        if (!editor.classList.contains('hidden')) editor.focus();
+        editor.classList.remove('hidden');
+        editor.focus();
       } else if (action === 'branding') {
-        document.getElementById('partnerStudioBar').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        document.getElementById('customAgencyName').focus();
+        const bar = document.getElementById('partnerStudioBar');
+        bar.classList.remove('hidden');
+        bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('customAgencyName')?.focus();
       }
+    }
+
+    function handleGatedAction(action) {
+      if (!partnerToken) {
+        const prompts = {
+          export: 'Enter your Partner Access Code to unlock and export a clean PDF.',
+          branding: 'Enter your Partner Access Code to open the White-Label Customiser.',
+          note: 'Enter your Partner Access Code to edit the Local Insider Note.'
+        };
+        openPartnerModal(prompts[action] || 'Enter your Partner Access Code to unlock the Studio.', action);
+        return;
+      }
+      runUnlockedAction(action);
     }
 
     function applyWhiteLabel() {
@@ -2075,7 +2096,8 @@
       if (activeShortSlug) trackVendorEvent(activeShortSlug, 'tab', tabId);
     }
 
-    function openPartnerModal(customHint) {
+    function openPartnerModal(customHint, action = null) {
+      pendingPartnerAction = action;
       const modal = document.getElementById('partnerModal');
       const errEl = document.getElementById('partnerError');
       if (customHint) { errEl.textContent = customHint; errEl.classList.remove('hidden'); }
