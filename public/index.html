@@ -423,7 +423,7 @@
             <span id="preValBtnLabel">Preview Pre-Valuation Pack</span>
           </button>
           <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy hover:text-burgundy cursor-pointer">
-            Copy Vendor Link
+            Copy Short Vendor Link
           </button>
           <button id="demoPreviewBtn" onclick="toggleDemoBranding()" class="inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
@@ -446,7 +446,12 @@
             <span id="activePartnerName" class="text-sm font-medium text-cream">Founding Partner</span>
             <span id="remainingReportsBadge" class="text-xs text-gold"></span>
           </div>
-          <button onclick="logoutPartner()" class="text-xs text-cream/60 hover:text-gold underline cursor-pointer">Lock Studio</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveBranchPreset()" class="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">Save Branch Preset</button>
+            <button type="button" onclick="loadBranchPreset(true)" class="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-cream/80 transition hover:border-gold hover:text-gold cursor-pointer">Load Preset</button>
+            <button type="button" onclick="clearBranchPreset()" class="rounded-full border border-white/15 bg-transparent px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-cream/55 transition hover:border-red-400/60 hover:text-red-300 cursor-pointer">Reset Preset</button>
+            <button onclick="logoutPartner()" class="ml-2 text-xs text-cream/60 hover:text-gold underline cursor-pointer">Lock Studio</button>
+          </div>
         </div>
 
         <div class="mt-4 grid gap-4 md:grid-cols-3">
@@ -479,10 +484,13 @@
         <!-- Pre-Valuation Pack Customiser Fields -->
         <div class="mt-5 pt-4 border-t border-gold/20">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Pre-Valuation Pack Details (Auto-updates the Pack Banner)</p>
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Pre-Valuation Pack Details (Auto-updates the Pack Banner)</p>
+              <p id="presetStatusLabel" class="mt-0.5 text-[10px] text-cream/55">No branch preset saved yet.</p>
+            </div>
             <div class="flex flex-wrap items-center gap-3">
               <button type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">
-                Copy Vendor Link
+                Copy Short Vendor Link
               </button>
               <button type="button" onclick="copyOutreachMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
                 Copy Outreach Message
@@ -501,11 +509,11 @@
               <input id="pvHeadshotUpload" type="file" accept="image/*" class="hidden" onchange="handleAgentHeadshot(event)" />
             </label>
           </div>
-          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note to the homeowner (2–3 sentences on why you know this street and what you'll cover at the valuation)..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
+          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note / default sign-off to the homeowner..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
 
           <!-- Auto-generated 3-Sentence Agency Outreach Message -->
           <div class="mt-4 pt-3 border-t border-gold/15">
-            <label for="outreachMessagePreview" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Link)</label>
+            <label for="outreachMessagePreview" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Short Link)</label>
             <textarea id="outreachMessagePreview" rows="4" readonly class="w-full rounded-lg border border-gold/25 bg-black/30 px-3 py-2 text-xs leading-relaxed text-cream/90 focus:border-gold focus:outline-none"></textarea>
           </div>
         </div>
@@ -807,6 +815,9 @@
         'Tucked off High Oakham Drive, High Oakham Park is one of Mansfield’s most discreet private addresses—combining elevated, leafy plots with a short walk to High Oakham Primary School and quick access down Nottingham Road toward the A60 and M1 corridor.'
     };
 
+    const PRESET_STORAGE_KEY = 'hh_branch_preset';
+    const SLUG_STORAGE_KEY = 'hh_preval_links';
+
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
     let briefMap = null;
@@ -817,6 +828,8 @@
     let baseMapCenter = { lat: 53.126248, lng: -1.197439, label: 'NG18 5FH • Mansfield' };
     let demoBrandingOn = false;
     let preValModeOn = false;
+    let customAgencyLogoDataUrl = '';
+    let customAgentHeadshotDataUrl = '';
 
     function showToast(message) {
       const toast = document.getElementById('copyToast');
@@ -871,6 +884,196 @@
       return { lat: baseLat + dLat, lng: baseLng + dLng };
     }
 
+    function collectPreValPayload() {
+      const postcode = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
+        .toUpperCase()
+        .replace(/\s+/g, '');
+      return {
+        mode: 'preval',
+        postcode,
+        agency: document.getElementById('customAgencyName')?.value.trim() || '',
+        color: document.getElementById('customBrandColor')?.value || '#6D1D2C',
+        logo: customAgencyLogoDataUrl || '',
+        agent: document.getElementById('pvInputName')?.value.trim() || '',
+        role: document.getElementById('pvInputRole')?.value.trim() || '',
+        appt: document.getElementById('pvInputAppt')?.value.trim() || '',
+        phone: document.getElementById('pvInputPhone')?.value.trim() || '',
+        email: document.getElementById('pvInputEmail')?.value.trim() || '',
+        pitch: document.getElementById('pvInputPitch')?.value.trim() || '',
+        headshot: customAgentHeadshotDataUrl || '',
+        savedAt: new Date().toISOString()
+      };
+    }
+
+    function hydratePreValPayload(p) {
+      if (!p || typeof p !== 'object') return;
+      if (p.agency && document.getElementById('customAgencyName')) {
+        document.getElementById('customAgencyName').value = p.agency;
+      }
+      if (p.color && document.getElementById('customBrandColor')) {
+        document.getElementById('customBrandColor').value = p.color;
+      }
+      applyWhiteLabel();
+
+      if (p.logo) {
+        customAgencyLogoDataUrl = p.logo;
+        const logoImg = document.getElementById('docAgencyLogo');
+        if (logoImg) {
+          logoImg.src = p.logo;
+          logoImg.classList.remove('hidden');
+        }
+      }
+      if (p.headshot) {
+        customAgentHeadshotDataUrl = p.headshot;
+        const photoImg = document.getElementById('pvAgentPhoto');
+        const fallback = document.getElementById('pvAgentAvatarFallback');
+        if (photoImg) {
+          photoImg.src = p.headshot;
+          photoImg.classList.remove('hidden');
+        }
+        if (fallback) fallback.classList.add('hidden');
+      }
+
+      if (p.agent != null && document.getElementById('pvInputName')) document.getElementById('pvInputName').value = p.agent;
+      if (p.role != null && document.getElementById('pvInputRole')) document.getElementById('pvInputRole').value = p.role;
+      if (p.appt != null && document.getElementById('pvInputAppt')) document.getElementById('pvInputAppt').value = p.appt;
+      if (p.phone != null && document.getElementById('pvInputPhone')) document.getElementById('pvInputPhone').value = p.phone;
+      if (p.email != null && document.getElementById('pvInputEmail')) document.getElementById('pvInputEmail').value = p.email;
+      if (p.pitch != null && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = p.pitch;
+
+      syncPreValFields();
+    }
+
+    function saveBranchPreset() {
+      const payload = collectPreValPayload();
+      delete payload.postcode;
+      delete payload.appt;
+      try {
+        localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(payload));
+        updatePresetStatusLabel(payload);
+        showToast('Branch preset saved ✓');
+      } catch (_err) {
+        showToast('Preset too large (try smaller images)');
+      }
+    }
+
+    function loadBranchPreset(notify = false) {
+      try {
+        const raw = localStorage.getItem(PRESET_STORAGE_KEY);
+        if (!raw) {
+          updatePresetStatusLabel(null);
+          if (notify) showToast('No saved preset found');
+          return;
+        }
+        const preset = JSON.parse(raw);
+        hydratePreValPayload(preset);
+        updatePresetStatusLabel(preset);
+        if (notify) showToast('Branch preset loaded ✓');
+      } catch (_err) {
+        if (notify) showToast('Could not load preset');
+      }
+    }
+
+    function clearBranchPreset() {
+      localStorage.removeItem(PRESET_STORAGE_KEY);
+      customAgencyLogoDataUrl = '';
+      customAgentHeadshotDataUrl = '';
+      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputPitch']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const colorEl = document.getElementById('customBrandColor');
+      if (colorEl) colorEl.value = '#6D1D2C';
+      const logoImg = document.getElementById('docAgencyLogo');
+      if (logoImg) { logoImg.src = ''; logoImg.classList.add('hidden'); }
+      const photoImg = document.getElementById('pvAgentPhoto');
+      if (photoImg) { photoImg.src = ''; photoImg.classList.add('hidden'); }
+      const fallback = document.getElementById('pvAgentAvatarFallback');
+      if (fallback) fallback.classList.remove('hidden');
+      applyWhiteLabel();
+      syncPreValFields();
+      updatePresetStatusLabel(null);
+      showToast('Branch preset cleared');
+    }
+
+    function updatePresetStatusLabel(preset) {
+      const label = document.getElementById('presetStatusLabel');
+      if (!label) return;
+      if (!preset) {
+        label.textContent = 'No branch preset saved yet.';
+        return;
+      }
+      const who = [preset.agency, preset.agent].filter(Boolean).join(' • ') || 'Saved branch defaults';
+      label.textContent = `Saved preset: ${who}`;
+    }
+
+    function generateShortSlug(postcode) {
+      const pcPart = String(postcode || 'brief').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'brief';
+      const randPart = Math.random().toString(36).slice(2, 7);
+      return `${pcPart}-${randPart}`;
+    }
+
+    function getLocalSlugMap() {
+      try {
+        return JSON.parse(localStorage.getItem(SLUG_STORAGE_KEY) || '{}');
+      } catch (_err) {
+        return {};
+      }
+    }
+
+    function saveSlugLocally(slug, payload) {
+      try {
+        const map = getLocalSlugMap();
+        map[slug] = payload;
+        localStorage.setItem(SLUG_STORAGE_KEY, JSON.stringify(map));
+      } catch (_err) {
+        // Ignore storage quota errors for large inline images
+      }
+    }
+
+    async function persistShortPreValLink() {
+      const payload = collectPreValPayload();
+      const slug = generateShortSlug(payload.postcode);
+
+      // Save locally for immediate reuse in this browser
+      saveSlugLocally(slug, payload);
+
+      // Optional server/KV persistence hook (falls back gracefully when endpoint is absent)
+      let finalSlug = slug;
+      try {
+        const res = await fetch('/api/preval/slug', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug, payload })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.slug) finalSlug = data.slug;
+        }
+      } catch (_err) {
+        // Offline / static deployment fallback uses local slug
+      }
+
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      url.searchParams.set('p', finalSlug);
+      return url.toString();
+    }
+
+    async function resolveShortSlug(slug) {
+      // Try server/KV endpoint first
+      try {
+        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && (data.payload || data.postcode)) return data.payload || data;
+        }
+      } catch (_err) {
+        // Fallback to localStorage
+      }
+      const map = getLocalSlugMap();
+      return map[slug] || null;
+    }
+
     function togglePreValuationMode() {
       preValModeOn = !preValModeOn;
       const banner = document.getElementById('preValuationBanner');
@@ -914,42 +1117,30 @@
       syncOutreachTemplate();
     }
 
-    function buildShareablePreValUrl() {
+    function buildShareablePreValUrl(shortSlug) {
       const url = new URL(window.location.href);
       url.search = '';
       url.hash = '';
-      url.searchParams.set('mode', 'preval');
-
+      if (shortSlug) {
+        url.searchParams.set('p', shortSlug);
+        return url.toString();
+      }
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
         .toUpperCase()
         .replace(/\s+/g, '');
+      url.searchParams.set('mode', 'preval');
       url.searchParams.set('postcode', pc);
-
       const agency = document.getElementById('customAgencyName')?.value.trim();
-      const agent = document.getElementById('pvInputName')?.value.trim();
-      const role = document.getElementById('pvInputRole')?.value.trim();
-      const appt = document.getElementById('pvInputAppt')?.value.trim();
-      const phone = document.getElementById('pvInputPhone')?.value.trim();
-      const email = document.getElementById('pvInputEmail')?.value.trim();
-      const pitch = document.getElementById('pvInputPitch')?.value.trim();
-
       if (agency) url.searchParams.set('agency', agency);
-      if (agent) url.searchParams.set('agent', agent);
-      if (role) url.searchParams.set('role', role);
-      if (appt) url.searchParams.set('appt', appt);
-      if (phone) url.searchParams.set('phone', phone);
-      if (email) url.searchParams.set('email', email);
-      if (pitch) url.searchParams.set('pitch', pitch);
-
       return url.toString();
     }
 
-    function buildOutreachMessage() {
+    function buildOutreachMessage(customUrl) {
       const rawName = document.getElementById('pvInputName')?.value.trim();
       const firstName = rawName ? rawName.split(/\s+/)[0] : 'there';
       const agency = document.getElementById('customAgencyName')?.value.trim() || 'your branch';
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH').toUpperCase();
-      const shareUrl = buildShareablePreValUrl();
+      const shareUrl = customUrl || buildShareablePreValUrl();
 
       return (
         `Hi ${firstName}, before your next valuation appointment in ${pc}, here’s a quick example of how a branded pre-valuation leave-behind looks for ${agency}—covering local schools, transport links, and street context before you even knock on the door: ${shareUrl}\n` +
@@ -958,37 +1149,66 @@
       );
     }
 
-    function syncOutreachTemplate() {
+    function syncOutreachTemplate(customUrl) {
       const box = document.getElementById('outreachMessagePreview');
       if (!box) return;
-      box.value = buildOutreachMessage();
+      box.value = buildOutreachMessage(customUrl);
     }
 
-    function copyOutreachMessage() {
-      const msg = buildOutreachMessage();
-      syncOutreachTemplate();
+    async function copyOutreachMessage() {
+      const shortUrl = await persistShortPreValLink();
+      const msg = buildOutreachMessage(shortUrl);
+      syncOutreachTemplate(shortUrl);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg)
-          .then(() => showToast('Outreach message copied ✓'))
+          .then(() => showToast('Outreach message copied with short link ✓'))
           .catch(() => prompt('Copy this outreach message:', msg));
       } else {
         prompt('Copy this outreach message:', msg);
       }
     }
 
-    function copyShareablePreValLink() {
-      const shareUrl = buildShareablePreValUrl();
+    async function copyShareablePreValLink() {
+      const shortUrl = await persistShortPreValLink();
+      syncOutreachTemplate(shortUrl);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl)
-          .then(() => showToast('Vendor link copied ✓'))
-          .catch(() => prompt('Copy this vendor link:', shareUrl));
+        navigator.clipboard.writeText(shortUrl)
+          .then(() => showToast('Short vendor link copied ✓'))
+          .catch(() => prompt('Copy this short vendor link:', shortUrl));
       } else {
-        prompt('Copy this vendor link:', shareUrl);
+        prompt('Copy this short vendor link:', shortUrl);
       }
     }
 
     async function applyUrlParams() {
       const params = new URLSearchParams(window.location.search);
+      const shortSlug = params.get('p');
+
+      if (shortSlug) {
+        const stored = await resolveShortSlug(shortSlug);
+        if (stored) {
+          hydratePreValPayload(stored);
+          if (stored.postcode) {
+            const heroInput = document.getElementById('heroPostcodeInput');
+            const studioInput = document.getElementById('studioPostcodeInput');
+            if (heroInput) heroInput.value = stored.postcode;
+            if (studioInput) studioInput.value = stored.postcode;
+          }
+          if (!preValModeOn) {
+            preValModeOn = true;
+            document.getElementById('preValuationBanner')?.classList.add('pv-open');
+            const label = document.getElementById('preValBtnLabel');
+            const dot = document.getElementById('preValDot');
+            if (label) label.textContent = 'Exit Pre-Valuation Pack';
+            if (dot) dot.style.backgroundColor = '#10B981';
+          }
+          setTimeout(() => {
+            document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 180);
+          return;
+        }
+      }
+
       const mode = (params.get('mode') || '').toLowerCase();
       const rawPostcode = (params.get('postcode') || '').trim();
       const normalizedPostcode = rawPostcode.toUpperCase().replace(/\s+/g, '');
@@ -1058,6 +1278,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
+        customAgentHeadshotDataUrl = e.target.result;
         const img = document.getElementById('pvAgentPhoto');
         img.src = e.target.result;
         img.classList.remove('hidden');
@@ -1236,6 +1457,7 @@
       syncOutreachTemplate();
       await loadSampleReport();
       if (partnerToken) await verifyExistingSession();
+      loadBranchPreset(false);
       wireEvents();
       wireMicroInteractions();
       await applyUrlParams();
@@ -1296,6 +1518,7 @@
           partnerToken = data.token;
           localStorage.setItem('hh_partner_token', partnerToken);
           unlockPartnerUI(data.agency, data.remainingReports);
+          loadBranchPreset(false);
           closePartnerModal();
         } catch (err) {
           errEl.textContent = err.message;
@@ -1636,6 +1859,7 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
+        customAgencyLogoDataUrl = e.target.result;
         const img = document.getElementById('docAgencyLogo');
         img.src = e.target.result;
         img.classList.remove('hidden');
