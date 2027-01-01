@@ -651,7 +651,7 @@
   }
 }
 
-/* Seller-scoped view: keep header branding & footer, hide marketing/studio chrome */
+/* Seller-scoped view: keep header branding & footer, hide marketing/partner chrome */
 body.vendor-view nav,
 body.vendor-view #partnerBtn,
 body.vendor-view a[href="#pilot"].hh-expand-btn,
@@ -659,12 +659,13 @@ body.vendor-view #platform,
 body.vendor-view #pilot,
 body.vendor-view #preValToggleBtn,
 body.vendor-view #postValToggleBtn,
-body.vendor-view #publicCopyVendorLinkBtn,
 body.vendor-view #demoPreviewBtn,
 body.vendor-view #toggleBrandingBtn,
 body.vendor-view #exportPdfBtn,
 body.vendor-view #editNoteBtn,
 body.vendor-view #partnerStudioBar,
+body.vendor-view #partnerModal,
+body.vendor-view #partnerDrawerPanel,
 body.vendor-view #heroPostcodeForm,
 body.vendor-view #heroGateLabel,
 body.vendor-view .hero-grid {

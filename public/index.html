@@ -212,6 +212,10 @@
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const qs = new URLSearchParams(location.search);
       const isVendor = qs.has('p') || qs.has('d');
+      if (isVendor) {
+        document.body.classList.add('vendor-view');
+        document.body.dataset.vendorScoped = '1';
+      }
       if (reduced || isVendor) {
         const el = document.getElementById('hhSplash');
         if (el) el.remove();
@@ -386,8 +390,8 @@
             <span id="postValDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
             <span id="postValBtnLabel">Preview Post-Valuation Follow-Up</span>
           </button>
-          <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy hover:text-burgundy cursor-pointer">
-            Copy Seller Brief Link
+          <button id="publicCopyVendorLinkBtn" type="button" onclick="copyCurrentOrNewSellerLink()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy hover:text-burgundy cursor-pointer">
+            Copy / Share Brief Link
           </button>
           <button id="demoPreviewBtn" type="button" onclick="toggleDemoBranding()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
@@ -575,6 +579,9 @@
                   <a id="pvCallCta" href="tel:01623000000" class="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-2 text-xs font-semibold text-cream hover:border-gold hover:text-gold">
                     Ask a Question
                   </a>
+                  <button type="button" onclick="copyCurrentOrNewSellerLink()" class="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-2 text-xs font-semibold text-gold hover:bg-gold hover:text-obsidian cursor-pointer">
+                    Share Brief Link
+                  </button>
                 </div>
               </div>
             </div>
@@ -943,6 +950,9 @@
       }
     }
 
+    const INITIAL_QS = new URLSearchParams(window.location.search);
+    const IS_SHARED_SELLER_LINK = INITIAL_QS.has('p') || INITIAL_QS.has('d');
+
     let partnerToken = safeStorageGet(localStorage, 'hh_partner_token') || null;
     let pendingPartnerAction = null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
@@ -955,7 +965,7 @@
     let baseMapCenter = { lat: 53.126248, lng: -1.197439, label: 'NG18 5FH • Mansfield' };
     let demoBrandingOn = false;
     let packMode = 'off';
-    let activeShortSlug = null;
+    let activeShortSlug = INITIAL_QS.get('p') || null;
     let customAgencyLogoDataUrl = '';
     let customAgentHeadshotDataUrl = '';
     let marketingPlanItems = [...DEFAULT_MARKETING_PLAN];
@@ -1098,7 +1108,7 @@
       toast.textContent = message;
       toast.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toast.classList.remove('show'), 2600);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2800);
     }
 
     function pushUndo(label, restoreFn) {
@@ -1498,7 +1508,7 @@
     async function trackVendorEvent(slug, event, tab = '') {
       if (!slug) return;
       const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
-      if (partnerToken && !isPreview) return;
+      if (partnerToken && !isPreview && !IS_SHARED_SELLER_LINK) return;
       try {
         const res = await fetchWithTimeout(`/api/preval/slug/${encodeURIComponent(slug)}/track`, {
           method: 'POST',
@@ -1709,26 +1719,22 @@
         serverSaved = false;
       }
 
-      const url = new URL(window.location.href);
-      url.search = '';
-      url.hash = '';
-
+      const origin = window.location.origin;
       if (serverSaved && finalSlug) {
         activeShortSlug = finalSlug;
         loadVendorStats(finalSlug);
-        url.searchParams.set('p', finalSlug);
-        return { url: url.toString(), serverSaved: true };
+        return { url: `${origin}/?p=${encodeURIComponent(finalSlug)}`, serverSaved: true };
       }
 
       const encoded = encodePayloadBase64Url(payload);
       if (encoded) {
-        url.searchParams.set('d', encoded);
-      } else {
-        url.searchParams.set('mode', payload.packMode);
-        url.searchParams.set('postcode', payload.postcode);
-        if (payload.agency) url.searchParams.set('agency', payload.agency);
+        return { url: `${origin}/?d=${encodeURIComponent(encoded)}`, serverSaved: false };
       }
-      return { url: url.toString(), serverSaved: false };
+      const fallbackUrl = new URL(`${origin}/`);
+      fallbackUrl.searchParams.set('mode', payload.packMode);
+      fallbackUrl.searchParams.set('postcode', payload.postcode);
+      if (payload.agency) fallbackUrl.searchParams.set('agency', payload.agency);
+      return { url: fallbackUrl.toString(), serverSaved: false };
     }
 
     async function resolveShortSlug(slug) {
@@ -1856,19 +1862,12 @@
     }
 
     function buildShareablePreValUrl(shortSlug) {
-      const url = new URL(window.location.href);
-      url.search = '';
-      url.hash = '';
-      if (shortSlug) {
-        url.searchParams.set('p', shortSlug);
-        return url.toString();
-      }
+      const origin = window.location.origin;
+      if (shortSlug) return `${origin}/?p=${encodeURIComponent(shortSlug)}`;
       const payload = collectPreValPayload();
       const encoded = encodePayloadBase64Url(payload);
-      if (encoded) {
-        url.searchParams.set('d', encoded);
-        return url.toString();
-      }
+      if (encoded) return `${origin}/?d=${encodeURIComponent(encoded)}`;
+      const url = new URL(`${origin}/`);
       url.searchParams.set('mode', packMode === 'postval' ? 'postval' : 'preval');
       url.searchParams.set('postcode', payload.postcode);
       if (payload.agency) url.searchParams.set('agency', payload.agency);
@@ -1880,7 +1879,7 @@
       const firstName = rawName ? rawName.split(/\s+/)[0] : 'there';
       const agency = document.getElementById('customAgencyName')?.value.trim() || 'your branch';
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH').toUpperCase();
-      const shareUrl = customUrl || buildShareablePreValUrl();
+      const shareUrl = customUrl || buildShareablePreValUrl(activeShortSlug);
       const guide = document.getElementById('postInputGuidePrice')?.value.trim() || '£450,000 – £475,000';
 
       if (packMode === 'postval') {
@@ -1901,7 +1900,7 @@
     function buildWhatsAppMessage(customUrl) {
       const agency = document.getElementById('customAgencyName')?.value.trim() || 'our team';
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH').toUpperCase();
-      const shareUrl = customUrl || buildShareablePreValUrl();
+      const shareUrl = customUrl || buildShareablePreValUrl(activeShortSlug);
       const guide = document.getElementById('postInputGuidePrice')?.value.trim() || '£450,000 – £475,000';
 
       if (packMode === 'postval') {
@@ -1922,6 +1921,27 @@
       box.value = buildOutreachMessage(customUrl);
     }
 
+    async function copyCurrentOrNewSellerLink() {
+      if (IS_SHARED_SELLER_LINK && (INITIAL_QS.get('p') || INITIAL_QS.get('d'))) {
+        const shareUrl = window.location.href;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: document.title, url: shareUrl });
+            return;
+          } catch (_e) {}
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl)
+            .then(() => showToast('Brief link copied — ready to forward ✓'))
+            .catch(() => prompt('Copy this brief link:', shareUrl));
+        } else {
+          prompt('Copy this brief link:', shareUrl);
+        }
+        return;
+      }
+      await copyShareablePreValLink();
+    }
+
     async function sharePreValOnWhatsApp() {
       const { url, serverSaved } = await persistShortPreValLink();
       const msg = buildWhatsAppMessage(url);
@@ -1937,7 +1957,7 @@
       if (!win) {
         window.location.href = waUrl;
       }
-      showToast(serverSaved ? 'WhatsApp link ready ✓' : 'WhatsApp link ready (fallback payload) ✓');
+      showToast(serverSaved ? 'WhatsApp link ready ✓' : 'WhatsApp link ready (fallback) ✓');
     }
 
     async function copyOutreachMessage() {
@@ -1966,16 +1986,20 @@
     }
 
     function activateSellerScopedView(stored) {
-      if (!partnerToken) {
-        document.body.classList.add('vendor-view');
-        document.body.dataset.vendorScoped = '1';
-      }
+      document.body.classList.add('vendor-view');
+      document.body.dataset.vendorScoped = '1';
       hydratePreValPayload(stored);
       if (stored.postcode) {
+        const displayPc = stored.postcode.length > 3 && !stored.postcode.includes(' ')
+          ? `${stored.postcode.slice(0, -3)} ${stored.postcode.slice(-3)}`
+          : stored.postcode;
         const heroInput = document.getElementById('heroPostcodeInput');
         const studioInput = document.getElementById('studioPostcodeInput');
-        if (heroInput) heroInput.value = stored.postcode;
-        if (studioInput) studioInput.value = stored.postcode;
+        if (heroInput) heroInput.value = displayPc;
+        if (studioInput) studioInput.value = displayPc;
+        document.getElementById('sectionPostcodeHeading').textContent = displayPc;
+        document.getElementById('docStreet').textContent = stored.agency ? `${displayPc} • ${stored.agency}` : displayPc;
+        document.getElementById('docSubtitle').textContent = `${displayPc} • Customised Seller Brief`;
       }
       const pill = document.getElementById('viewModeBannerPill');
       if (pill) {
@@ -1996,14 +2020,20 @@
         const stored = await resolveShortSlug(shortSlug);
         if (stored) {
           activateSellerScopedView(stored);
-          loadVendorStats(shortSlug);
           trackVendorEvent(shortSlug, 'open');
           setTimeout(() => {
             document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 180);
           return;
         }
-        showToast('Seller link expired or unavailable — showing showcase.');
+        document.body.classList.add('vendor-view');
+        const pill = document.getElementById('viewModeBannerPill');
+        if (pill) {
+          pill.textContent = 'Link Expired / Not Found';
+          pill.className = 'rounded-full border border-red-400/50 bg-red-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-800';
+        }
+        showToast('This seller brief link has expired or could not be found.');
+        return;
       }
 
       if (encodedPayload) {
@@ -2272,19 +2302,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      renderReport(FALLBACK_SAMPLE_REPORT);
       renderDndPlanList();
       syncPreValFields();
       syncOutreachTemplate();
       wireEvents();
       wireMicroInteractions();
       updateTabIndicator();
-      loadBranchPreset(false);
+      if (!IS_SHARED_SELLER_LINK) {
+        renderReport(FALLBACK_SAMPLE_REPORT);
+        loadBranchPreset(false);
+      }
 
       splashSettledPromise = runHomeHuntSplashReveal();
 
       void (async () => {
         await splashSettledPromise;
+        if (IS_SHARED_SELLER_LINK) {
+          await applyUrlParams();
+          return;
+        }
         await loadSampleReport();
         if (partnerToken) await verifyExistingSession();
         await applyUrlParams();
@@ -2321,12 +2357,10 @@
     function runHomeHuntSplashReveal(force = false) {
       const splash = document.getElementById('hhSplash');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const qs = new URLSearchParams(location.search);
-      const isVendorView = document.body.classList.contains('vendor-view') || qs.has('p') || qs.has('d');
       const seenKey = 'hh_splash_seen_v1';
 
       if (!splash) return Promise.resolve();
-      if (reduced || (!force && (isVendorView || safeStorageGet(sessionStorage, seenKey)))) {
+      if (reduced || (!force && (IS_SHARED_SELLER_LINK || safeStorageGet(sessionStorage, seenKey)))) {
         splash.remove();
         document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
         return Promise.resolve();
@@ -2989,6 +3023,7 @@
     }
 
     function openPartnerModal(customHint, action = null) {
+      if (document.body.classList.contains('vendor-view')) return;
       pendingPartnerAction = action;
       const modal = document.getElementById('partnerModal');
       const panel = document.getElementById('partnerDrawerPanel');
