@@ -84,16 +84,10 @@
       opacity: 1;
     }
 
-    /* Slide-in Platform Cards (Keyframes for reliable mobile/WebKit execution) */
+    /* Slide-in Platform Cards */
     @keyframes hhCardSlideIn {
-      from {
-        opacity: 0;
-        transform: translate3d(-32px, 0, 0);
-      }
-      to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-      }
+      from { opacity: 0; transform: translate3d(-32px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .hh-card-prep {
       opacity: 0;
@@ -120,7 +114,7 @@
       animation: hhTabEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Smooth Slide-Down Accordion for Pre-Valuation Banner */
+    /* Smooth Slide-Down Accordion for Pre-Valuation & Post-Valuation Banners */
     #preValuationBanner {
       display: grid;
       grid-template-rows: 0fr;
@@ -372,12 +366,12 @@
           </div>
           <div class="mt-5 space-y-3 text-sm">
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
-              <span class="text-cream/75">B2C Discovery Layer</span>
-              <span class="font-medium text-gold">Interactive Web Brief</span>
+              <span class="text-cream/75">Pre-Valuation Mode</span>
+              <span class="font-medium text-gold">Pre-Valuation Pack</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
-              <span class="text-cream/75">Valuation Pitch Mode</span>
-              <span class="font-medium text-cream">Pre-Valuation Pack</span>
+              <span class="text-cream/75">Post-Valuation Mode</span>
+              <span class="font-medium text-emerald-300">Follow-Up Proposal</span>
             </div>
             <div class="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 border border-white/5">
               <span class="text-cream/75">Reference Showcase</span>
@@ -408,7 +402,7 @@
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
           <h3 class="font-serif text-2xl text-cream">Win Valuation Pitches</h3>
-          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Leave vendors with a bespoke neighbourhood brief and Pre-Valuation Pack branded to your agency.</p>
+          <p class="mt-2.5 text-sm leading-relaxed text-cream/70">Send a Pre-Valuation Pack before you knock—and a branded Follow-Up Proposal with guide price and marketing plan after you visit.</p>
         </div>
         <div class="hh-spotlight rounded-2xl border border-gold/15 bg-obsidian p-7">
           <div class="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
@@ -432,9 +426,13 @@
           <h2 class="mt-1 font-serif text-3xl font-semibold text-obsidian sm:text-4xl">Interactive Sample Brief: <span id="sectionPostcodeHeading">NG18 5FH</span></h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="preValToggleBtn" onclick="togglePreValuationMode()" class="inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm transition hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
+          <button id="preValToggleBtn" onclick="setPackMode(packMode === 'preval' ? 'off' : 'preval')" class="inline-flex items-center gap-2 rounded-full border border-gold bg-obsidian px-4 py-2 text-xs font-semibold text-gold shadow-sm transition hover:bg-burgundy hover:border-burgundy hover:text-cream cursor-pointer">
             <span id="preValDot" class="h-2 w-2 rounded-full bg-gold"></span>
             <span id="preValBtnLabel">Preview Pre-Valuation Pack</span>
+          </button>
+          <button id="postValToggleBtn" onclick="setPackMode(packMode === 'postval' ? 'off' : 'postval')" class="inline-flex items-center gap-2 rounded-full border border-emerald-700/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-emerald-700 hover:bg-emerald-900 hover:text-cream cursor-pointer">
+            <span id="postValDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
+            <span id="postValBtnLabel">Preview Post-Valuation Follow-Up</span>
           </button>
           <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm transition hover:border-burgundy hover:text-burgundy cursor-pointer">
             Copy Short Vendor Link
@@ -495,27 +493,32 @@
           </div>
         </div>
 
-        <!-- Pre-Valuation Pack Customiser Fields -->
+        <!-- Valuation Pack Customiser Fields (Pre & Post Mode) -->
         <div class="mt-5 pt-4 border-t border-gold/20">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Pre-Valuation Pack Details (Auto-updates the Pack Banner)</p>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Valuation Pack Details (Auto-updates Banner & Short Link)</p>
               <p id="presetStatusLabel" class="mt-0.5 text-[10px] text-cream/55">No branch preset saved yet.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Mode Toggle inside Studio -->
+              <div class="inline-flex rounded-full border border-gold/35 bg-black/30 p-0.5 text-[10px] font-semibold uppercase tracking-wider">
+                <button type="button" id="studioModePreBtn" onclick="setPackMode('preval')" class="rounded-full px-3 py-1 bg-gold text-obsidian transition cursor-pointer">Pre-Valuation</button>
+                <button type="button" id="studioModePostBtn" onclick="setPackMode('postval')" class="rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer">Post-Valuation</button>
+              </div>
               <button type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">
                 Copy Short Vendor Link
               </button>
               <button type="button" onclick="copyOutreachMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
                 Copy Outreach Message
               </button>
-              <button type="button" onclick="if(!preValModeOn) togglePreValuationMode()" class="text-[11px] text-gold underline hover:text-cream cursor-pointer">Show Preview on Report</button>
             </div>
           </div>
+
           <div class="grid gap-3 md:grid-cols-3">
             <input id="pvInputName" type="text" placeholder="Valuer Name (e.g. James Bennett)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <input id="pvInputRole" type="text" placeholder="Role & Branch (e.g. Senior Valuer)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
-            <input id="pvInputAppt" type="text" placeholder="Appointment (e.g. Thu 14 Jan, 2:00 PM)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
+            <input id="pvInputAppt" type="text" placeholder="Appointment / Visit Date (e.g. Thu 14 Jan, 2:00 PM)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <input id="pvInputPhone" type="text" placeholder="Direct Phone (e.g. 01623 123456)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <input id="pvInputEmail" type="email" placeholder="Valuer Email (e.g. james@agency.co.uk)" oninput="syncPreValFields()" class="rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none" />
             <label class="flex h-[34px] cursor-pointer items-center justify-center rounded-lg border border-dashed border-gold/40 bg-white/5 text-[11px] text-gold hover:bg-white/10">
@@ -523,11 +526,21 @@
               <input id="pvHeadshotUpload" type="file" accept="image/*" class="hidden" onchange="handleAgentHeadshot(event)" />
             </label>
           </div>
-          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note / default sign-off to the homeowner..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
+          <textarea id="pvInputPitch" rows="2" placeholder="Personal pitch note / thank-you sign-off to the homeowner..." oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-gold/30 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"></textarea>
+
+          <!-- Post-Valuation Follow-Up Specific Fields -->
+          <div id="postValFieldsGroup" class="mt-4 pt-3 border-t border-emerald-500/25 hidden">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300 mb-2.5">Post-Valuation Follow-Up Details (Guide Price & Launch Plan)</p>
+            <div class="grid gap-3 md:grid-cols-2">
+              <input id="postInputGuidePrice" type="text" placeholder="Recommended Guide Price (e.g. £450,000 – £475,000)" oninput="syncPreValFields()" class="rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none" />
+              <input id="postInputHeading" type="text" placeholder="Follow-Up Note Label (e.g. Recommended Guide Price)" oninput="syncPreValFields()" class="rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none" />
+            </div>
+            <textarea id="postInputMarketingPlan" rows="3" placeholder="Launch & Marketing Plan (one bullet per line)&#10;Twilight photography, 4K walkthrough & floorplan&#10;Off-market preview to 42 registered buyers&#10;Full launch on Rightmove, Zoopla & local socials" oninput="syncPreValFields()" class="mt-3 w-full rounded-lg border border-emerald-500/35 bg-white/5 px-3 py-2 text-xs text-cream placeholder:text-cream/40 focus:border-emerald-400 focus:outline-none"></textarea>
+          </div>
 
           <!-- Auto-generated 3-Sentence Agency Outreach Message -->
           <div class="mt-4 pt-3 border-t border-gold/15">
-            <label for="outreachMessagePreview" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Short Link)</label>
+            <label for="outreachMessagePreview" id="outreachLabel" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Short Link)</label>
             <textarea id="outreachMessagePreview" rows="4" readonly class="w-full rounded-lg border border-gold/25 bg-black/30 px-3 py-2 text-xs leading-relaxed text-cream/90 focus:border-gold focus:outline-none"></textarea>
           </div>
         </div>
@@ -536,7 +549,7 @@
       <div id="editorialDocumentWrap">
         <article id="editorialDocument" class="editorial-paper watermark-overlay rounded-2xl border border-gold/40 overflow-hidden">
 
-          <!-- Pre-Valuation Pack Cover Banner (Smooth Slide-Down Accordion) -->
+          <!-- Pre-Valuation / Post-Valuation Pack Cover Banner (Smooth Slide-Down Accordion) -->
           <div id="preValuationBanner" class="border-gold/35 bg-obsidian text-cream">
             <div class="pv-inner">
               <div class="px-6 py-7 sm:px-10">
@@ -547,7 +560,7 @@
                       <div id="pvAgentAvatarFallback" class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-gold bg-burgundy text-cream font-serif text-xl font-semibold">JB</div>
                     </div>
                     <div>
-                      <span class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
+                      <span id="pvBadgeText" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
                         Pre-Valuation Brief
                       </span>
                       <h4 id="pvDisplayName" class="mt-1.5 font-serif text-2xl font-semibold text-cream">James Bennett</h4>
@@ -555,9 +568,26 @@
                     </div>
                   </div>
                   <div class="rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-left sm:text-right">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Scheduled Appraisal</p>
+                    <p id="pvRightBoxLabel" class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">Scheduled Appraisal</p>
                     <p id="pvDisplayAppt" class="mt-1 text-sm font-medium text-cream">Thursday 14th January • 2:00 PM</p>
                     <p id="pvDisplayContact" class="mt-0.5 text-[11px] text-cream/65">01623 000 000 • james@mayfairandco.co.uk</p>
+                  </div>
+                </div>
+
+                <!-- Post-Valuation Guide Price & Marketing Strategy Block (only visible in postval mode) -->
+                <div id="postValHighlightBox" class="mt-5 hidden rounded-xl border border-emerald-500/35 bg-emerald-950/35 p-5">
+                  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-emerald-500/20 pb-4">
+                    <div>
+                      <p id="postDisplayHeading" class="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Recommended Guide Price</p>
+                      <p id="postDisplayGuidePrice" class="mt-1 font-serif text-3xl font-semibold text-cream sm:text-4xl">£450,000 – £475,000</p>
+                    </div>
+                    <span class="self-start sm:self-center rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+                      Tailored Launch Strategy
+                    </span>
+                  </div>
+                  <div class="mt-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-2">Proposed Marketing & Next Steps</p>
+                    <ul id="postDisplayPlanList" class="grid gap-2 sm:grid-cols-2 text-xs text-cream/85"></ul>
                   </div>
                 </div>
 
@@ -775,7 +805,7 @@
           </div>
           <button onclick="closePartnerModal()" class="text-cream/50 hover:text-cream text-2xl leading-none cursor-pointer">×</button>
         </div>
-        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre-Valuation Packs, unwatermarked PDF exports, and custom Insider Notes.</p>
+        <p class="mt-4 text-xs leading-relaxed text-cream/70">Enter your agency’s private Partner Code to unlock live postcode generation, custom Pre- & Post-Valuation Packs, unwatermarked PDF exports, and custom Insider Notes.</p>
         <form id="partnerLoginForm" class="mt-6 space-y-4">
           <input id="partnerCodeInput" type="text" required placeholder="Enter partner code" class="w-full rounded-xl border border-gold/30 bg-white/5 px-4 py-3 text-sm uppercase tracking-widest text-cream placeholder:text-cream/35 focus:border-gold focus:outline-none" />
           <p id="partnerError" class="hidden text-xs text-red-400"></p>
@@ -832,6 +862,13 @@
     const PRESET_STORAGE_KEY = 'hh_branch_preset';
     const SLUG_STORAGE_KEY = 'hh_preval_links';
 
+    const DEFAULT_MARKETING_PLAN = [
+      'Editorial photography, twilight shots & detailed floorplan',
+      'Discreet preview to registered, proceedable local buyers',
+      'Premium launch across Rightmove, Zoopla & local socials',
+      'Dedicated viewing host & weekly vendor feedback call'
+    ];
+
     let partnerToken = localStorage.getItem('hh_partner_token') || null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
     let briefMap = null;
@@ -841,7 +878,7 @@
     let focusPopup = null;
     let baseMapCenter = { lat: 53.126248, lng: -1.197439, label: 'NG18 5FH • Mansfield' };
     let demoBrandingOn = false;
-    let preValModeOn = false;
+    let packMode = 'off'; // 'off' | 'preval' | 'postval'
     let customAgencyLogoDataUrl = '';
     let customAgentHeadshotDataUrl = '';
 
@@ -903,7 +940,8 @@
         .toUpperCase()
         .replace(/\s+/g, '');
       return {
-        mode: 'preval',
+        mode: packMode === 'postval' ? 'postval' : 'preval',
+        packMode: packMode === 'postval' ? 'postval' : 'preval',
         postcode,
         agency: document.getElementById('customAgencyName')?.value.trim() || '',
         color: document.getElementById('customBrandColor')?.value || '#6D1D2C',
@@ -914,6 +952,9 @@
         phone: document.getElementById('pvInputPhone')?.value.trim() || '',
         email: document.getElementById('pvInputEmail')?.value.trim() || '',
         pitch: document.getElementById('pvInputPitch')?.value.trim() || '',
+        guidePrice: document.getElementById('postInputGuidePrice')?.value.trim() || '',
+        postHeading: document.getElementById('postInputHeading')?.value.trim() || '',
+        marketingPlan: document.getElementById('postInputMarketingPlan')?.value.trim() || '',
         headshot: customAgentHeadshotDataUrl || '',
         savedAt: new Date().toISOString()
       };
@@ -954,6 +995,9 @@
       if (p.phone != null && document.getElementById('pvInputPhone')) document.getElementById('pvInputPhone').value = p.phone;
       if (p.email != null && document.getElementById('pvInputEmail')) document.getElementById('pvInputEmail').value = p.email;
       if (p.pitch != null && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = p.pitch;
+      if (p.guidePrice != null && document.getElementById('postInputGuidePrice')) document.getElementById('postInputGuidePrice').value = p.guidePrice;
+      if (p.postHeading != null && document.getElementById('postInputHeading')) document.getElementById('postInputHeading').value = p.postHeading;
+      if (p.marketingPlan != null && document.getElementById('postInputMarketingPlan')) document.getElementById('postInputMarketingPlan').value = p.marketingPlan;
 
       syncPreValFields();
     }
@@ -992,7 +1036,7 @@
       localStorage.removeItem(PRESET_STORAGE_KEY);
       customAgencyLogoDataUrl = '';
       customAgentHeadshotDataUrl = '';
-      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputPitch']
+      ['customAgencyName', 'pvInputName', 'pvInputRole', 'pvInputAppt', 'pvInputPhone', 'pvInputEmail', 'pvInputPitch', 'postInputGuidePrice', 'postInputHeading', 'postInputMarketingPlan']
         .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       const colorEl = document.getElementById('customBrandColor');
       if (colorEl) colorEl.value = '#6D1D2C';
@@ -1085,34 +1129,95 @@
       return map[slug] || null;
     }
 
-    function togglePreValuationMode() {
-      preValModeOn = !preValModeOn;
+    function setPackMode(mode, shouldScroll = true) {
+      packMode = mode; // 'off' | 'preval' | 'postval'
       const banner = document.getElementById('preValuationBanner');
-      const label = document.getElementById('preValBtnLabel');
-      const dot = document.getElementById('preValDot');
+      const preLabel = document.getElementById('preValBtnLabel');
+      const preDot = document.getElementById('preValDot');
+      const postLabel = document.getElementById('postValBtnLabel');
+      const postDot = document.getElementById('postValDot');
+      const postFieldsGroup = document.getElementById('postValFieldsGroup');
+      const postHighlightBox = document.getElementById('postValHighlightBox');
+      const studioPreBtn = document.getElementById('studioModePreBtn');
+      const studioPostBtn = document.getElementById('studioModePostBtn');
 
-      if (preValModeOn) {
-        banner.classList.add('pv-open');
-        label.textContent = 'Exit Pre-Valuation Pack';
-        dot.style.backgroundColor = '#10B981';
-        setTimeout(() => {
-          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 120);
-      } else {
+      if (mode === 'off') {
         banner.classList.remove('pv-open');
-        label.textContent = 'Preview Pre-Valuation Pack';
-        dot.style.backgroundColor = '#B99A70';
+        preLabel.textContent = 'Preview Pre-Valuation Pack';
+        preDot.style.backgroundColor = '#B99A70';
+        postLabel.textContent = 'Preview Post-Valuation Follow-Up';
+        postDot.style.backgroundColor = '#059669';
+        postFieldsGroup.classList.add('hidden');
+        postHighlightBox.classList.add('hidden');
+      } else if (mode === 'preval') {
+        banner.classList.add('pv-open');
+        preLabel.textContent = 'Exit Pre-Valuation Pack';
+        preDot.style.backgroundColor = '#10B981';
+        postLabel.textContent = 'Preview Post-Valuation Follow-Up';
+        postDot.style.backgroundColor = '#059669';
+        postFieldsGroup.classList.add('hidden');
+        postHighlightBox.classList.add('hidden');
+        if (studioPreBtn && studioPostBtn) {
+          studioPreBtn.className = 'rounded-full px-3 py-1 bg-gold text-obsidian transition cursor-pointer';
+          studioPostBtn.className = 'rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer';
+        }
+        if (shouldScroll) {
+          setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        }
+      } else if (mode === 'postval') {
+        banner.classList.add('pv-open');
+        preLabel.textContent = 'Preview Pre-Valuation Pack';
+        preDot.style.backgroundColor = '#B99A70';
+        postLabel.textContent = 'Exit Post-Valuation Follow-Up';
+        postDot.style.backgroundColor = '#10B981';
+        postFieldsGroup.classList.remove('hidden');
+        postHighlightBox.classList.remove('hidden');
+        if (studioPreBtn && studioPostBtn) {
+          studioPreBtn.className = 'rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer';
+          studioPostBtn.className = 'rounded-full px-3 py-1 bg-emerald-500 text-obsidian transition cursor-pointer';
+        }
+        if (shouldScroll) {
+          setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        }
       }
+
+      syncPreValFields();
     }
 
     function syncPreValFields() {
+      const isPost = packMode === 'postval';
       const name = document.getElementById('pvInputName')?.value.trim() || 'James Bennett';
       const role = document.getElementById('pvInputRole')?.value.trim() || 'Senior Valuer & Branch Manager';
-      const appt = document.getElementById('pvInputAppt')?.value.trim() || 'Thursday 14th January • 2:00 PM';
+      const appt = document.getElementById('pvInputAppt')?.value.trim() || (isPost ? 'Visited Thursday 14th January' : 'Thursday 14th January • 2:00 PM');
       const phone = document.getElementById('pvInputPhone')?.value.trim() || '01623 000 000';
       const email = document.getElementById('pvInputEmail')?.value.trim() || 'james@mayfairandco.co.uk';
-      const pitch = document.getElementById('pvInputPitch')?.value.trim() ||
+
+      const defaultPrePitch =
         'Ahead of our visit, I’ve prepared this bespoke neighbourhood brief covering recent sold comparables, school proximity, and micro-location insights specific to your street. We’ll walk through these figures together and discuss how to position your home for the strongest possible result.';
+      const defaultPostPitch =
+        'Thank you for welcoming me into your home today. Based on recent local comparables and strong buyer demand in your micro-location, I’ve summarised our recommended guide price and launch strategy below—ready to move whenever you are.';
+
+      const pitch = document.getElementById('pvInputPitch')?.value.trim() || (isPost ? defaultPostPitch : defaultPrePitch);
+
+      const badge = document.getElementById('pvBadgeText');
+      const rightLabel = document.getElementById('pvRightBoxLabel');
+      const confirmCta = document.getElementById('pvConfirmCta');
+
+      if (isPost) {
+        badge.textContent = 'Post-Valuation Follow-Up';
+        badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300';
+        rightLabel.textContent = 'Thank You For Having Us';
+        confirmCta.textContent = 'Instruct Us / Book Next Call →';
+        confirmCta.className = 'inline-flex items-center gap-2 rounded-full bg-emerald-400 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream';
+        confirmCta.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Moving Forward After Our Valuation')}`;
+      } else {
+        badge.textContent = 'Pre-Valuation Brief';
+        badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold';
+        rightLabel.textContent = 'Scheduled Appraisal';
+        confirmCta.textContent = 'Confirm Appointment →';
+        confirmCta.className = 'inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-semibold uppercase tracking-wider text-obsidian transition hover:bg-cream';
+        confirmCta.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Confirming Valuation Appointment')}`;
+      }
 
       document.getElementById('pvDisplayName').textContent = name;
       document.getElementById('pvDisplayRole').textContent = role;
@@ -1120,10 +1225,21 @@
       document.getElementById('pvDisplayContact').textContent = [phone, email].filter(Boolean).join(' • ');
       document.getElementById('pvDisplayPitch').textContent = `“${pitch}”`;
 
+      const guidePrice = document.getElementById('postInputGuidePrice')?.value.trim() || '£450,000 – £475,000';
+      const postHeading = document.getElementById('postInputHeading')?.value.trim() || 'Recommended Guide Price';
+      document.getElementById('postDisplayGuidePrice').textContent = guidePrice;
+      document.getElementById('postDisplayHeading').textContent = postHeading;
+
+      const rawPlan = document.getElementById('postInputMarketingPlan')?.value.trim();
+      const planItems = rawPlan
+        ? rawPlan.split('\n').map(line => line.trim()).filter(Boolean)
+        : DEFAULT_MARKETING_PLAN;
+      document.getElementById('postDisplayPlanList').innerHTML = planItems
+        .map(item => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">✓</span><span>${escapeHtml(item)}</span></li>`)
+        .join('');
+
       const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'HH';
       document.getElementById('pvAgentAvatarFallback').textContent = initials;
-
-      document.getElementById('pvConfirmCta').href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Confirming Valuation Appointment')}`;
       document.getElementById('pvCallCta').href = `tel:${phone.replace(/\s+/g, '')}`;
       syncOutreachTemplate();
     }
@@ -1139,7 +1255,7 @@
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
         .toUpperCase()
         .replace(/\s+/g, '');
-      url.searchParams.set('mode', 'preval');
+      url.searchParams.set('mode', packMode === 'postval' ? 'postval' : 'preval');
       url.searchParams.set('postcode', pc);
       const agency = document.getElementById('customAgencyName')?.value.trim();
       if (agency) url.searchParams.set('agency', agency);
@@ -1152,6 +1268,15 @@
       const agency = document.getElementById('customAgencyName')?.value.trim() || 'your branch';
       const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH').toUpperCase();
       const shareUrl = customUrl || buildShareablePreValUrl();
+      const guide = document.getElementById('postInputGuidePrice')?.value.trim() || '£450,000 – £475,000';
+
+      if (packMode === 'postval') {
+        return (
+          `Hi ${firstName}, thank you again for welcoming us to your home in ${pc}—here is your personal follow-up brief from ${agency}, including our recommended guide price (${guide}), launch plan, and local comparables: ${shareUrl}\n` +
+          `Everything is saved in one clean link you can share with family before making a decision.\n` +
+          `Whenever you’re ready to discuss timing or next steps, just reply here or give me a call.`
+        );
+      }
 
       return (
         `Hi ${firstName}, before your next valuation appointment in ${pc}, here’s a quick example of how a branded pre-valuation leave-behind looks for ${agency}—covering local schools, transport links, and street context before you even knock on the door: ${shareUrl}\n` +
@@ -1162,6 +1287,12 @@
 
     function syncOutreachTemplate(customUrl) {
       const box = document.getElementById('outreachMessagePreview');
+      const label = document.getElementById('outreachLabel');
+      if (label) {
+        label.textContent = packMode === 'postval'
+          ? 'Post-Valuation Thank-You Message (Auto-filled with Short Link)'
+          : '3-Sentence Agency Outreach Template (Auto-filled with Short Link)';
+      }
       if (!box) return;
       box.value = buildOutreachMessage(customUrl);
     }
@@ -1205,14 +1336,8 @@
             if (heroInput) heroInput.value = stored.postcode;
             if (studioInput) studioInput.value = stored.postcode;
           }
-          if (!preValModeOn) {
-            preValModeOn = true;
-            document.getElementById('preValuationBanner')?.classList.add('pv-open');
-            const label = document.getElementById('preValBtnLabel');
-            const dot = document.getElementById('preValDot');
-            if (label) label.textContent = 'Exit Pre-Valuation Pack';
-            if (dot) dot.style.backgroundColor = '#10B981';
-          }
+          const targetMode = (stored.packMode === 'postval' || stored.mode === 'postval') ? 'postval' : 'preval';
+          setPackMode(targetMode, false);
           setTimeout(() => {
             document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 180);
@@ -1231,6 +1356,7 @@
       const phone = params.get('phone');
       const email = params.get('email');
       const pitch = params.get('pitch');
+      const guidePrice = params.get('guidePrice');
 
       if (agency && document.getElementById('customAgencyName')) {
         document.getElementById('customAgencyName').value = agency;
@@ -1244,8 +1370,9 @@
       if (phone && document.getElementById('pvInputPhone')) document.getElementById('pvInputPhone').value = phone;
       if (email && document.getElementById('pvInputEmail')) document.getElementById('pvInputEmail').value = email;
       if (pitch && document.getElementById('pvInputPitch')) document.getElementById('pvInputPitch').value = pitch;
+      if (guidePrice && document.getElementById('postInputGuidePrice')) document.getElementById('postInputGuidePrice').value = guidePrice;
 
-      if (agent || role || appt || phone || email || pitch) {
+      if (agent || role || appt || phone || email || pitch || guidePrice) {
         syncPreValFields();
       }
 
@@ -1257,16 +1384,10 @@
         if (studioInput) studioInput.value = displayPostcode;
       }
 
-      if (mode === 'preval' || mode === 'prevaluation') {
-        if (!preValModeOn) {
-          preValModeOn = true;
-          const banner = document.getElementById('preValuationBanner');
-          const label = document.getElementById('preValBtnLabel');
-          const dot = document.getElementById('preValDot');
-          if (banner) banner.classList.add('pv-open');
-          if (label) label.textContent = 'Exit Pre-Valuation Pack';
-          if (dot) dot.style.backgroundColor = '#10B981';
-        }
+      if (mode === 'postval' || mode === 'postvaluation') {
+        setPackMode('postval', false);
+      } else if (mode === 'preval' || mode === 'prevaluation') {
+        setPackMode('preval', false);
       }
 
       if (normalizedPostcode && normalizedPostcode !== 'NG185FH') {
@@ -1276,7 +1397,7 @@
           scrollToSample();
           openPartnerModal(`Enter a Partner Code to generate the live brief for ${rawPostcode.toUpperCase()}.`);
         }
-      } else if (mode === 'preval' || mode === 'prevaluation' || normalizedPostcode === 'NG185FH') {
+      } else if (mode === 'preval' || mode === 'prevaluation' || mode === 'postval' || mode === 'postvaluation' || normalizedPostcode === 'NG185FH') {
         setTimeout(() => {
           document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 180);
@@ -1465,6 +1586,7 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
       renderReport(FALLBACK_SAMPLE_REPORT);
+      syncPreValFields();
       syncOutreachTemplate();
       await loadSampleReport();
       if (partnerToken) await verifyExistingSession();
@@ -1926,7 +2048,7 @@
       document.getElementById('report-section').scrollIntoView({ behavior: 'smooth' });
     }
   </script>
-<script>
+  <script>
     (function () {
       const platformCards = Array.from(document.querySelectorAll('#platform .grid > div'));
       const sampleWrap = document.getElementById('editorialDocumentWrap');
@@ -1936,13 +2058,11 @@
       ];
       if (!targets.length) return;
 
-      // Always respect reduced motion
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         targets.forEach(({ el }) => el.classList.add('hh-revealed'));
         return;
       }
 
-      // Set initial hidden state synchronously
       targets.forEach(({ el, type, delay }) => {
         el.classList.add('hh-reveal');
         if (type === 'up') el.classList.add('hh-reveal-up');
@@ -1951,7 +2071,6 @@
 
       const reveal = (el) => {
         if (el.classList.contains('hh-revealed')) return;
-        // Double rAF guarantees the browser paints the hidden state first
         requestAnimationFrame(() => {
           requestAnimationFrame(() => el.classList.add('hh-revealed'));
         });
