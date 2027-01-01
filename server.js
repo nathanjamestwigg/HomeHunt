@@ -32,6 +32,46 @@ const DEFAULT_CODES = {
   }
 };
 
+const DATA_DIR = process.env.PREVAL_DATA_DIR || path.join(__dirname, 'data');
+const PILOT_LOG_FILE = path.join(DATA_DIR, 'pilot_requests.json');
+const LEGACY_PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
+const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
+const PARTNER_USAGE_FILE = path.join(DATA_DIR, 'partner-usage.json');
+const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
+const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+
+function writeJsonAtomic(filePath, value) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmpFile = `${filePath}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(value, null, 2), 'utf8');
+  fs.renameSync(tmpFile, filePath);
+}
+
+function loadPartnerUsage() {
+  try {
+    if (fs.existsSync(PARTNER_USAGE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(PARTNER_USAGE_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (err) {
+    console.error('Could not read partner-usage.json:', err.message);
+  }
+  return {};
+}
+
+function savePartnerUsage(codesMap) {
+  const usage = {};
+  for (const [code, record] of Object.entries(codesMap)) {
+    usage[code] = Number(record.used) || 0;
+  }
+  try {
+    writeJsonAtomic(PARTNER_USAGE_FILE, usage);
+  } catch (err) {
+    console.error('Could not save partner-usage.json:', err.message);
+  }
+}
+
 let partnerCodes = { ...DEFAULT_CODES };
 if (process.env.PARTNER_CODES) {
   try {
@@ -42,13 +82,45 @@ if (process.env.PARTNER_CODES) {
   }
 }
 
+const savedUsage = loadPartnerUsage();
+for (const [code, usedCount] of Object.entries(savedUsage)) {
+  if (partnerCodes[code]) {
+    partnerCodes[code].used = Math.max(Number(partnerCodes[code].used) || 0, Number(usedCount) || 0);
+  }
+}
+
 const sessions = new Map();
-const DATA_DIR = process.env.PREVAL_DATA_DIR || path.join(__dirname, 'data');
-const PILOT_LOG_FILE = path.join(DATA_DIR, 'pilot_requests.json');
-const LEGACY_PILOT_LOG_FILE = path.join(__dirname, 'pilot_requests.json');
-const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
-const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
-const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+
+// Simple in-memory IP rate limiter
+function createRateLimiter({ windowMs, max, message }) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const key = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const entry = buckets.get(key);
+    if (!entry || now > entry.resetAt) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (entry.count >= max) {
+      return res.status(429).json({ error: message || 'Too many requests. Please try again shortly.' });
+    }
+    entry.count += 1;
+    return next();
+  };
+}
+
+const verifyRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Too many partner code attempts. Please wait 15 minutes and try again.'
+});
+
+const trackRateLimit = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: 'Tracking rate limit reached.'
+});
 
 function loadPilotRequests() {
   const sourcePath = fs.existsSync(PILOT_LOG_FILE) ? PILOT_LOG_FILE : LEGACY_PILOT_LOG_FILE;
@@ -60,14 +132,6 @@ function loadPilotRequests() {
     console.error('Could not read pilot_requests.json:', err.message);
   }
   return [];
-}
-
-function writeJsonAtomic(filePath, value) {
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(value, null, 2), 'utf8');
-  fs.renameSync(tmpFile, filePath);
 }
 
 function savePilotRequest(entry) {
@@ -140,9 +204,6 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
   };
 }
 
-/**
- * Send Founding Partner Pilot request notification via Resend
- */
 async function sendPilotEmail(entry) {
   const apiKey = process.env.RESEND_API_KEY;
   const toEmail = process.env.LEAD_NOTIFY_EMAIL;
@@ -183,9 +244,6 @@ async function sendPilotEmail(entry) {
   return true;
 }
 
-/**
- * Send real-time alert when a vendor opens a shared Pre/Post-Valuation link
- */
 async function sendVendorOpenAlert({ slug, record, eventType, tab }) {
   const apiKey = process.env.RESEND_API_KEY;
   const toEmail = record.notifyEmail || record.email || process.env.LEAD_NOTIFY_EMAIL;
@@ -351,7 +409,7 @@ app.get('/api/preval/slug/:slug', (req, res) => {
   return res.json({ ok: true, slug: cleanSlug, payload });
 });
 
-app.get('/api/preval/slug/:slug/stats', (req, res) => {
+app.get('/api/preval/slug/:slug/stats', requirePartnerAuth, (req, res) => {
   const cleanSlug = sanitiseSlug(req.params.slug);
   if (!SLUG_REGEX.test(cleanSlug)) {
     return res.status(400).json({ error: 'Invalid vendor link slug.' });
@@ -374,7 +432,7 @@ app.get('/api/preval/slug/:slug/stats', (req, res) => {
   });
 });
 
-app.post('/api/preval/slug/:slug/track', async (req, res) => {
+app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
   const cleanSlug = sanitiseSlug(req.params.slug);
   if (!SLUG_REGEX.test(cleanSlug)) {
     return res.status(400).json({ error: 'Invalid vendor link slug.' });
@@ -464,7 +522,7 @@ app.post('/api/pilot-request', async (req, res) => {
   });
 });
 
-app.post('/api/partner/verify', (req, res) => {
+app.post('/api/partner/verify', verifyRateLimit, (req, res) => {
   const rawCode = String((req.body && req.body.code) || '').trim().toUpperCase();
   const record = partnerCodes[rawCode];
 
@@ -518,7 +576,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     return res.status(400).json({ error: 'Please enter a valid UK postcode (e.g. NG18 5FH or SW3 4LY).' });
   }
 
-  const { record } = req.partner;
+  const { code, record } = req.partner;
   if (record.used >= record.limit) {
     return res.status(429).json({ error: 'Pilot report allowance reached. Contact HomeHunt to expand your tier.' });
   }
@@ -529,6 +587,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
     const rawData = await fetchPostcodeData(formatted);
     const brief = await generateAreaBrief(rawData);
     record.used += 1;
+    savePartnerUsage(partnerCodes);
 
     const location = rawData?.location || rawData?.postcodeData || {};
     const remainingReports = Math.max(0, record.limit - record.used);
@@ -555,6 +614,7 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
 
     return res.json({
       ok: true,
+      code,
       postcode: formatted,
       town,
       county,
@@ -573,7 +633,6 @@ app.post('/api/report/generate', requirePartnerAuth, async (req, res) => {
   }
 });
 
-// Clean JSON response when base64 logos/headshots exceed the 5mb body limit
 app.use((err, _req, res, next) => {
   if (err?.type === 'entity.too.large' || err?.status === 413) {
     return res.status(413).json({
