@@ -36,7 +36,6 @@
     }
   }
 
-  /* Subtle film-grain overlay */
   body::before {
     content: "";
     position: fixed;
@@ -47,7 +46,6 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   }
 
-  /* Thin gold scroll progress bar */
   @keyframes scroll-progress {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
@@ -69,7 +67,6 @@
     animation-timeline: scroll(root);
   }
 
-  /* Frosted-glass fixed top navigation (single source of truth) */
   header {
     position: fixed;
     top: 0;
@@ -89,13 +86,11 @@
     -webkit-backdrop-filter: none;
   }
 
-  /* Links & buttons */
   a,
   button {
     transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
   }
 
-  /* 1. Button press & 5. Magnetic buttons */
   .hh-magnetic {
     transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
@@ -169,7 +164,6 @@
     transform: translateX(120%);
   }
 
-  /* 8. Expanding buttons */
   .hh-expand-btn {
     display: inline-flex;
     align-items: center;
@@ -184,7 +178,6 @@
     gap: 0.55rem;
   }
 
-  /* 7. Icon morphing */
   .hh-morph-icon {
     display: inline-flex;
     align-items: center;
@@ -196,7 +189,6 @@
     transform: rotate(180deg);
   }
 
-  /* Editorial masked line-rise for hero H1 on load */
   @keyframes hh-line-rise {
     from {
       opacity: 0;
@@ -218,7 +210,6 @@
     animation: hh-line-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
   }
 
-  /* Hairline gold underline sweep on nav links */
   nav a,
   header a {
     position: relative;
@@ -243,7 +234,6 @@
     transform: scaleX(1);
   }
 
-  /* 2. Sliding Tab Indicator */
   .hh-tab-bar {
     position: relative;
   }
@@ -263,7 +253,6 @@
     box-shadow: inset 0 1px 0 rgba(212, 190, 155, 0.14), 0 24px 60px -20px rgba(0, 0, 0, 0.65);
   }
 
-  /* 6. Cursor-tracking gold spotlight on dark cards */
   .hh-spotlight {
     position: relative;
     overflow: hidden;
@@ -295,7 +284,6 @@
     z-index: 1;
   }
 
-  /* 4. Expanding cards */
   .hh-expand-card {
     cursor: pointer;
   }
@@ -313,7 +301,6 @@
     overflow: hidden;
   }
 
-  /* Scroll-triggered slide-in for #platform cards & Sample Brief */
   #platform {
     overflow-x: clip;
   }
@@ -345,7 +332,6 @@
     transform: translate3d(0, 0, 0);
   }
 
-  /* Editorial brief 3D tilt container & 9. Directional tab slide-in */
   #editorialDocumentWrap {
     perspective: 1600px;
   }
@@ -372,7 +358,6 @@
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  /* Pulsing gold pin for dark-mode Leaflet map */
   .hh-map-pin-wrap {
     position: relative;
     width: 24px;
@@ -401,7 +386,6 @@
     80%, 100% { transform: scale(2.2); opacity: 0; }
   }
 
-  /* Copy toast & undo bar */
   #copyToast {
     position: fixed;
     bottom: 24px;
@@ -434,7 +418,6 @@
     pointer-events: auto;
   }
 
-  /* Hide header logo SVG until exact hand-off frame */
   body.hh-splash-active header a[href="#top"] svg,
   body.hh-splash-docking header a[href="#top"] svg {
     opacity: 0;
@@ -444,7 +427,6 @@
     transition: opacity 120ms ease;
   }
 
-  /* Abstract, abrupt "hammered together" house build splash */
   #hhSplash {
     position: fixed;
     inset: 0;
@@ -511,7 +493,6 @@
     opacity: 0 !important;
   }
 
-  /* Abstract impact ticks (hammer strikes) */
   .hh-hammer-sparks path {
     opacity: 0;
     transform-box: fill-box;
@@ -530,7 +511,6 @@
     animation: hhSparkPop 220ms cubic-bezier(0.1, 0.9, 0.2, 1) 710ms forwards;
   }
 
-  /* Left & right walls going up abruptly */
   .hh-wall-left {
     opacity: 0;
     transform: translate3d(0, 56px, 0);
@@ -542,14 +522,12 @@
     animation: hhHammerUpRight 230ms cubic-bezier(0.12, 1.28, 0.28, 1) 130ms forwards;
   }
 
-  /* Inner frame snapping up */
   .hh-frame-inner {
     opacity: 0;
     transform: translate3d(0, 42px, 0);
     animation: hhFrameSnap 200ms cubic-bezier(0.14, 1.25, 0.3, 1) 230ms forwards;
   }
 
-  /* Roof sliding on abruptly */
   .hh-roof-slide {
     opacity: 0;
     transform: translate3d(-64px, -22px, 0) rotate(-6deg);
@@ -563,7 +541,6 @@
     animation: hhChimneySlam 180ms cubic-bezier(0.15, 1.3, 0.3, 1) 480ms forwards;
   }
 
-  /* Magnifying glass sliding in abruptly */
   .hh-lens-slide {
     opacity: 0;
     transform: translate3d(58px, 6px, 0) scale(0.92);
@@ -572,7 +549,6 @@
     animation: hhLensSlam 240ms cubic-bezier(0.1, 1.28, 0.25, 1) 580ms forwards;
   }
 
-  /* Wordmark abrupt snap */
   #hhSplash .hh-wordmark {
     display: flex;
     flex-direction: column;
@@ -675,7 +651,10 @@
   }
 }
 
-body.vendor-view header,
+/* Seller-scoped view: keep header branding & footer, hide marketing/studio chrome */
+body.vendor-view nav,
+body.vendor-view #partnerBtn,
+body.vendor-view a[href="#pilot"].hh-expand-btn,
 body.vendor-view #platform,
 body.vendor-view #pilot,
 body.vendor-view #preValToggleBtn,
@@ -683,6 +662,7 @@ body.vendor-view #postValToggleBtn,
 body.vendor-view #publicCopyVendorLinkBtn,
 body.vendor-view #demoPreviewBtn,
 body.vendor-view #toggleBrandingBtn,
+body.vendor-view #exportPdfBtn,
 body.vendor-view #editNoteBtn,
 body.vendor-view #partnerStudioBar,
 body.vendor-view #heroPostcodeForm,
@@ -692,7 +672,7 @@ body.vendor-view .hero-grid {
 }
 
 body.vendor-view {
-  padding-top: 0;
+  padding-top: 73px;
 }
 
 body.vendor-view #report-section {

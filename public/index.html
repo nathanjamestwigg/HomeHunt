@@ -169,34 +169,23 @@
   <div id="hhSplash" aria-hidden="true">
     <div class="hh-splash-mark" id="hhSplashMark">
       <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
-        <!-- Abstract hammer strike ticks -->
         <g class="hh-hammer-sparks" stroke="#D4BE9B" stroke-width="2" stroke-linecap="round">
           <path class="hh-spark-l" d="M6 54L2 50M4 58L0 57" />
           <path class="hh-spark-r" d="M58 54L62 50M60 58L64 57" />
           <path class="hh-spark-roof" d="M54 9L60 5M58 14L64 13" />
           <path class="hh-spark-lens" d="M46 34L52 30M50 40L56 41" />
         </g>
-
-        <!-- Left wall + footing going up -->
         <g class="hh-wall-left">
           <path d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
           <path d="M11.5 55H20.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
         </g>
-
-        <!-- Right wall + footing going up -->
         <g class="hh-wall-right">
           <path d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
           <path d="M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
         </g>
-
-        <!-- Inner portal frame snapping up -->
         <path class="hh-frame-inner" d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-
-        <!-- Roof sliding on + chimney dropping in -->
         <path class="hh-roof-slide" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
         <path class="hh-chimney-drop" d="M45 21V13H51V26" fill="#6D1D2C"/>
-
-        <!-- Magnifying glass sliding in -->
         <g class="hh-lens-slide">
           <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#141210"/>
           <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
@@ -221,7 +210,8 @@
   <script>
     (function () {
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isVendor = new URLSearchParams(location.search).has('p');
+      const qs = new URLSearchParams(location.search);
+      const isVendor = qs.has('p') || qs.has('d');
       if (reduced || isVendor) {
         const el = document.getElementById('hhSplash');
         if (el) el.remove();
@@ -243,7 +233,7 @@
           <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
         </svg>
         <div class="leading-none">
-          <span class="block font-serif text-2xl font-semibold tracking-wide text-cream">HomeHunt</span>
+          <span id="headerBrandTitle" class="block font-serif text-2xl font-semibold tracking-wide text-cream">HomeHunt</span>
           <span class="block text-[9px] font-medium uppercase tracking-[0.22em] text-gold">Find a home, not just a house</span>
         </div>
       </a>
@@ -397,7 +387,7 @@
             <span id="postValBtnLabel">Preview Post-Valuation Follow-Up</span>
           </button>
           <button id="publicCopyVendorLinkBtn" type="button" onclick="copyShareablePreValLink()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-gold/60 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy hover:text-burgundy cursor-pointer">
-            Copy Short Vendor Link
+            Copy Seller Brief Link
           </button>
           <button id="demoPreviewBtn" type="button" onclick="toggleDemoBranding()" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy cursor-pointer">
             <span id="demoPreviewDot" class="h-2 w-2 rounded-full bg-gold"></span>
@@ -406,7 +396,7 @@
           <button id="toggleBrandingBtn" type="button" onclick="handleGatedAction('branding')" class="hh-expand-btn inline-flex items-center gap-2 rounded-full border border-obsidian/20 bg-white px-4 py-2 text-xs font-semibold text-obsidian shadow-sm hover:border-burgundy cursor-pointer">
             <span id="brandingLockIcon" class="hh-morph-icon">🔒</span> White-Label Customiser
           </button>
-          <button id="exportPdfBtn" type="button" onclick="handleGatedAction('export')" class="hh-magnetic hh-expand-btn inline-flex items-center gap-2 rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm hover:bg-burgundyDark cursor-pointer">
+          <button id="exportPdfBtn" type="button" onclick="handleGatedAction('export')" class="hh-magnetic hh-expand-btn rounded-full bg-burgundy px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cream shadow-sm hover:bg-burgundyDark cursor-pointer">
             <span id="exportLockIcon" class="hh-morph-icon">🔒</span> Export Clean PDF
           </button>
         </div>
@@ -459,7 +449,7 @@
         <div class="mt-5 pt-4 border-t border-gold/20">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Valuation Pack Details (Auto-updates Banner, Alerts & Short Link)</p>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Valuation Pack Details (Auto-updates Banner, Alerts & Seller Link)</p>
               <p id="presetStatusLabel" class="mt-0.5 text-[10px] text-cream/55">No branch preset saved yet.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -468,10 +458,10 @@
                 <button type="button" id="studioModePostBtn" onclick="setPackMode('postval')" class="rounded-full px-3 py-1 text-cream/70 hover:text-cream transition cursor-pointer">Post-Valuation</button>
               </div>
               <button type="button" onclick="copyShareablePreValLink()" class="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold transition hover:bg-gold hover:text-obsidian cursor-pointer">
-                Copy Short Link
+                Copy Seller Link
               </button>
-              <button type="button" onclick="copyWhatsAppMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
-                Copy WhatsApp
+              <button type="button" onclick="sharePreValOnWhatsApp()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
+                Send WhatsApp Link
               </button>
               <button type="button" onclick="copyOutreachMessage()" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-400 hover:text-obsidian cursor-pointer">
                 Copy Email Outreach
@@ -506,7 +496,7 @@
           </div>
 
           <div class="mt-4 pt-3 border-t border-gold/15">
-            <label for="outreachMessagePreview" id="outreachLabel" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Short Link)</label>
+            <label for="outreachMessagePreview" id="outreachLabel" class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gold mb-1.5">3-Sentence Agency Outreach Template (Auto-filled with Seller Link)</label>
             <textarea id="outreachMessagePreview" rows="4" readonly class="w-full rounded-lg border border-gold/25 bg-black/30 px-3 py-2 text-xs leading-relaxed text-cream/90 focus:border-gold focus:outline-none"></textarea>
           </div>
 
@@ -829,7 +819,7 @@
   </section>
 
   <footer class="no-print border-t border-gold/15 bg-[#141210] py-10 px-6 text-center text-xs text-cream/50">
-    <p class="font-serif text-lg text-cream">HomeHunt</p>
+    <p id="footerBrandTitle" class="font-serif text-lg text-cream">HomeHunt</p>
     <p class="mt-1 tracking-wide">Find a home, not just a house. • homehuntapp.co.uk</p>
     <div class="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-cream/65">
       <a href="/privacy.html" class="hover:text-gold transition">Privacy Policy</a>
@@ -933,7 +923,27 @@
       'Dedicated viewing host & weekly vendor feedback call'
     ];
 
-    let partnerToken = localStorage.getItem('hh_partner_token') || null;
+    function safeStorageGet(store, key) {
+      try { return store.getItem(key); } catch (_e) { return null; }
+    }
+    function safeStorageSet(store, key, val) {
+      try { store.setItem(key, val); return true; } catch (_e) { return false; }
+    }
+    function safeStorageRemove(store, key) {
+      try { store.removeItem(key); } catch (_e) {}
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    let partnerToken = safeStorageGet(localStorage, 'hh_partner_token') || null;
     let pendingPartnerAction = null;
     let activeReport = FALLBACK_SAMPLE_REPORT;
     let currentTabIndex = 0;
@@ -955,8 +965,8 @@
     let undoTimer = null;
     let splashSettledPromise = null;
 
-    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB raw input cap
-    const MAX_DATAURL_CHARS = 350_000; // ~260 KB base64 cap per image for localStorage safety
+    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+    const MAX_DATAURL_CHARS = 350_000;
 
     function sanitizeTelHref(phone) {
       const cleaned = String(phone || '').trim().replace(/[^\d+]/g, '');
@@ -964,6 +974,63 @@
         ? '+' + cleaned.slice(1).replace(/\+/g, '')
         : cleaned.replace(/\+/g, '');
       return normalized ? `tel:${normalized}` : '#';
+    }
+
+    function encodePayloadBase64Url(obj) {
+      try {
+        const slim = {
+          m: obj.packMode || obj.mode || 'preval',
+          pc: obj.postcode || 'NG18 5FH',
+          ag: (obj.agency || '').slice(0, 80),
+          co: obj.color || '#6D1D2C',
+          nm: (obj.agent || '').slice(0, 80),
+          rl: (obj.role || '').slice(0, 80),
+          ap: (obj.appt || '').slice(0, 80),
+          ph: (obj.phone || '').slice(0, 32),
+          em: (obj.email || '').slice(0, 80),
+          pt: (obj.pitch || '').slice(0, 280),
+          gp: (obj.guidePrice || '').slice(0, 60),
+          phHeading: (obj.postHeading || '').slice(0, 60),
+          mp: (obj.marketingPlan || '').slice(0, 260)
+        };
+        const json = JSON.stringify(slim);
+        if (json.length > 1400) return '';
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (_e) {
+        return '';
+      }
+    }
+
+    function decodePayloadBase64Url(token) {
+      try {
+        const b64 = String(token || '').replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+        const bin = atob(b64 + pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const slim = JSON.parse(new TextDecoder().decode(bytes));
+        return {
+          mode: slim.m || 'preval',
+          packMode: slim.m || 'preval',
+          postcode: slim.pc || 'NG18 5FH',
+          agency: slim.ag || '',
+          color: slim.co || '#6D1D2C',
+          agent: slim.nm || '',
+          role: slim.rl || '',
+          appt: slim.ap || '',
+          phone: slim.ph || '',
+          email: slim.em || '',
+          pitch: slim.pt || '',
+          guidePrice: slim.gp || '',
+          postHeading: slim.phHeading || '',
+          marketingPlan: slim.mp || ''
+        };
+      } catch (_e) {
+        return null;
+      }
     }
 
     function downscaleImageFile(file, { maxDim = 480, quality = 0.82, preserveAlpha = false } = {}) {
@@ -1031,7 +1098,7 @@
       toast.textContent = message;
       toast.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2600);
     }
 
     function pushUndo(label, restoreFn) {
@@ -1420,7 +1487,7 @@
     async function loadVendorStats(slug) {
       if (!slug || !partnerToken) return;
       try {
-        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}/stats`, {
+        const res = await fetchWithTimeout(`/api/preval/slug/${encodeURIComponent(slug)}/stats`, {
           headers: { Authorization: `Bearer ${partnerToken}` }
         });
         if (!res.ok) return;
@@ -1433,7 +1500,7 @@
       const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
       if (partnerToken && !isPreview) return;
       try {
-        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}/track`, {
+        const res = await fetchWithTimeout(`/api/preval/slug/${encodeURIComponent(slug)}/track`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ event, tab })
@@ -1468,6 +1535,13 @@
         headshot: customAgentHeadshotDataUrl || '',
         savedAt: new Date().toISOString()
       };
+    }
+
+    function syncHeaderAndFooterBranding(agencyName) {
+      const titleEl = document.getElementById('headerBrandTitle');
+      const footerTitleEl = document.getElementById('footerBrandTitle');
+      if (titleEl) titleEl.textContent = agencyName || 'HomeHunt';
+      if (footerTitleEl) footerTitleEl.textContent = agencyName ? `${agencyName} • HomeHunt` : 'HomeHunt';
     }
 
     function hydratePreValPayload(p) {
@@ -1523,18 +1597,17 @@
       const payload = collectPreValPayload();
       delete payload.postcode;
       delete payload.appt;
-      try {
-        localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(payload));
+      if (safeStorageSet(localStorage, PRESET_STORAGE_KEY, JSON.stringify(payload))) {
         updatePresetStatusLabel(payload);
         showToast('Branch preset saved ✓');
-      } catch (_err) {
+      } else {
         showToast('Storage full — try smaller logo/headshot images.');
       }
     }
 
     function loadBranchPreset(notify = false) {
       try {
-        const raw = localStorage.getItem(PRESET_STORAGE_KEY);
+        const raw = safeStorageGet(localStorage, PRESET_STORAGE_KEY);
         if (!raw) {
           updatePresetStatusLabel(null);
           if (notify) showToast('No saved preset found');
@@ -1550,8 +1623,8 @@
     }
 
     function clearBranchPreset() {
-      const previousRaw = localStorage.getItem(PRESET_STORAGE_KEY);
-      localStorage.removeItem(PRESET_STORAGE_KEY);
+      const previousRaw = safeStorageGet(localStorage, PRESET_STORAGE_KEY);
+      safeStorageRemove(localStorage, PRESET_STORAGE_KEY);
       customAgencyLogoDataUrl = '';
       customAgentHeadshotDataUrl = '';
       marketingPlanItems = [...DEFAULT_MARKETING_PLAN];
@@ -1571,7 +1644,7 @@
       updatePresetStatusLabel(null);
       if (previousRaw) {
         pushUndo('Preset cleared', () => {
-          localStorage.setItem(PRESET_STORAGE_KEY, previousRaw);
+          safeStorageSet(localStorage, PRESET_STORAGE_KEY, previousRaw);
           loadBranchPreset(false);
         });
       }
@@ -1596,7 +1669,7 @@
 
     function getLocalSlugMap() {
       try {
-        return JSON.parse(localStorage.getItem(SLUG_STORAGE_KEY) || '{}');
+        return JSON.parse(safeStorageGet(localStorage, SLUG_STORAGE_KEY) || '{}');
       } catch (_err) {
         return {};
       }
@@ -1606,7 +1679,7 @@
       try {
         const map = getLocalSlugMap();
         map[slug] = payload;
-        localStorage.setItem(SLUG_STORAGE_KEY, JSON.stringify(map));
+        safeStorageSet(localStorage, SLUG_STORAGE_KEY, JSON.stringify(map));
       } catch (_err) {}
     }
 
@@ -1616,34 +1689,51 @@
 
       saveSlugLocally(slug, payload);
 
-      let finalSlug = slug;
+      let finalSlug = '';
+      let serverSaved = false;
+
       try {
         const headers = { 'Content-Type': 'application/json' };
         if (partnerToken) headers.Authorization = `Bearer ${partnerToken}`;
-        const res = await fetch('/api/preval/slug', {
+        const res = await fetchWithTimeout('/api/preval/slug', {
           method: 'POST',
           headers,
           body: JSON.stringify({ slug, payload })
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && data.slug) finalSlug = data.slug;
+          finalSlug = (data && data.slug) || slug;
+          serverSaved = true;
         }
-      } catch (_err) {}
-
-      activeShortSlug = finalSlug;
-      loadVendorStats(finalSlug);
+      } catch (_err) {
+        serverSaved = false;
+      }
 
       const url = new URL(window.location.href);
       url.search = '';
       url.hash = '';
-      url.searchParams.set('p', finalSlug);
-      return url.toString();
+
+      if (serverSaved && finalSlug) {
+        activeShortSlug = finalSlug;
+        loadVendorStats(finalSlug);
+        url.searchParams.set('p', finalSlug);
+        return { url: url.toString(), serverSaved: true };
+      }
+
+      const encoded = encodePayloadBase64Url(payload);
+      if (encoded) {
+        url.searchParams.set('d', encoded);
+      } else {
+        url.searchParams.set('mode', payload.packMode);
+        url.searchParams.set('postcode', payload.postcode);
+        if (payload.agency) url.searchParams.set('agency', payload.agency);
+      }
+      return { url: url.toString(), serverSaved: false };
     }
 
     async function resolveShortSlug(slug) {
       try {
-        const res = await fetch(`/api/preval/slug/${encodeURIComponent(slug)}`);
+        const res = await fetchWithTimeout(`/api/preval/slug/${encodeURIComponent(slug)}`);
         if (res.ok) {
           const data = await res.json();
           if (data && (data.payload || data.postcode)) return data.payload || data;
@@ -1773,13 +1863,15 @@
         url.searchParams.set('p', shortSlug);
         return url.toString();
       }
-      const pc = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
-        .toUpperCase()
-        .replace(/\s+/g, '');
+      const payload = collectPreValPayload();
+      const encoded = encodePayloadBase64Url(payload);
+      if (encoded) {
+        url.searchParams.set('d', encoded);
+        return url.toString();
+      }
       url.searchParams.set('mode', packMode === 'postval' ? 'postval' : 'preval');
-      url.searchParams.set('postcode', pc);
-      const agency = document.getElementById('customAgencyName')?.value.trim();
-      if (agency) url.searchParams.set('agency', agency);
+      url.searchParams.set('postcode', payload.postcode);
+      if (payload.agency) url.searchParams.set('agency', payload.agency);
       return url.toString();
     }
 
@@ -1823,32 +1915,38 @@
       const label = document.getElementById('outreachLabel');
       if (label) {
         label.textContent = packMode === 'postval'
-          ? 'Post-Valuation Thank-You Message (Auto-filled with Short Link)'
-          : '3-Sentence Agency Outreach Template (Auto-filled with Short Link)';
+          ? 'Post-Valuation Thank-You Message (Auto-filled with Seller Link)'
+          : '3-Sentence Agency Outreach Template (Auto-filled with Seller Link)';
       }
       if (!box) return;
       box.value = buildOutreachMessage(customUrl);
     }
 
-    async function copyWhatsAppMessage() {
-      const shortUrl = await persistShortPreValLink();
-      const msg = buildWhatsAppMessage(shortUrl);
+    async function sharePreValOnWhatsApp() {
+      const { url, serverSaved } = await persistShortPreValLink();
+      const msg = buildWhatsAppMessage(url);
+      syncOutreachTemplate(url);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg)
-          .then(() => showToast('WhatsApp message copied ✓'))
-          .catch(() => prompt('Copy this WhatsApp message:', msg));
-      } else {
-        prompt('Copy this WhatsApp message:', msg);
+        navigator.clipboard.writeText(msg).catch(() => {});
       }
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      const waUrl = isMobile
+        ? `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        window.location.href = waUrl;
+      }
+      showToast(serverSaved ? 'WhatsApp link ready ✓' : 'WhatsApp link ready (fallback payload) ✓');
     }
 
     async function copyOutreachMessage() {
-      const shortUrl = await persistShortPreValLink();
-      const msg = buildOutreachMessage(shortUrl);
-      syncOutreachTemplate(shortUrl);
+      const { url, serverSaved } = await persistShortPreValLink();
+      const msg = buildOutreachMessage(url);
+      syncOutreachTemplate(url);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg)
-          .then(() => showToast('Outreach message copied with short link ✓'))
+          .then(() => showToast(serverSaved ? 'Outreach message copied ✓' : 'Copied (fallback link) ✓'))
           .catch(() => prompt('Copy this outreach message:', msg));
       } else {
         prompt('Copy this outreach message:', msg);
@@ -1856,44 +1954,62 @@
     }
 
     async function copyShareablePreValLink() {
-      const shortUrl = await persistShortPreValLink();
-      syncOutreachTemplate(shortUrl);
+      const { url, serverSaved } = await persistShortPreValLink();
+      syncOutreachTemplate(url);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shortUrl)
-          .then(() => showToast('Short vendor link copied ✓'))
-          .catch(() => prompt('Copy this short vendor link:', shortUrl));
+        navigator.clipboard.writeText(url)
+          .then(() => showToast(serverSaved ? 'Seller brief link copied ✓' : 'Fallback seller link copied ✓'))
+          .catch(() => prompt('Copy this seller brief link:', url));
       } else {
-        prompt('Copy this short vendor link:', shortUrl);
+        prompt('Copy this seller brief link:', url);
       }
+    }
+
+    function activateSellerScopedView(stored) {
+      if (!partnerToken) {
+        document.body.classList.add('vendor-view');
+        document.body.dataset.vendorScoped = '1';
+      }
+      hydratePreValPayload(stored);
+      if (stored.postcode) {
+        const heroInput = document.getElementById('heroPostcodeInput');
+        const studioInput = document.getElementById('studioPostcodeInput');
+        if (heroInput) heroInput.value = stored.postcode;
+        if (studioInput) studioInput.value = stored.postcode;
+      }
+      const pill = document.getElementById('viewModeBannerPill');
+      if (pill) {
+        pill.textContent = stored.agency ? `Seller Brief • ${stored.agency}` : 'Seller Brief';
+        pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800';
+      }
+      const targetMode = (stored.packMode === 'postval' || stored.mode === 'postval') ? 'postval' : 'preval';
+      setPackMode(targetMode, false);
     }
 
     async function applyUrlParams() {
       const params = new URLSearchParams(window.location.search);
       const shortSlug = params.get('p');
+      const encodedPayload = params.get('d');
 
       if (shortSlug) {
         activeShortSlug = shortSlug;
         const stored = await resolveShortSlug(shortSlug);
         if (stored) {
-          if (!partnerToken) {
-            document.body.classList.add('vendor-view');
-          }
-          hydratePreValPayload(stored);
-          if (stored.postcode) {
-            const heroInput = document.getElementById('heroPostcodeInput');
-            const studioInput = document.getElementById('studioPostcodeInput');
-            if (heroInput) heroInput.value = stored.postcode;
-            if (studioInput) studioInput.value = stored.postcode;
-          }
-          const pill = document.getElementById('viewModeBannerPill');
-          if (pill) {
-            pill.textContent = stored.agency ? `Live Vendor Brief • ${stored.agency}` : 'Live Vendor Brief';
-            pill.className = 'rounded-full border border-emerald-500/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800';
-          }
-          const targetMode = (stored.packMode === 'postval' || stored.mode === 'postval') ? 'postval' : 'preval';
-          setPackMode(targetMode, false);
+          activateSellerScopedView(stored);
           loadVendorStats(shortSlug);
           trackVendorEvent(shortSlug, 'open');
+          setTimeout(() => {
+            document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 180);
+          return;
+        }
+        showToast('Seller link expired or unavailable — showing showcase.');
+      }
+
+      if (encodedPayload) {
+        const decoded = decodePayloadBase64Url(encodedPayload);
+        if (decoded) {
+          activateSellerScopedView(decoded);
           setTimeout(() => {
             document.getElementById('report-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 180);
@@ -1918,6 +2034,7 @@
         document.getElementById('customAgencyName').value = agency;
         document.getElementById('docAgencyBadge').textContent = agency;
         document.getElementById('docFooterRight').textContent = `${agency} • Intelligence powered by HomeHunt`;
+        syncHeaderAndFooterBranding(agency);
       }
 
       if (agent && document.getElementById('pvInputName')) document.getElementById('pvInputName').value = agent;
@@ -2129,6 +2246,7 @@
         document.documentElement.style.setProperty('--brand-accent', '#1B4332');
         document.getElementById('docAgencyBadge').textContent = 'Mayfair & Co. Estates • Demo Preview';
         document.getElementById('docFooterRight').textContent = 'Mayfair & Co. Estates • Powered by HomeHunt';
+        syncHeaderAndFooterBranding('Mayfair & Co. Estates');
         label.textContent = 'Exit Agency Preview';
         dot.style.backgroundColor = '#1B4332';
       } else {
@@ -2138,6 +2256,7 @@
         document.getElementById('docFooterRight').textContent = customName
           ? `${customName} • Intelligence powered by HomeHunt`
           : 'homehuntapp.co.uk • Intelligence Report';
+        syncHeaderAndFooterBranding(customName || '');
         label.textContent = 'Preview Agency Branding';
         dot.style.backgroundColor = '#B99A70';
       }
@@ -2202,16 +2321,17 @@
     function runHomeHuntSplashReveal(force = false) {
       const splash = document.getElementById('hhSplash');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isVendorView = document.body.classList.contains('vendor-view') || new URLSearchParams(location.search).has('p');
+      const qs = new URLSearchParams(location.search);
+      const isVendorView = document.body.classList.contains('vendor-view') || qs.has('p') || qs.has('d');
       const seenKey = 'hh_splash_seen_v1';
 
       if (!splash) return Promise.resolve();
-      if (reduced || (!force && (isVendorView || sessionStorage.getItem(seenKey)))) {
+      if (reduced || (!force && (isVendorView || safeStorageGet(sessionStorage, seenKey)))) {
         splash.remove();
         document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
         return Promise.resolve();
       }
-      sessionStorage.setItem(seenKey, '1');
+      safeStorageSet(sessionStorage, seenKey, '1');
 
       const mark = splash.querySelector('.hh-splash-mark');
       const splashSvg = splash.querySelector('.hh-splash-svg');
@@ -2305,7 +2425,7 @@
     }
 
     function replayHomeHuntIntro() {
-      sessionStorage.removeItem('hh_splash_seen_v1');
+      safeStorageRemove(sessionStorage, 'hh_splash_seen_v1');
       if (!document.getElementById('hhSplash')) {
         const wrapper = document.createElement('div');
         wrapper.innerHTML = `
@@ -2397,7 +2517,7 @@
         const errEl = document.getElementById('partnerError');
         errEl.classList.add('hidden');
         try {
-          const res = await fetch('/api/partner/verify', {
+          const res = await fetchWithTimeout('/api/partner/verify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code })
@@ -2405,8 +2525,9 @@
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Verification failed.');
           partnerToken = data.token;
-          localStorage.setItem('hh_partner_token', partnerToken);
+          safeStorageSet(localStorage, 'hh_partner_token', partnerToken);
           document.body.classList.remove('vendor-view');
+          delete document.body.dataset.vendorScoped;
           unlockPartnerUI(data.agency, data.remainingReports);
           loadBranchPreset(false);
           closePartnerModal();
@@ -2437,7 +2558,7 @@
           email: document.getElementById('pilotEmail').value.trim()
         };
         try {
-          const res = await fetch('https://api.web3forms.com/submit', {
+          const res = await fetchWithTimeout('https://api.web3forms.com/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify(payload)
@@ -2475,7 +2596,7 @@
 
     async function loadSampleReport() {
       try {
-        const res = await fetch('/api/sample-report');
+        const res = await fetchWithTimeout('/api/sample-report');
         if (!res.ok) return;
         const data = await res.json();
         if (!data || typeof data !== 'object') return;
@@ -2507,7 +2628,7 @@
       }
 
       try {
-        const res = await fetch('/api/report/generate', {
+        const res = await fetchWithTimeout('/api/report/generate', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2731,8 +2852,8 @@
     async function verifyExistingSession() {
       if (!partnerToken) return;
       try {
-        const res = await fetch('/api/partner/status', { headers: { 'Authorization': `Bearer ${partnerToken}` } });
-        if (!res.ok) { localStorage.removeItem('hh_partner_token'); partnerToken = null; return; }
+        const res = await fetchWithTimeout('/api/partner/status', { headers: { 'Authorization': `Bearer ${partnerToken}` } });
+        if (!res.ok) { safeStorageRemove(localStorage, 'hh_partner_token'); partnerToken = null; return; }
         const data = await res.json();
         unlockPartnerUI(data.agency, data.remainingReports);
       } catch (_err) { partnerToken = null; }
@@ -2761,9 +2882,9 @@
 
     function logoutPartner() {
       if (partnerToken) {
-        fetch('/api/partner/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${partnerToken}` } }).catch(() => {});
+        fetchWithTimeout('/api/partner/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${partnerToken}` } }).catch(() => {});
       }
-      localStorage.removeItem('hh_partner_token');
+      safeStorageRemove(localStorage, 'hh_partner_token');
       partnerToken = null;
       location.reload();
     }
@@ -2804,9 +2925,11 @@
       if (name) {
         document.getElementById('docAgencyBadge').textContent = name;
         document.getElementById('docFooterRight').textContent = `${name} • Intelligence powered by HomeHunt`;
+        syncHeaderAndFooterBranding(name);
       } else {
         document.getElementById('docAgencyBadge').textContent = 'HomeHunt Reference Showcase';
         document.getElementById('docFooterRight').textContent = 'homehuntapp.co.uk • Intelligence Report';
+        syncHeaderAndFooterBranding('');
       }
       updateTabIndicator();
     }

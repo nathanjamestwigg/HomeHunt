@@ -21,7 +21,7 @@ app.use((_req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 const DEFAULT_CODES = {
@@ -74,7 +74,7 @@ function escapeAttr(str) {
 function writeJsonAtomic(filePath, value) {
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = `${filePath}.${process.pid}.tmp`;
+  const tmpFile = `${filePath}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(value, null, 2), 'utf8');
   fs.renameSync(tmpFile, filePath);
 }
@@ -160,7 +160,7 @@ const reportRateLimit = createRateLimiter({
 
 const slugCreateRateLimit = createRateLimiter({
   windowMs: 10 * 60 * 1000,
-  max: 20,
+  max: 30,
   message: 'Link creation rate limit reached. Please wait a few minutes and try again.'
 });
 
@@ -213,7 +213,7 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
   const cleanImageDataUrl = (val) => {
     if (typeof val !== 'string' || !val) return '';
     if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(val)) return '';
-    return val.length <= 1_800_000 ? val : '';
+    return val.length <= 450_000 ? val : '';
   };
   const rawColor = cleanString(payload.color, 16);
   const color = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#6D1D2C';
@@ -445,7 +445,8 @@ async function sendPilotEmail(entry) {
         `Work Email: ${entry.email}`,
         `Submitted: ${entry.submittedAt}`
       ].join('\n')
-    })
+    }),
+    signal: AbortSignal.timeout(5000)
   });
 
   if (!res.ok) {
@@ -490,7 +491,8 @@ async function sendVendorOpenAlert({ slug, record, eventType, tab }) {
       to: [toEmail],
       subject,
       text: lines.join('\n')
-    })
+    }),
+    signal: AbortSignal.timeout(5000)
   });
 
   if (!res.ok) {
@@ -610,7 +612,10 @@ app.post('/api/preval/slug', slugCreateRateLimit, optionalPartnerForSlug, (req, 
   const { slug, payload } = req.body || {};
   const cleanSlugInput = sanitiseSlug(slug);
   const store = loadSlugStore();
-  const existingTracking = cleanSlugInput && store[cleanSlugInput]?.tracking ? store[cleanSlugInput].tracking : null;
+  const existing = cleanSlugInput ? store[cleanSlugInput] : null;
+  const existingTracking = existing?.tracking && existing.postcode === String(payload?.postcode || '').toUpperCase()
+    ? existing.tracking
+    : null;
 
   const cleanPayload = sanitisePrevalPayload(payload, existingTracking);
   if (!cleanPayload) {
@@ -625,6 +630,7 @@ app.post('/api/preval/slug', slugCreateRateLimit, optionalPartnerForSlug, (req, 
   try {
     store[finalSlug] = cleanPayload;
     saveSlugStore(store);
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(201).json({ ok: true, slug: finalSlug });
   } catch (err) {
     console.error('Failed to persist Pre-Valuation slug:', err.message);
@@ -638,6 +644,7 @@ app.get('/api/preval/slug/:slug', (req, res) => {
     return res.status(400).json({ error: 'Invalid vendor link slug.' });
   }
 
+  res.setHeader('Cache-Control', 'no-store');
   const store = loadSlugStore();
   const record = store[cleanSlug];
   if (!record) {
@@ -653,6 +660,7 @@ app.get('/api/preval/slug/:slug/stats', requirePartnerAuth, (req, res) => {
     return res.status(400).json({ error: 'Invalid vendor link slug.' });
   }
 
+  res.setHeader('Cache-Control', 'no-store');
   const store = loadSlugStore();
   const record = store[cleanSlug];
   if (!record) {
@@ -679,6 +687,7 @@ app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'Invalid vendor link slug.' });
   }
 
+  res.setHeader('Cache-Control', 'no-store');
   const store = loadSlugStore();
   const record = store[cleanSlug];
   if (!record) {
@@ -950,6 +959,7 @@ app.get('/{*splat}', (req, res) => {
       .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeAttr(ogDesc)}" />`);
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(html);
   } catch (err) {
     console.warn('OG tag injection skipped:', err.message);
