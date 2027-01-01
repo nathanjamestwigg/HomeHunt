@@ -158,6 +158,27 @@
       transform: translate(-50%, 0);
     }
 
+    /* Clean, distraction-free view for homeowners opening a ?p=<slug> link */
+    body.vendor-view header,
+    body.vendor-view #platform,
+    body.vendor-view #pilot,
+    body.vendor-view #preValToggleBtn,
+    body.vendor-view #postValToggleBtn,
+    body.vendor-view #publicCopyVendorLinkBtn,
+    body.vendor-view #demoPreviewBtn,
+    body.vendor-view #toggleBrandingBtn,
+    body.vendor-view #editNoteBtn,
+    body.vendor-view #partnerStudioBar,
+    body.vendor-view #heroPostcodeForm,
+    body.vendor-view #heroGateLabel,
+    body.vendor-view .hero-grid {
+      display: none !important;
+    }
+    body.vendor-view #report-section {
+      padding-top: 2rem;
+      padding-bottom: 3rem;
+    }
+
     .print-section-heading { display: none; }
 
     @page { size: A4; margin: 12mm; }
@@ -1535,6 +1556,9 @@
         activeShortSlug = shortSlug;
         const stored = await resolveShortSlug(shortSlug);
         if (stored) {
+          if (!partnerToken) {
+            document.body.classList.add('vendor-view');
+          }
           hydratePreValPayload(stored);
           if (stored.postcode) {
             const heroInput = document.getElementById('heroPostcodeInput');
@@ -1872,6 +1896,7 @@
           if (!res.ok) throw new Error(data.error || 'Verification failed.');
           partnerToken = data.token;
           localStorage.setItem('hh_partner_token', partnerToken);
+          document.body.classList.remove('vendor-view');
           unlockPartnerUI(data.agency, data.remainingReports);
           loadBranchPreset(false);
           closePartnerModal();

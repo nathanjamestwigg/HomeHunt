@@ -345,6 +345,28 @@
   }
 }
 
+/* Clean, distraction-free view for homeowners opening a ?p=<slug> link */
+body.vendor-view header,
+body.vendor-view #platform,
+body.vendor-view #pilot,
+body.vendor-view #preValToggleBtn,
+body.vendor-view #postValToggleBtn,
+body.vendor-view #publicCopyVendorLinkBtn,
+body.vendor-view #demoPreviewBtn,
+body.vendor-view #toggleBrandingBtn,
+body.vendor-view #editNoteBtn,
+body.vendor-view #partnerStudioBar,
+body.vendor-view #heroPostcodeForm,
+body.vendor-view #heroGateLabel,
+body.vendor-view .hero-grid {
+  display: none !important;
+}
+
+body.vendor-view #report-section {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hh-reveal,
   .hh-reveal-up,
