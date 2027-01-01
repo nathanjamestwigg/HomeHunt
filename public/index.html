@@ -182,50 +182,37 @@
   <div id="hhSplash" aria-hidden="true">
     <div class="hh-splash-mark" id="hhSplashMark">
       <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
-        <defs>
-          <clipPath id="hhSplashClip">
-            <path d="M8 31L32 10L56 31V55H8V31Z" />
-          </clipPath>
-          <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
-            <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
-            <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="hhScanBeamGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#B99A70" stop-opacity="0" />
-            <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="#B99A70" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-
-        <!-- HUD drafting grid & reticle -->
-        <g class="hh-hud-grid" stroke="#B99A70" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.45">
-          <line x1="2" y1="55" x2="62" y2="55" />
-          <line x1="32" y1="2" x2="32" y2="62" />
-          <path d="M6 12V6H12M52 6H58V12M58 52V58H52M12 58H6V52" stroke="#D4BE9B" stroke-width="1" stroke-dasharray="none" fill="none" />
-        </g>
-        <g class="hh-hud-reticle" stroke="#D4BE9B" stroke-width="0.85" stroke-dasharray="4 3" fill="none">
-          <circle cx="32" cy="36" r="24" />
+        <!-- Abstract hammer strike ticks -->
+        <g class="hh-hammer-sparks" stroke="#D4BE9B" stroke-width="2" stroke-linecap="round">
+          <path class="hh-spark-l" d="M6 54L2 50M4 58L0 57" />
+          <path class="hh-spark-r" d="M58 54L62 50M60 58L64 57" />
+          <path class="hh-spark-roof" d="M54 9L60 5M58 14L64 13" />
+          <path class="hh-spark-lens" d="M46 34L52 30M50 40L56 41" />
         </g>
 
-        <!-- Architectural house build -->
-        <path class="hh-footing-sweep" d="M11.5 55H20.5M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
-        <path class="hh-pillar-left" d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
-        <path class="hh-pillar-right" d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        <!-- Left wall + footing going up -->
+        <g class="hh-wall-left">
+          <path d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M11.5 55H20.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Right wall + footing going up -->
+        <g class="hh-wall-right">
+          <path d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Inner portal frame snapping up -->
         <path class="hh-frame-inner" d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="hh-roof-sweep" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Roof sliding on + chimney dropping in -->
+        <path class="hh-roof-slide" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
         <path class="hh-chimney-drop" d="M45 21V13H51V26" fill="#6D1D2C"/>
 
-        <!-- Gold lens / key core -->
-        <g class="hh-key-lock">
+        <!-- Magnifying glass sliding in -->
+        <g class="hh-lens-slide">
           <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#141210"/>
           <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
-        </g>
-
-        <!-- Laser scan beam & metallic sheen -->
-        <g clip-path="url(#hhSplashClip)">
-          <rect class="hh-hud-scan" x="4" y="28" width="56" height="2.2" fill="url(#hhScanBeamGrad)" />
-          <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
         </g>
       </svg>
 
@@ -2137,42 +2124,26 @@
     function createSplashSvgMarkup() {
       return `
         <svg class="hh-splash-svg" viewBox="0 0 64 64" fill="none">
-          <defs>
-            <clipPath id="hhSplashClip">
-              <path d="M8 31L32 10L56 31V55H8V31Z" />
-            </clipPath>
-            <linearGradient id="hhGoldSheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#D4BE9B" stop-opacity="0" />
-              <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.55" />
-              <stop offset="100%" stop-color="#D4BE9B" stop-opacity="0" />
-            </linearGradient>
-            <linearGradient id="hhScanBeamGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#B99A70" stop-opacity="0" />
-              <stop offset="50%" stop-color="#F5F0E8" stop-opacity="0.9" />
-              <stop offset="100%" stop-color="#B99A70" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          <g class="hh-hud-grid" stroke="#B99A70" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.45">
-            <line x1="2" y1="55" x2="62" y2="55" />
-            <line x1="32" y1="2" x2="32" y2="62" />
-            <path d="M6 12V6H12M52 6H58V12M58 52V58H52M12 58H6V52" stroke="#D4BE9B" stroke-width="1" stroke-dasharray="none" fill="none" />
+          <g class="hh-hammer-sparks" stroke="#D4BE9B" stroke-width="2" stroke-linecap="round">
+            <path class="hh-spark-l" d="M6 54L2 50M4 58L0 57" />
+            <path class="hh-spark-r" d="M58 54L62 50M60 58L64 57" />
+            <path class="hh-spark-roof" d="M54 9L60 5M58 14L64 13" />
+            <path class="hh-spark-lens" d="M46 34L52 30M50 40L56 41" />
           </g>
-          <g class="hh-hud-reticle" stroke="#D4BE9B" stroke-width="0.85" stroke-dasharray="4 3" fill="none">
-            <circle cx="32" cy="36" r="24" />
+          <g class="hh-wall-left">
+            <path d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+            <path d="M11.5 55H20.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
           </g>
-          <path class="hh-footing-sweep" d="M11.5 55H20.5M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
-          <path class="hh-pillar-left" d="M16 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
-          <path class="hh-pillar-right" d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          <g class="hh-wall-right">
+            <path d="M48 28V55" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+            <path d="M43.5 55H52.5" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round"/>
+          </g>
           <path class="hh-frame-inner" d="M24 55V31H40V55" stroke="#6D1D2C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="hh-roof-sweep" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="hh-roof-slide" d="M8 31L32 10L56 31" stroke="#6D1D2C" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
           <path class="hh-chimney-drop" d="M45 21V13H51V26" fill="#6D1D2C"/>
-          <g class="hh-key-lock">
+          <g class="hh-lens-slide">
             <circle cx="32" cy="40" r="7.2" stroke="#B99A70" stroke-width="4.2" fill="#141210"/>
             <path d="M37.5 45.5L44.5 52.5" stroke="#B99A70" stroke-width="4.8" stroke-linecap="round"/>
-          </g>
-          <g clip-path="url(#hhSplashClip)">
-            <rect class="hh-hud-scan" x="4" y="28" width="56" height="2.2" fill="url(#hhScanBeamGrad)" />
-            <rect class="hh-sheen-sweep" x="-24" y="-24" width="28" height="112" transform="rotate(35)" fill="url(#hhGoldSheen)"/>
           </g>
         </svg>`;
     }
@@ -2209,7 +2180,7 @@
       splash.style.opacity = '1';
       if (wordmark) {
         wordmark.style.opacity = '1';
-        wordmark.style.transition = 'opacity 180ms ease';
+        wordmark.style.transition = 'opacity 140ms ease';
       }
       splashSvg.style.opacity = '1';
 
@@ -2253,7 +2224,7 @@
 
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              flyer.style.transition = 'transform 620ms cubic-bezier(0.2, 0.9, 0.25, 1)';
+              flyer.style.transition = 'transform 460ms cubic-bezier(0.18, 1.05, 0.25, 1)';
               flyer.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
             });
           });
@@ -2274,10 +2245,10 @@
             if (e.propertyName === 'transform') cleanup();
           }, { once: true });
 
-          safetyTimer = setTimeout(cleanup, 760);
+          safetyTimer = setTimeout(cleanup, 620);
         };
 
-        fallbackTimer = setTimeout(finishDock, 1950);
+        fallbackTimer = setTimeout(finishDock, 1320);
         splash.addEventListener('click', finishDock, { once: true });
       });
     }

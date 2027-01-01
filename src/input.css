@@ -363,22 +363,6 @@
     to { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
-  /* 10. Animated sorting & 11. Drag and drop */
-  .hh-sort-row {
-    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease;
-  }
-  .hh-dnd-item {
-    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, border-color 180ms ease;
-  }
-  .hh-dnd-item.is-dragging {
-    opacity: 0.55;
-    border-color: #34d399;
-    transform: scale(1.02);
-  }
-  .hh-dnd-item.is-drag-over {
-    border-top: 2px solid #34d399;
-  }
-
   /* Pulsing gold pin for dark-mode Leaflet map */
   .hh-map-pin-wrap {
     position: relative;
@@ -408,7 +392,7 @@
     80%, 100% { transform: scale(2.2); opacity: 0; }
   }
 
-  /* Copy toast & 13. Animated undo bar */
+  /* Copy toast & undo bar */
   #copyToast {
     position: fixed;
     bottom: 24px;
@@ -451,21 +435,16 @@
     transition: opacity 120ms ease;
   }
 
-  /* HomeHunt architectural HUD splash reveal ("house being built") */
+  /* Abstract, abrupt "hammered together" house build splash */
   #hhSplash {
     position: fixed;
     inset: 0;
     z-index: 10050;
     display: grid;
     place-items: center;
-    background:
-      radial-gradient(circle at 50% 44%, rgba(185, 154, 112, 0.16), rgba(109, 29, 44, 0.13) 42%, transparent 72%),
-      linear-gradient(rgba(185, 154, 112, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(185, 154, 112, 0.045) 1px, transparent 1px),
-      #141210;
-    background-size: 100% 100%, 48px 48px, 48px 48px, 100% 100%;
+    background: #141210;
     opacity: 1;
-    transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 180ms ease;
     contain: strict;
     isolation: isolate;
   }
@@ -488,23 +467,23 @@
     gap: 18px;
     transform: translate3d(0, 0, 0);
     will-change: transform, opacity;
+    animation: hhRigShake 920ms steps(1, end) 0ms both;
   }
 
   #hhSplash .hh-splash-svg {
-    width: 152px;
-    height: 152px;
+    width: 164px;
+    height: 164px;
     overflow: visible;
     shape-rendering: geometricPrecision;
     transform-origin: center center;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    filter: drop-shadow(0 0 28px rgba(185, 154, 112, 0.14));
   }
 
   @media (min-width: 1024px) {
     #hhSplash .hh-splash-svg {
-      width: 218px;
-      height: 218px;
+      width: 224px;
+      height: 224px;
     }
   }
 
@@ -517,102 +496,83 @@
     will-change: transform, opacity;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
   }
 
-  /* Hide HUD blueprint guides once docked */
-  .hh-dock-flyer .hh-hud-grid,
-  .hh-dock-flyer .hh-hud-reticle,
-  .hh-dock-flyer .hh-hud-scan {
+  .hh-dock-flyer .hh-hammer-sparks {
     opacity: 0 !important;
   }
 
-  /* Stage 1: Telemetry reticle & drafting baseline */
-  .hh-hud-grid {
-    opacity: 0;
-    animation: hhHudFade 920ms cubic-bezier(0.22, 1, 0.36, 1) 40ms forwards;
-  }
-  .hh-hud-reticle {
+  /* Abstract impact ticks (hammer strikes) */
+  .hh-hammer-sparks path {
     opacity: 0;
     transform-box: fill-box;
     transform-origin: center;
-    transform: scale(0.84) rotate(-18deg);
-    animation: hhReticleLock 760ms cubic-bezier(0.16, 1, 0.3, 1) 90ms forwards;
+  }
+  .hh-spark-l {
+    animation: hhSparkPop 220ms cubic-bezier(0.1, 0.9, 0.2, 1) 140ms forwards;
+  }
+  .hh-spark-r {
+    animation: hhSparkPop 220ms cubic-bezier(0.1, 0.9, 0.2, 1) 210ms forwards;
+  }
+  .hh-spark-roof {
+    animation: hhSparkPop 240ms cubic-bezier(0.1, 0.9, 0.2, 1) 460ms forwards;
+  }
+  .hh-spark-lens {
+    animation: hhSparkPop 220ms cubic-bezier(0.1, 0.9, 0.2, 1) 710ms forwards;
   }
 
-  /* Stage 2: Structural build (footings -> walls -> portal -> roof & chimney) */
-  .hh-footing-sweep {
+  /* Left & right walls going up abruptly */
+  .hh-wall-left {
     opacity: 0;
-    transform: scaleX(0.12);
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: hhFootingIn 480ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+    transform: translate3d(0, 56px, 0);
+    animation: hhHammerUpLeft 230ms cubic-bezier(0.12, 1.28, 0.28, 1) 60ms forwards;
   }
-  .hh-pillar-left {
+  .hh-wall-right {
     opacity: 0;
-    transform: translate3d(0, 38px, 0) scaleY(0.35);
-    transform-box: fill-box;
-    transform-origin: bottom center;
-    animation: hhWallRise 580ms cubic-bezier(0.16, 1, 0.3, 1) 260ms forwards;
+    transform: translate3d(0, 56px, 0);
+    animation: hhHammerUpRight 230ms cubic-bezier(0.12, 1.28, 0.28, 1) 130ms forwards;
   }
-  .hh-pillar-right {
-    opacity: 0;
-    transform: translate3d(0, 38px, 0) scaleY(0.35);
-    transform-box: fill-box;
-    transform-origin: bottom center;
-    animation: hhWallRise 580ms cubic-bezier(0.16, 1, 0.3, 1) 310ms forwards;
-  }
+
+  /* Inner frame snapping up */
   .hh-frame-inner {
     opacity: 0;
-    transform: translate3d(0, 32px, 0) scaleY(0.25);
-    transform-box: fill-box;
-    transform-origin: bottom center;
-    animation: hhWallRise 540ms cubic-bezier(0.16, 1, 0.3, 1) 390ms forwards;
+    transform: translate3d(0, 42px, 0);
+    animation: hhFrameSnap 200ms cubic-bezier(0.14, 1.25, 0.3, 1) 230ms forwards;
   }
-  .hh-roof-sweep {
+
+  /* Roof sliding on abruptly */
+  .hh-roof-slide {
     opacity: 0;
-    transform: translate3d(0, -44px, 0) scale(0.92);
+    transform: translate3d(-64px, -22px, 0) rotate(-6deg);
     transform-box: fill-box;
     transform-origin: center;
-    animation: hhRoofDrop 620ms cubic-bezier(0.16, 1, 0.3, 1) 480ms forwards;
+    animation: hhRoofSlam 260ms cubic-bezier(0.08, 1.18, 0.24, 1) 330ms forwards;
   }
   .hh-chimney-drop {
     opacity: 0;
-    transform: translate3d(0, -34px, 0);
-    transform-box: fill-box;
-    transform-origin: bottom center;
-    animation: hhChimneyLock 480ms cubic-bezier(0.16, 1, 0.3, 1) 600ms forwards;
+    transform: translate3d(0, -40px, 0);
+    animation: hhChimneySlam 180ms cubic-bezier(0.15, 1.3, 0.3, 1) 480ms forwards;
   }
 
-  /* Stage 3: Optical lens/key core lock-in + laser scan */
-  .hh-key-lock {
+  /* Magnifying glass sliding in abruptly */
+  .hh-lens-slide {
     opacity: 0;
-    transform: scale(0.38);
+    transform: translate3d(58px, 6px, 0) scale(0.92);
     transform-box: fill-box;
     transform-origin: center;
-    animation: hhLensSnap 560ms cubic-bezier(0.16, 1, 0.3, 1) 660ms forwards;
-  }
-  .hh-hud-scan {
-    opacity: 0;
-    transform: translate3d(0, -42px, 0);
-    animation: hhScanBeam 780ms cubic-bezier(0.22, 1, 0.36, 1) 740ms forwards;
-  }
-  .hh-sheen-sweep {
-    opacity: 0;
-    transform: translate3d(-110px, -110px, 0);
-    animation: hhSheenPass 760ms cubic-bezier(0.22, 1, 0.36, 1) 880ms forwards;
+    animation: hhLensSlam 240ms cubic-bezier(0.1, 1.28, 0.25, 1) 580ms forwards;
   }
 
+  /* Wordmark abrupt snap */
   #hhSplash .hh-wordmark {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    transition: opacity 180ms ease, transform 180ms ease;
+    transition: opacity 140ms ease;
   }
   #hhSplash.is-docking .hh-wordmark {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
   }
   .hh-letters {
     display: inline-flex;
@@ -634,66 +594,60 @@
   .hh-letter {
     display: inline-block;
     opacity: 0;
-    transform: translate3d(0, 26px, 0);
-    animation: hhLetterIn 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    animation-delay: calc(560ms + var(--i, 0) * 42ms);
+    transform: translate3d(0, 22px, 0);
+    animation: hhWordSnap 190ms cubic-bezier(0.15, 1.25, 0.3, 1) forwards;
+    animation-delay: calc(640ms + var(--i, 0) * 28ms);
   }
   .hh-tagline {
     opacity: 0;
     transform: translate3d(0, 10px, 0);
     letter-spacing: 0.28em;
-    animation: hhTaglineIn 480ms cubic-bezier(0.16, 1, 0.3, 1) 920ms forwards;
+    animation: hhWordSnap 220ms cubic-bezier(0.15, 1.2, 0.3, 1) 860ms forwards;
   }
 
-  @keyframes hhHudFade {
-    0% { opacity: 0; }
-    35% { opacity: 0.65; }
-    100% { opacity: 0; }
+  @keyframes hhRigShake {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    17% { transform: translate3d(-3px, 2px, 0); }
+    25% { transform: translate3d(3px, 1px, 0); }
+    43% { transform: translate3d(0, 4px, 0); }
+    56% { transform: translate3d(0, 3px, 0); }
+    72% { transform: translate3d(-4px, 0, 0); }
   }
-  @keyframes hhReticleLock {
-    0% { opacity: 0; transform: scale(0.84) rotate(-18deg); }
-    45% { opacity: 0.85; }
-    100% { opacity: 0; transform: scale(1.16) rotate(12deg); }
+  @keyframes hhHammerUpLeft {
+    0% { opacity: 0; transform: translate3d(0, 56px, 0); }
+    75% { opacity: 1; transform: translate3d(0, -4px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  @keyframes hhFootingIn {
-    0% { opacity: 0; transform: scaleX(0.12); }
-    100% { opacity: 1; transform: scaleX(1); }
+  @keyframes hhHammerUpRight {
+    0% { opacity: 0; transform: translate3d(0, 56px, 0); }
+    75% { opacity: 1; transform: translate3d(0, -4px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  @keyframes hhWallRise {
-    0% { opacity: 0; transform: translate3d(0, 38px, 0) scaleY(0.35); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scaleY(1); }
+  @keyframes hhFrameSnap {
+    0% { opacity: 0; transform: translate3d(0, 42px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
-  @keyframes hhRoofDrop {
-    0% { opacity: 0; transform: translate3d(0, -44px, 0) scale(0.92); }
-    75% { opacity: 1; transform: translate3d(0, 3px, 0) scale(1.01); }
+  @keyframes hhRoofSlam {
+    0% { opacity: 0; transform: translate3d(-64px, -22px, 0) rotate(-6deg); }
+    72% { opacity: 1; transform: translate3d(4px, 3px, 0) rotate(1deg); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  }
+  @keyframes hhChimneySlam {
+    0% { opacity: 0; transform: translate3d(0, -40px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes hhLensSlam {
+    0% { opacity: 0; transform: translate3d(58px, 6px, 0) scale(0.92); }
+    74% { opacity: 1; transform: translate3d(-4px, 0, 0) scale(1.04); }
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
-  @keyframes hhChimneyLock {
-    0% { opacity: 0; transform: translate3d(0, -34px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  @keyframes hhSparkPop {
+    0% { opacity: 0; transform: scale(0.3); }
+    40% { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.45); }
   }
-  @keyframes hhLensSnap {
-    0% { opacity: 0; transform: scale(0.38); }
-    70% { opacity: 1; transform: scale(1.08); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  @keyframes hhScanBeam {
-    0% { opacity: 0; transform: translate3d(0, -46px, 0); }
-    20% { opacity: 0.95; }
-    85% { opacity: 0.7; }
-    100% { opacity: 0; transform: translate3d(0, 56px, 0); }
-  }
-  @keyframes hhSheenPass {
-    0% { opacity: 0; transform: translate3d(-110px, -110px, 0); }
-    35% { opacity: 0.85; }
-    100% { opacity: 0; transform: translate3d(130px, 130px, 0); }
-  }
-  @keyframes hhLetterIn {
-    0% { opacity: 0; transform: translate3d(0, 26px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  @keyframes hhTaglineIn {
-    0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  @keyframes hhWordSnap {
+    0% { opacity: 0; transform: translate3d(0, 22px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 }
