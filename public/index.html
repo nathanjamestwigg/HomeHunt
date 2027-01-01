@@ -136,7 +136,7 @@
       }
       body { background: #FFFFFF !important; color: #1C1917 !important; }
       .no-print { display: none !important; }
-      #hhSplash, #hhUndoBar, #copyToast { display: none !important; }
+      #hhSplash, .hh-dock-flyer, #hhUndoBar, #copyToast { display: none !important; }
       #report-section { padding: 0 !important; background: #FFFFFF !important; }
       .editorial-paper {
         box-shadow: none !important;
@@ -955,6 +955,7 @@
     let salesSortDir = 'desc';
     let undoStack = null;
     let undoTimer = null;
+    let splashSettledPromise = null;
 
     function showToast(message) {
       const toast = document.getElementById('copyToast');
@@ -2090,9 +2091,10 @@
       updateTabIndicator();
       loadBranchPreset(false);
 
-      runHomeHuntSplashReveal();
+      splashSettledPromise = runHomeHuntSplashReveal();
 
       void (async () => {
+        await splashSettledPromise;
         await loadSampleReport();
         if (partnerToken) await verifyExistingSession();
         await applyUrlParams();
@@ -2100,79 +2102,108 @@
     });
 
     function runHomeHuntSplashReveal(force = false) {
-      const existing = document.getElementById('hhSplash');
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const splash = document.getElementById('hhSplash');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isVendorView = document.body.classList.contains('vendor-view') || new URLSearchParams(location.search).has('p');
       const seenKey = 'hh_splash_seen_v1';
 
-      if (!existing) return;
+      if (!splash) return Promise.resolve();
       if (reduced || (!force && (isVendorView || sessionStorage.getItem(seenKey)))) {
-        existing.remove();
+        splash.remove();
         document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
-        return;
+        return Promise.resolve();
       }
       sessionStorage.setItem(seenKey, '1');
 
-      const mark = existing.querySelector('.hh-splash-mark');
-      if (!mark) {
-        existing.remove();
+      const mark = splash.querySelector('.hh-splash-mark');
+      const splashSvg = splash.querySelector('.hh-splash-svg');
+      const wordmark = splash.querySelector('.hh-wordmark');
+      const headerSvg = document.querySelector('header a[href="#"] svg');
+
+      if (!mark || !splashSvg || !headerSvg) {
+        splash.remove();
         document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
-        return;
+        return Promise.resolve();
       }
 
+      document.querySelectorAll('.hh-dock-flyer').forEach((n) => n.remove());
       document.body.classList.add('hh-splash-active');
       document.body.classList.remove('hh-splash-docking');
-      existing.classList.remove('is-fading-bg', 'is-done', 'is-docking');
-      existing.style.opacity = '1';
-      mark.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      mark.style.opacity = '1';
+      splash.classList.remove('is-docking', 'is-done');
+      splash.style.opacity = '1';
+      if (wordmark) {
+        wordmark.style.opacity = '1';
+        wordmark.style.transition = 'opacity 180ms ease';
+      }
+      splashSvg.style.opacity = '1';
 
-      let finished = false;
-      let cleanupTimer = null;
+      return new Promise((resolve) => {
+        let settled = false;
+        let fallbackTimer = null;
+        let safetyTimer = null;
 
-      const finish = () => {
-        if (finished) return;
-        finished = true;
+        const finishDock = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(fallbackTimer);
 
-        const target = document.querySelector('header a[href="#"] svg');
-        const headerLink = document.querySelector('header a[href="#"]');
-        if (!target || !headerLink) {
-          existing.classList.add('is-done');
-          document.body.classList.remove('hh-splash-active', 'hh-splash-docking');
-          cleanupTimer = setTimeout(() => existing.remove(), 350);
-          return;
-        }
+          const from = splashSvg.getBoundingClientRect();
+          const to = headerSvg.getBoundingClientRect();
 
-        const splashSvg = mark.querySelector('.hh-splash-svg') || mark;
-        const from = splashSvg.getBoundingClientRect();
-        const to = target.getBoundingClientRect();
-        const scale = to.height / Math.max(from.height, 1);
-        const dx = to.left - from.left;
-        const dy = to.top - from.top;
+          if (wordmark) wordmark.style.opacity = '0';
+          splash.classList.add('is-docking', 'is-done');
+          document.body.classList.remove('hh-splash-active');
+          document.body.classList.add('hh-splash-docking');
 
-        document.body.classList.remove('hh-splash-active');
-        document.body.classList.add('hh-splash-docking');
-        existing.classList.add('is-docking', 'is-fading-bg');
+          const flyer = splashSvg.cloneNode(true);
+          flyer.classList.add('hh-dock-flyer');
+          flyer.style.left = `${from.left}px`;
+          flyer.style.top = `${from.top}px`;
+          flyer.style.width = `${from.width}px`;
+          flyer.style.height = `${from.height}px`;
+          flyer.style.transform = 'translate3d(0, 0, 0) scale(1)';
+          flyer.style.transition = 'none';
+          document.body.appendChild(flyer);
 
-        requestAnimationFrame(() => {
+          splashSvg.style.opacity = '0';
+
+          const fromCx = from.left + from.width / 2;
+          const fromCy = from.top + from.height / 2;
+          const toCx = to.left + to.width / 2;
+          const toCy = to.top + to.height / 2;
+          const dx = toCx - fromCx;
+          const dy = toCy - fromCy;
+          const scale = to.width / Math.max(from.width, 1);
+
           requestAnimationFrame(() => {
-            mark.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
+            requestAnimationFrame(() => {
+              flyer.style.transition = 'transform 620ms cubic-bezier(0.2, 0.9, 0.25, 1)';
+              flyer.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+            });
           });
-        });
 
-        cleanupTimer = setTimeout(() => {
-          existing.classList.add('is-done');
-          document.body.classList.remove('hh-splash-docking');
-          setTimeout(() => existing.remove(), 260);
-        }, 700);
-      };
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            clearTimeout(safetyTimer);
+            headerSvg.style.opacity = '1';
+            document.body.classList.remove('hh-splash-docking');
+            flyer.remove();
+            splash.remove();
+            resolve();
+          };
 
-      const timer = setTimeout(finish, 1650);
-      existing.addEventListener('click', () => {
-        clearTimeout(timer);
-        if (cleanupTimer) clearTimeout(cleanupTimer);
-        finish();
-      }, { once: true });
+          flyer.addEventListener('transitionend', (e) => {
+            if (e.propertyName === 'transform') cleanup();
+          }, { once: true });
+
+          safetyTimer = setTimeout(cleanup, 760);
+        };
+
+        fallbackTimer = setTimeout(finishDock, 1500);
+        splash.addEventListener('click', finishDock, { once: true });
+      });
     }
 
     function replayHomeHuntIntro() {
@@ -2223,7 +2254,7 @@
           </div>`;
         document.body.prepend(wrapper.firstElementChild);
       }
-      runHomeHuntSplashReveal(true);
+      splashSettledPromise = runHomeHuntSplashReveal(true);
     }
 
     function wireMicroInteractions() {

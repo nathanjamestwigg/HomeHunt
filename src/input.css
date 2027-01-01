@@ -429,18 +429,17 @@
     pointer-events: auto;
   }
 
-  /* Hide header logo while splash is active/docking so there is no overlap or lag */
-  body.hh-splash-active header a[href="#"],
-  body.hh-splash-docking header a[href="#"] {
+  /* Hide header logo SVG until exact hand-off frame */
+  body.hh-splash-active header a[href="#"] svg,
+  body.hh-splash-docking header a[href="#"] svg {
     opacity: 0;
-    pointer-events: none;
   }
 
-  header a[href="#"] {
-    transition: opacity 200ms ease;
+  header a[href="#"] svg {
+    transition: opacity 120ms ease;
   }
 
-  /* HomeHunt crisp intro logo reveal */
+  /* HomeHunt crisp, GPU-locked splash reveal */
   #hhSplash {
     position: fixed;
     inset: 0;
@@ -448,44 +447,61 @@
     display: grid;
     place-items: center;
     background:
-      radial-gradient(circle at 50% 44%, rgba(185, 154, 112, 0.16), rgba(109, 29, 44, 0.12) 40%, transparent 70%),
+      radial-gradient(circle at 50% 44%, rgba(185, 154, 112, 0.14), rgba(109, 29, 44, 0.10) 42%, transparent 72%),
       #141210;
     opacity: 1;
-    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 320ms ease;
-    contain: layout style paint;
+    transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    contain: strict;
+    isolation: isolate;
   }
 
-  #hhSplash.is-fading-bg {
+  #hhSplash.is-docking {
     background: transparent;
     pointer-events: none;
   }
 
+  #hhSplash.is-done {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   #hhSplash .hh-splash-mark {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 18px;
-    transform-origin: top left;
-    transform: translate3d(0, 0, 0) scale(1);
-    transition: transform 680ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease;
+    transform: translate3d(0, 0, 0);
+    will-change: transform, opacity;
+  }
+
+  #hhSplash .hh-splash-svg {
+    width: 132px;
+    height: 132px;
+    overflow: visible;
+    shape-rendering: geometricPrecision;
+    transform-origin: center center;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
   }
 
-  #hhSplash .hh-splash-svg {
-    width: clamp(112px, 26vw, 140px);
-    height: clamp(112px, 26vw, 140px);
-    overflow: visible;
-    shape-rendering: geometricPrecision;
-  }
-
   @media (min-width: 1024px) {
     #hhSplash .hh-splash-svg {
-      width: clamp(184px, 16.5vw, 232px);
-      height: clamp(184px, 16.5vw, 232px);
+      width: 196px;
+      height: 196px;
     }
+  }
+
+  .hh-dock-flyer {
+    position: fixed;
+    z-index: 10060;
+    margin: 0;
+    pointer-events: none;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
   }
 
   .hh-roof-sweep {
@@ -529,7 +545,7 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    transition: opacity 220ms ease, transform 220ms ease;
+    transition: opacity 180ms ease, transform 180ms ease;
   }
   #hhSplash.is-docking .hh-wordmark {
     opacity: 0;
@@ -564,10 +580,6 @@
     transform: translate3d(0, 10px, 0);
     letter-spacing: 0.28em;
     animation: hhTaglineIn 480ms cubic-bezier(0.16, 1, 0.3, 1) 660ms forwards;
-  }
-  #hhSplash.is-done {
-    opacity: 0;
-    pointer-events: none;
   }
 
   @keyframes hhPartSlide {
@@ -645,8 +657,9 @@ body.vendor-view #report-section {
   }
 
   #hhSplash,
-  body.hh-splash-active header a[href="#"],
-  body.hh-splash-docking header a[href="#"] {
+  .hh-dock-flyer,
+  body.hh-splash-active header a[href="#"] svg,
+  body.hh-splash-docking header a[href="#"] svg {
     display: none !important;
     opacity: 1 !important;
     pointer-events: auto !important;
