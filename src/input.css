@@ -320,6 +320,9 @@
       transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 220ms ease,
       box-shadow 220ms ease;
+  }
+
+  .hh-reveal:not(.hh-revealed) {
     will-change: opacity, transform;
   }
 
@@ -684,6 +687,24 @@ body.vendor-view #report-section {
 @media print {
   body {
     padding-top: 0 !important;
+    background-image: none !important;
+  }
+
+  body::before,
+  body::after,
+  #hhSplash,
+  #copyToast,
+  #hhUndoBar {
+    display: none !important;
+  }
+
+  #editorialDocumentWrap {
+    perspective: none !important;
+  }
+
+  #editorialDocument {
+    transform: none !important;
+    box-shadow: none !important;
   }
 }
 

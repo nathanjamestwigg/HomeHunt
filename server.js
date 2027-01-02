@@ -10,7 +10,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
+
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY);
+}
 
 // Lightweight security headers (zero extra dependencies)
 app.use((_req, res, next) => {
@@ -48,19 +52,29 @@ const SLUG_STORE_FILE = path.join(DATA_DIR, 'preval-slugs.json');
 const PARTNER_USAGE_FILE = path.join(DATA_DIR, 'partner-usage.json');
 const INDEX_HTML_PATH = path.join(__dirname, 'public', 'index.html');
 const SLUG_REGEX = /^[a-z0-9-]{3,40}$/;
+const UK_POSTCODE_REGEX = /^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/;
 const ALERT_COOLDOWN_MS = 15 * 60 * 1000;
+const CTA_ALERT_COOLDOWN_MS = 2 * 60 * 1000;
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const DAILY_REPORT_CAP = Math.max(1, Number(process.env.DAILY_REPORT_CAP) || 100);
 const REQUIRE_PARTNER_FOR_SLUG = process.env.REQUIRE_PARTNER_FOR_SLUG === 'true';
 
-let dailyReportCounter = { date: new Date().toISOString().slice(0, 10), count: 0 };
-function checkAndIncrementDailyCap() {
+let dailyReportState = { date: new Date().toISOString().slice(0, 10), used: 0, reserved: 0 };
+function reserveDailyCap() {
   const today = new Date().toISOString().slice(0, 10);
-  if (dailyReportCounter.date !== today) {
-    dailyReportCounter = { date: today, count: 0 };
+  if (dailyReportState.date !== today) {
+    dailyReportState = { date: today, used: 0, reserved: 0 };
   }
-  if (dailyReportCounter.count >= DAILY_REPORT_CAP) return false;
-  dailyReportCounter.count += 1;
+  if (dailyReportState.used + dailyReportState.reserved >= DAILY_REPORT_CAP) return false;
+  dailyReportState.reserved += 1;
   return true;
+}
+function commitDailyCap() {
+  dailyReportState.reserved = Math.max(0, dailyReportState.reserved - 1);
+  dailyReportState.used += 1;
+}
+function releaseDailyCap() {
+  dailyReportState.reserved = Math.max(0, dailyReportState.reserved - 1);
 }
 
 function escapeAttr(str) {
@@ -107,7 +121,9 @@ let partnerCodes = { ...DEFAULT_CODES };
 if (process.env.PARTNER_CODES) {
   try {
     const parsed = JSON.parse(process.env.PARTNER_CODES);
-    partnerCodes = { ...DEFAULT_CODES, ...parsed };
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      partnerCodes = { ...DEFAULT_CODES, ...parsed };
+    }
   } catch (err) {
     console.error('Failed to parse PARTNER_CODES env var; using defaults.', err.message);
   }
@@ -117,16 +133,30 @@ const savedUsage = loadPartnerUsage();
 for (const [code, usedCount] of Object.entries(savedUsage)) {
   if (partnerCodes[code]) {
     partnerCodes[code].used = Math.max(Number(partnerCodes[code].used) || 0, Number(usedCount) || 0);
+    partnerCodes[code].reserved = 0;
   }
 }
 
 const sessions = new Map();
+function pruneExpiredSessions() {
+  const now = Date.now();
+  for (const [token, session] of sessions.entries()) {
+    if (now > session.expiresAt) sessions.delete(token);
+  }
+}
 
 function createRateLimiter({ windowMs, max, message }) {
   const buckets = new Map();
+  let lastPrune = Date.now();
   return (req, res, next) => {
-    const key = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
+    if (now - lastPrune > windowMs) {
+      for (const [k, v] of buckets.entries()) {
+        if (now > v.resetAt) buckets.delete(k);
+      }
+      lastPrune = now;
+    }
+    const key = req.ip || req.socket?.remoteAddress || 'unknown';
     const entry = buckets.get(key);
     if (!entry || now > entry.resetAt) {
       buckets.set(key, { count: 1, resetAt: now + windowMs });
@@ -207,7 +237,13 @@ function sanitiseSlug(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 }
 
-function sanitisePrevalPayload(payload, existingTracking = null) {
+function sanitiseEmail(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().slice(0, 160);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned) ? cleaned : '';
+}
+
+function sanitisePrevalPayload(payload, existingTracking = null, ownerCode = null) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
   const cleanString = (val, maxLen) => (typeof val === 'string' ? val.trim().slice(0, maxLen) : '');
   const cleanImageDataUrl = (val) => {
@@ -221,11 +257,25 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
 
   const tracking = existingTracking && typeof existingTracking === 'object'
     ? existingTracking
-    : { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {}, events: [] };
+    : {
+        views: 0,
+        ctaClicks: 0,
+        lastCtaAt: null,
+        firstViewedAt: null,
+        lastViewedAt: null,
+        lastAlertSentAt: null,
+        lastCtaAlertSentAt: null,
+        sections: {},
+        events: []
+      };
+
+  const email = sanitiseEmail(payload.email);
+  const notifyEmail = sanitiseEmail(payload.notifyEmail) || email;
 
   return {
     mode,
     packMode: mode,
+    ownerCode: ownerCode || null,
     postcode: cleanString(payload.postcode, 12).toUpperCase(),
     agency: cleanString(payload.agency, 120),
     color,
@@ -234,8 +284,8 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
     role: cleanString(payload.role, 120),
     appt: cleanString(payload.appt, 120),
     phone: cleanString(payload.phone, 40),
-    email: cleanString(payload.email, 160),
-    notifyEmail: cleanString(payload.notifyEmail, 160) || cleanString(payload.email, 160),
+    email,
+    notifyEmail,
     pitch: cleanString(payload.pitch, 1200),
     guidePrice: cleanString(payload.guidePrice, 120),
     postHeading: cleanString(payload.postHeading, 120),
@@ -248,9 +298,12 @@ function sanitisePrevalPayload(payload, existingTracking = null) {
 
 function toPublicVendorPayload(record) {
   if (!record || typeof record !== 'object') return null;
-  const { notifyEmail: _notifyEmail, tracking: _tracking, ...publicFields } = record;
+  const { notifyEmail: _notifyEmail, tracking: _tracking, ownerCode: _ownerCode, ...publicFields } = record;
   return publicFields;
 }
+
+const osrmCache = new Map();
+const OSRM_CACHE_TTL_MS = 60 * 60 * 1000;
 
 async function fetchFloodAlerts(lat, lng) {
   const numLat = Number(lat);
@@ -392,6 +445,12 @@ async function fetchOsrmDriveTimes(origin, items) {
       const lng = Number(item?.lng ?? item?.lon ?? item?.longitude);
       if (Number.isNaN(lat) || Number.isNaN(lng)) return item;
 
+      const cacheKey = `${originLat.toFixed(4)},${originLng.toFixed(4)}:${lat.toFixed(4)},${lng.toFixed(4)}`;
+      const cached = osrmCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < OSRM_CACHE_TTL_MS) {
+        return { ...item, lat, lng, ...cached.value };
+      }
+
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${lng},${lat}?overview=false`;
         const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
@@ -401,14 +460,10 @@ async function fetchOsrmDriveTimes(origin, items) {
         if (!route || typeof route.duration !== 'number') return { ...item, lat, lng };
         const mins = Math.max(1, Math.round(route.duration / 60));
         const roadDistanceKm = typeof route.distance === 'number' ? Number((route.distance / 1000).toFixed(1)) : null;
-        return {
-          ...item,
-          lat,
-          lng,
-          driveMinutes: mins,
-          driveTime: `~${mins} min drive`,
-          roadDistanceKm
-        };
+        const value = { driveMinutes: mins, driveTime: `~${mins} min drive`, roadDistanceKm };
+        if (osrmCache.size > 2000) osrmCache.clear();
+        osrmCache.set(cacheKey, { ts: Date.now(), value });
+        return { ...item, lat, lng, ...value };
       } catch {
         return { ...item, lat, lng };
       }
@@ -549,9 +604,14 @@ const SAMPLE_REPORT_NG18_5FH = {
   generatedAt: new Date().toISOString()
 };
 
-function requirePartnerAuth(req, res, next) {
+function extractBearerToken(req) {
   const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+}
+
+function requirePartnerAuth(req, res, next) {
+  pruneExpiredSessions();
+  const token = extractBearerToken(req);
   if (!token || !sessions.has(token)) {
     return res.status(401).json({
       error: 'Partner access required. Enter your invite code to unlock live postcode generation and white-label exports.'
@@ -567,8 +627,21 @@ function requirePartnerAuth(req, res, next) {
   next();
 }
 
+function attachOptionalPartner(req, _res, next) {
+  pruneExpiredSessions();
+  const token = extractBearerToken(req);
+  if (token && sessions.has(token)) {
+    const session = sessions.get(token);
+    const record = partnerCodes[session.code];
+    if (record && record.active) {
+      req.partner = { ...session, record };
+    }
+  }
+  next();
+}
+
 function optionalPartnerForSlug(req, res, next) {
-  if (!REQUIRE_PARTNER_FOR_SLUG) return next();
+  if (!REQUIRE_PARTNER_FOR_SLUG) return attachOptionalPartner(req, res, next);
   return requirePartnerAuth(req, res, next);
 }
 
@@ -586,8 +659,10 @@ app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'HomeHunt Intelligence API',
-    dailyReportsUsed: dailyReportCounter.count,
+    dailyReportsUsed: dailyReportState.used,
+    dailyReportsReserved: dailyReportState.reserved,
     dailyReportCap: DAILY_REPORT_CAP,
+    osrmCacheSize: osrmCache.size,
     timestamp: new Date().toISOString()
   });
 });
@@ -613,11 +688,18 @@ app.post('/api/preval/slug', slugCreateRateLimit, optionalPartnerForSlug, (req, 
   const cleanSlugInput = sanitiseSlug(slug);
   const store = loadSlugStore();
   const existing = cleanSlugInput ? store[cleanSlugInput] : null;
+  const requesterCode = req.partner?.code || null;
+
+  if (existing && existing.ownerCode && existing.ownerCode !== requesterCode) {
+    return res.status(403).json({ error: 'This vendor link belongs to another partner branch.' });
+  }
+
   const existingTracking = existing?.tracking && existing.postcode === String(payload?.postcode || '').toUpperCase()
     ? existing.tracking
     : null;
 
-  const cleanPayload = sanitisePrevalPayload(payload, existingTracking);
+  const ownerCode = existing?.ownerCode || requesterCode;
+  const cleanPayload = sanitisePrevalPayload(payload, existingTracking, ownerCode);
   if (!cleanPayload) {
     return res.status(400).json({ error: 'Invalid Pre-Valuation payload.' });
   }
@@ -667,6 +749,10 @@ app.get('/api/preval/slug/:slug/stats', requirePartnerAuth, (req, res) => {
     return res.status(404).json({ error: 'Vendor link not found.' });
   }
 
+  if (record.ownerCode && record.ownerCode !== req.partner.code) {
+    return res.status(403).json({ error: 'Not authorised to view telemetry for this link.' });
+  }
+
   const tracking = record.tracking || { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, sections: {}, events: [] };
   return res.json({
     ok: true,
@@ -700,7 +786,17 @@ app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
 
-  record.tracking = record.tracking || { views: 0, ctaClicks: 0, lastCtaAt: null, firstViewedAt: null, lastViewedAt: null, lastAlertSentAt: null, sections: {}, events: [] };
+  record.tracking = record.tracking || {
+    views: 0,
+    ctaClicks: 0,
+    lastCtaAt: null,
+    firstViewedAt: null,
+    lastViewedAt: null,
+    lastAlertSentAt: null,
+    lastCtaAlertSentAt: null,
+    sections: {},
+    events: []
+  };
   record.tracking.sections = record.tracking.sections || {};
   record.tracking.events = Array.isArray(record.tracking.events) ? record.tracking.events : [];
 
@@ -722,15 +818,17 @@ app.post('/api/preval/slug/:slug/track', trackRateLimit, async (req, res) => {
     record.tracking.events = record.tracking.events.slice(-50);
   }
 
-  const lastAlertMs = record.tracking.lastAlertSentAt ? new Date(record.tracking.lastAlertSentAt).getTime() : 0;
+  const lastOpenAlertMs = record.tracking.lastAlertSentAt ? new Date(record.tracking.lastAlertSentAt).getTime() : 0;
+  const lastCtaAlertMs = record.tracking.lastCtaAlertSentAt ? new Date(record.tracking.lastCtaAlertSentAt).getTime() : 0;
   const shouldAlert =
-    (eventType === 'cta_confirm') ||
-    (eventType === 'open' && (nowMs - lastAlertMs > ALERT_COOLDOWN_MS));
+    (eventType === 'cta_confirm' && (nowMs - lastCtaAlertMs > CTA_ALERT_COOLDOWN_MS)) ||
+    (eventType === 'open' && (nowMs - lastOpenAlertMs > ALERT_COOLDOWN_MS));
 
   if (shouldAlert) {
     try {
       const sent = await sendVendorOpenAlert({ slug: cleanSlug, record, eventType, tab });
       if (sent && eventType === 'open') record.tracking.lastAlertSentAt = nowIso;
+      if (sent && eventType === 'cta_confirm') record.tracking.lastCtaAlertSentAt = nowIso;
     } catch (err) {
       console.error('Vendor alert email failed:', err.message);
     }
@@ -759,17 +857,17 @@ app.post('/api/pilot-request', async (req, res) => {
   if (!name || !agency || !postcode || !email) {
     return res.status(400).json({ error: 'Please complete Name, Agency, Branch Postcode, and Email.' });
   }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(String(email).trim())) {
+  const cleanEmail = sanitiseEmail(email);
+  if (!cleanEmail) {
     return res.status(400).json({ error: 'Please enter a valid work email address.' });
   }
 
   const entry = {
     id: `HH-REQ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    name: String(name).trim(),
-    agency: String(agency).trim(),
+    name: String(name).trim().slice(0, 120),
+    agency: String(agency).trim().slice(0, 120),
     branchPostcode: formatPostcode(normalisePostcode(String(postcode))),
-    email: String(email).trim().toLowerCase(),
+    email: cleanEmail.toLowerCase(),
     submittedAt: new Date().toISOString()
   };
 
@@ -798,15 +896,18 @@ app.post('/api/partner/verify', verifyRateLimit, (req, res) => {
   if (record.expiresAt && new Date(record.expiresAt) < new Date()) {
     return res.status(403).json({ error: 'This partner access code has expired.' });
   }
-  if (record.used >= record.limit) {
+  const reserved = record.reserved || 0;
+  if (record.used + reserved >= record.limit) {
     return res.status(429).json({ error: 'This partner code has reached its pilot report allowance.' });
   }
 
   const token = crypto.randomBytes(24).toString('hex');
+  const expiresAt = Date.now() + SESSION_TTL_MS;
   sessions.set(token, {
     code: rawCode,
     agency: record.agency,
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    expiresAt
   });
 
   res.json({
@@ -830,28 +931,28 @@ app.get('/api/partner/status', requirePartnerAuth, (req, res) => {
 });
 
 app.post('/api/partner/logout', (req, res) => {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const token = extractBearerToken(req);
   if (token) sessions.delete(token);
   res.json({ ok: true });
 });
 
 app.post('/api/report/generate', reportRateLimit, requirePartnerAuth, async (req, res) => {
   const compact = normalisePostcode(req.body && req.body.postcode);
-  if (compact.length < 5 || compact.length > 7) {
+  const formatted = formatPostcode(compact);
+  if (!UK_POSTCODE_REGEX.test(formatted)) {
     return res.status(400).json({ error: 'Please enter a valid UK postcode (e.g. NG18 5FH or SW3 4LY).' });
   }
 
   const { code, record } = req.partner;
-  if (record.used >= record.limit) {
+  record.reserved = record.reserved || 0;
+  if (record.used + record.reserved >= record.limit) {
     return res.status(429).json({ error: 'Pilot report allowance reached. Contact HomeHunt to expand your tier.' });
   }
-
-  if (!checkAndIncrementDailyCap()) {
+  if (!reserveDailyCap()) {
     return res.status(429).json({ error: 'Global daily generation cap reached. Please try again tomorrow.' });
   }
 
-  const formatted = formatPostcode(compact);
+  record.reserved += 1;
 
   try {
     const rawData = await fetchPostcodeData(formatted);
@@ -872,35 +973,22 @@ app.post('/api/report/generate', reportRateLimit, requirePartnerAuth, async (req
       fetchOsrmDriveTimes(origin, transportRaw)
     ]);
 
+    record.reserved = Math.max(0, record.reserved - 1);
     record.used += 1;
+    commitDailyCap();
     savePartnerUsage(partnerCodes);
 
     const location = rawData?.location || rawData?.postcodeData || {};
     const remainingReports = Math.max(0, record.limit - record.used);
 
-    const town =
-      location.district ||
-      location.admin_district ||
-      location.parish ||
-      rawData?.town ||
-      '';
-
-    const county =
-      location.county ||
-      location.admin_county ||
-      location.region ||
-      rawData?.county ||
-      '';
-
-    const ward =
-      location.ward ||
-      location.admin_ward ||
-      rawData?.ward ||
-      '';
+    const town = location.district || location.admin_district || location.parish || rawData?.town || '';
+    const county = location.county || location.admin_county || location.region || rawData?.county || '';
+    const ward = location.ward || location.admin_ward || rawData?.ward || '';
 
     return res.json({
       ok: true,
       code,
+      agency: record.agency,
       postcode: formatted,
       town,
       county,
@@ -917,6 +1005,8 @@ app.post('/api/report/generate', reportRateLimit, requirePartnerAuth, async (req
       remainingReports
     });
   } catch (err) {
+    record.reserved = Math.max(0, record.reserved - 1);
+    releaseDailyCap();
     console.error('Report generation failed:', err);
     return res.status(500).json({ error: 'Could not generate live brief for that postcode.' });
   }
@@ -930,6 +1020,18 @@ app.use((err, _req, res, next) => {
   }
   return next(err);
 });
+
+let cachedIndexHtml = { mtimeMs: 0, content: '' };
+function getIndexHtml() {
+  const stat = fs.statSync(INDEX_HTML_PATH);
+  if (stat.mtimeMs !== cachedIndexHtml.mtimeMs || !cachedIndexHtml.content) {
+    cachedIndexHtml = {
+      mtimeMs: stat.mtimeMs,
+      content: fs.readFileSync(INDEX_HTML_PATH, 'utf8')
+    };
+  }
+  return cachedIndexHtml.content;
+}
 
 // Serve index.html with dynamic Open Graph / WhatsApp preview tags for ?p=<slug>
 app.get('/{*splat}', (req, res) => {
@@ -951,7 +1053,7 @@ app.get('/{*splat}', (req, res) => {
       ? `Prepared by ${agencyLabel}. Recommended guide price: ${record.guidePrice}. View local comparables, schools, transport and flood/EPC checks.`
       : `Bespoke neighbourhood briefing prepared by ${agencyLabel} with local schools, drive times, sold comparables and live flood/EPC checks.`;
 
-    let html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+    let html = getIndexHtml();
     html = html
       .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeAttr(ogTitle)}" />`)
       .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeAttr(ogDesc)}" />`)

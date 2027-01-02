@@ -1,7 +1,28 @@
 import 'dotenv/config';
 import OpenAI from 'openai';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const UK_POSTCODE_REGEX = /^[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}$/;
+const MAX_CACHE_ENTRIES = 500;
+
+let openaiClient = null;
+function getOpenAI() {
+  if (!process.env.OPENAI_API_KEY) return null;
+  if (!openaiClient) {
+    openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+      timeout: 12000
+    });
+  }
+  return openaiClient;
+}
+
+function setBoundedCache(map, key, value) {
+  if (map.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
 
 function distanceMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
@@ -67,10 +88,12 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
     const toEntry = (feature, fallbackType) => {
       const p = feature.properties || {};
       const coords = feature.geometry?.coordinates;
+      const itemLat = typeof coords?.[1] === 'number' ? coords[1] : null;
+      const itemLng = typeof coords?.[0] === 'number' ? coords[0] : null;
       const dist = Math.round(
         typeof p.distance === 'number'
           ? p.distance
-          : distanceMeters(lat, lng, coords?.[1] ?? lat, coords?.[0] ?? lng)
+          : distanceMeters(lat, lng, itemLat ?? lat, itemLng ?? lng)
       );
       const cats = Array.isArray(p.categories) ? p.categories : [];
       const typeLabel =
@@ -79,6 +102,8 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
       return {
         name: p.name || p.address_line1 || fallbackType,
         type: typeLabel,
+        lat: itemLat,
+        lng: itemLng,
         distance_m: dist,
         distance: `${dist} m`,
         approx_walk_mins: walkMins,
@@ -107,7 +132,7 @@ async function fetchNearbyPOIs(lat, lng, radius = 2000) {
       transport: dedupe(transportRaw.map((f) => toEntry(f, 'Transit stop')), 6)
     };
 
-    poiCache.set(cacheKey, { ts: Date.now(), data });
+    setBoundedCache(poiCache, cacheKey, { ts: Date.now(), data });
     return data;
   } catch (err) {
     console.warn('Geoapify fetch failed:', err.message);
@@ -209,14 +234,14 @@ const SALES_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 async function fetchSoldComparables(postcode, limit = 8) {
   const normalized = String(postcode || '').trim().toUpperCase();
-  if (!normalized) return [];
+  if (!UK_POSTCODE_REGEX.test(normalized)) return [];
 
   const cached = salesCache.get(normalized);
   if (cached && Date.now() - cached.ts < SALES_CACHE_TTL_MS) {
     return cached.data;
   }
 
-  const safePostcode = normalized.replace(/[^A-Z0-9 ]/g, '');
+  const safeLimit = Math.min(25, Math.max(1, Number(limit) || 8));
   const sparql = `
     PREFIX ppd: <http://landregistry.data.gov.uk/def/ppi/>
     PREFIX lrcommon: <http://landregistry.data.gov.uk/def/common/>
@@ -225,14 +250,14 @@ async function fetchSoldComparables(postcode, limit = 8) {
       ?tx ppd:propertyAddress ?addr ;
           ppd:pricePaid ?price ;
           ppd:transactionDate ?date .
-      ?addr lrcommon:postcode "${safePostcode}"^^<http://www.w3.org/2001/XMLSchema#string> .
+      ?addr lrcommon:postcode "${normalized}"^^<http://www.w3.org/2001/XMLSchema#string> .
       OPTIONAL { ?addr lrcommon:paon ?paon . }
       OPTIONAL { ?addr lrcommon:saon ?saon . }
       OPTIONAL { ?addr lrcommon:street ?street . }
       OPTIONAL { ?tx ppd:propertyType ?ptUri . BIND(REPLACE(STR(?ptUri), "^.*#", "") AS ?propertyType) }
     }
     ORDER BY DESC(?date)
-    LIMIT ${Number(limit) || 8}
+    LIMIT ${safeLimit}
   `.trim();
 
   try {
@@ -251,8 +276,8 @@ async function fetchSoldComparables(postcode, limit = 8) {
       const parts = [row.saon?.value, row.paon?.value, row.street?.value].filter(Boolean);
       const priceNum = Number(row.price?.value || 0);
       return {
-        address: parts.length ? parts.join(' ') : safePostcode,
-        postcode: row.postcode?.value || safePostcode,
+        address: parts.length ? parts.join(' ') : normalized,
+        postcode: row.postcode?.value || normalized,
         date: String(row.date?.value || '').slice(0, 10),
         price: priceNum ? `£${priceNum.toLocaleString('en-GB')}` : 'N/A',
         priceNumeric: priceNum,
@@ -260,7 +285,7 @@ async function fetchSoldComparables(postcode, limit = 8) {
       };
     });
 
-    salesCache.set(normalized, { ts: Date.now(), data: sales });
+    setBoundedCache(salesCache, normalized, { ts: Date.now(), data: sales });
     return sales;
   } catch (err) {
     console.warn('Land Registry fetch failed:', err.message);
@@ -271,7 +296,9 @@ async function fetchSoldComparables(postcode, limit = 8) {
 async function fetchPostcodeData(postcode) {
   const cleanPostcode = encodeURIComponent(String(postcode || '').trim());
 
-  const geoRes = await fetch(`https://api.postcodes.io/postcodes/${cleanPostcode}`);
+  const geoRes = await fetch(`https://api.postcodes.io/postcodes/${cleanPostcode}`, {
+    signal: AbortSignal.timeout(6000)
+  });
   if (!geoRes.ok) throw new Error(`Postcode not found: ${postcode}`);
   const geoJson = await geoRes.json();
   const {
@@ -286,14 +313,16 @@ async function fetchPostcodeData(postcode) {
   } = geoJson.result;
 
   const [crimeRes, pois, roadProfile, householdProfile, recentSales] = await Promise.all([
-    fetch(`https://data.police.uk/api/crimes-street/all-crime?lat=${latitude}&lng=${longitude}`),
+    fetch(`https://data.police.uk/api/crimes-street/all-crime?lat=${latitude}&lng=${longitude}`, {
+      signal: AbortSignal.timeout(6000)
+    }).catch(() => null),
     fetchNearbyPOIs(latitude, longitude, 2000),
     fetchElevationAndRoad(latitude, longitude, admin_district, region),
     fetchHouseholdProfile(codes),
     fetchSoldComparables(resolvedPostcode, 8)
   ]);
 
-  const crimes = crimeRes.ok ? await crimeRes.json() : [];
+  const crimes = crimeRes && crimeRes.ok ? await crimeRes.json() : [];
   const counts = {};
   for (const c of crimes) counts[c.category] = (counts[c.category] || 0) + 1;
   const topCategories = Object.entries(counts)
@@ -304,6 +333,8 @@ async function fetchPostcodeData(postcode) {
   const schools = pois.schools.map((s) => ({
     name: s.name,
     type: s.type,
+    lat: s.lat,
+    lng: s.lng,
     distance: s.distance,
     walk: s.walk,
     rating: 'Geoapify'
@@ -312,6 +343,8 @@ async function fetchPostcodeData(postcode) {
   const transport = pois.transport.map((t) => ({
     name: t.name,
     type: t.type,
+    lat: t.lat,
+    lng: t.lng,
     distance: t.distance,
     walk: t.walk,
     note: t.note
@@ -374,7 +407,8 @@ async function fetchPostcodeData(postcode) {
 }
 
 async function generateAreaBrief(data) {
-  if (!process.env.OPENAI_API_KEY) {
+  const client = getOpenAI();
+  if (!client) {
     const loc = data?.location || {};
     return `${data?.postcode || 'This area'} sits within ${loc.ward || 'the local ward'} of ${loc.district || 'the district'}, ${loc.region || 'UK'}.`;
   }
@@ -388,14 +422,33 @@ RULES:
 4. Cover the postcode/ward/district context, elevation if available, local amenities/walkability, and a high-level safety or sales takeaway.
 `;
 
-  const response = await openai.chat.completions.create({
+  const compactPayload = {
+    postcode: data?.postcode,
+    location: data?.location,
+    roadProfile: data?.roadProfile,
+    indices: data?.indices,
+    crimeSummary: {
+      total: data?.crime_latest_month?.total_reported_nearby ?? 0,
+      month: data?.crime_latest_month?.latest_month ?? 'Unknown'
+    },
+    counts: {
+      essentials: (data?.daily_essentials_within_2km || []).length,
+      greenSpaces: (data?.dog_walks_and_green_spaces || []).length,
+      schools: (data?.schools || []).length,
+      transport: (data?.transport || []).length,
+      recentSales: (data?.recent_sales || []).length
+    }
+  };
+
+  const response = await client.chat.completions.create({
     model: 'gpt-4o-mini',
     temperature: 0.25,
+    max_tokens: 240,
     messages: [
       { role: 'system', content: systemPrompt },
       {
         role: 'user',
-        content: `Write the executive summary from this live JSON:\n${JSON.stringify(data, null, 2)}`
+        content: `Write the executive summary from this live JSON:\n${JSON.stringify(compactPayload)}`
       }
     ]
   });

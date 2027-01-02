@@ -196,6 +196,8 @@
     }
     #hhUndoBar.show, #copyToast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .vendor-view .no-print-vendor-hide { display: none !important; }
+    .hh-dnd-item.is-dragging { opacity: 0.55; }
+    .hh-dnd-item.is-drag-over { border-color: #34d399; }
 
     .print-section-heading { display: none; }
 
@@ -414,7 +416,7 @@
         <p class="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">Buyers don’t just purchase a property—they buy a street, a school catchment, a commute, and a sense of belonging. Click any card to expand.</p>
       </div>
       <div class="mt-12 grid gap-6 md:grid-cols-3">
-        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleExpandCard(this);}" tabindex="0" role="button" aria-expanded="false">
           <div class="flex items-center justify-between mb-4">
             <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">01</div>
             <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
@@ -427,7 +429,7 @@
             </div>
           </div>
         </div>
-        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleExpandCard(this);}" tabindex="0" role="button" aria-expanded="false">
           <div class="flex items-center justify-between mb-4">
             <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">02</div>
             <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
@@ -440,7 +442,7 @@
             </div>
           </div>
         </div>
-        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" tabindex="0" role="button" aria-expanded="false">
+        <div class="hh-spotlight hh-expand-card rounded-2xl border border-gold/15 bg-obsidian p-7" onclick="toggleExpandCard(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleExpandCard(this);}" tabindex="0" role="button" aria-expanded="false">
           <div class="flex items-center justify-between mb-4">
             <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-burgundy/20 text-gold border border-burgundy/40 font-serif text-lg">03</div>
             <span class="hh-morph-icon text-xs text-gold/80" aria-hidden="true">▾</span>
@@ -2798,7 +2800,9 @@
           checks: data.checks || null
         };
         activeReport = merged;
-        renderReport(merged);
+        if (!IS_SHARED_SELLER_LINK) {
+          renderReport(merged);
+        }
       } catch (err) {
         console.error('Failed to load sample report:', err);
       }
