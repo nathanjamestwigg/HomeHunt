@@ -398,7 +398,7 @@ async function fetchEpcSummary(postcode) {
   }
 
   const cleanPostcode = String(postcode || '').trim().toUpperCase();
-  const baseUrl = (process.env.EPC_API_BASE_URL || 'https://get-energy-performance-data.communities.gov.uk/api/domestic/search')
+const baseUrl = (process.env.EPC_API_BASE_URL || 'https://api.get-energy-performance-data.communities.gov.uk/api/domestic/search');
     .replace(/\/+$/, '');
   const authScheme = (process.env.EPC_AUTH_SCHEME || 'Bearer').trim();
   const authHeader = /^(Bearer|Basic)\s+/i.test(token) ? token : `${authScheme} ${token}`;
