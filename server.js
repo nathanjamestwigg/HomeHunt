@@ -403,6 +403,9 @@ const baseUrl = (
   'https://api.get-energy-performance-data.communities.gov.uk/api/domestic/search'
 ).replace(/\/+$/, '');
 const authScheme = (process.env.EPC_AUTH_SCHEME || 'Bearer').trim();
+const authHeader = /^(Bearer|Basic)\s+/i.test(token)
+  ? token
+  : `${authScheme} ${token}`;
 
   try {
     const sep = baseUrl.includes('?') ? '&' : '?';
