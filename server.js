@@ -458,22 +458,24 @@ const authHeader = /^(Bearer|Basic)\s+/i.test(token)
       };
     }
 
-    const byAddress = new Map();
-    for (const row of rows) {
-      const address = String(row.address || row.address1 || 'Property').trim();
-      const lodgement = row.lodgementDate || row['lodgement-date'] || row.inspectionDate || '';
-      const existing = byAddress.get(address);
-      if (!existing || String(lodgement) > String(existing.lodgementDate)) {
-        byAddress.set(address, {
-          address,
-          rating: String(row.currentEnergyRating || row['current-energy-rating'] || '—').toUpperCase(),
-          efficiency: row.currentEnergyEfficiency ?? row['current-energy-efficiency'] ?? null,
-          potentialRating: String(row.potentialEnergyRating || row['potential-energy-rating'] || '').toUpperCase(),
-          floorArea: row.totalFloorArea ?? row['total-floor-area'] ?? null,
-          lodgementDate: lodgement || ''
-        });
-      }
+  const byAddress = new Map();
+  for (const row of rows) {
+    const rawAddress = row.addressLine1 || row.address || row.address1 || 'Property';
+    const address = [rawAddress, row.addressLine2].filter(Boolean).map(x=>String(x).trim()).join(', ');
+    const lodgement = row.registrationDate || row.lodgementDate || row['lodgement-date'] || row.inspectionDate || '';
+    const key = String(row.uprn || address).toLowerCase();
+    const existing = byAddress.get(key);
+    if (!existing || String(lodgement) > String(existing.lodgementDate || '')) {
+      byAddress.set(key, {
+        address,
+        rating: String(row.currentEnergyEfficiencyBand || row.currentEnergyRating || row['current-energy-rating'] || '-').toUpperCase(),
+        efficiency: row.currentEnergyEfficiency ?? row['current-energy-efficiency'] ?? null,
+        potentialRating: String(row.potentialEnergyEfficiencyBand || row.potentialEnergyRating || row['potential-energy-rating'] || '').toUpperCase(),
+        floorArea: row.totalFloorArea ?? row['total-floor-area'] ?? null,
+        lodgementDate: lodgement || ''
+      });
     }
+  }
 
     const latestByAddress = Array.from(byAddress.values()).slice(0, 12);
     const ratingCounts = {};
