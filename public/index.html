@@ -30,11 +30,38 @@
     :root {
       --obsidian: #1C1917;
       --burgundy: #6D1D2C;
+      --burgundy-dark: #521420;
       --gold: #B99A70;
+      --gold-light: #D4BE9B;
       --cream: #F5F0E8;
       --alabaster: #FAF8F4;
       --brand-accent: #6D1D2C;
     }
+    .bg-obsidian { background-color: var(--obsidian); }
+    .text-obsidian { color: var(--obsidian); }
+    .border-obsidian { border-color: var(--obsidian); }
+    .bg-burgundy { background-color: var(--burgundy); }
+    .text-burgundy { color: var(--burgundy); }
+    .border-burgundy { border-color: var(--burgundy); }
+    .hover\:bg-burgundyDark:hover { background-color: var(--burgundy-dark); }
+    .hover\:text-burgundy:hover { color: var(--burgundy); }
+    .hover\:border-burgundy:hover { border-color: var(--burgundy); }
+    .bg-gold { background-color: var(--gold); }
+    .text-gold { color: var(--gold); }
+    .text-goldLight { color: var(--gold-light); }
+    .border-gold { border-color: var(--gold); }
+    .hover\:bg-gold:hover { background-color: var(--gold); }
+    .hover\:text-gold:hover { color: var(--gold); }
+    .hover\:text-goldLight:hover { color: var(--gold-light); }
+    .hover\:border-gold:hover { border-color: var(--gold); }
+    .bg-cream { background-color: var(--cream); }
+    .text-cream { color: var(--cream); }
+    .hover\:bg-cream:hover { background-color: var(--cream); }
+    .hover\:text-cream:hover { color: var(--cream); }
+    .font-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .selection\:bg-burgundy ::selection { background-color: var(--burgundy); }
+    .selection\:text-cream ::selection { color: var(--cream); }
+
     .hero-grid {
       background-image:
         radial-gradient(circle at 75% 30%, rgba(185, 154, 112, 0.12) 0%, transparent 45%),
@@ -251,7 +278,7 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-burgundy selection:text-cream hh-splash-active">
+<body class="bg-obsidian text-cream antialiased selection:bg-burgundy selection:text-cream hh-splash-active">
   <div id="top"></div>
   <div id="hhSplash" aria-hidden="true">
     <div class="hh-splash-mark" id="hhSplashMark">
@@ -1062,6 +1089,7 @@
     let undoStack = null;
     let undoTimer = null;
     let splashSettledPromise = null;
+    let lastFocusedBeforeDrawer = null;
 
     const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
     const MAX_DATAURL_CHARS = 350_000;
@@ -1074,13 +1102,19 @@
       return normalized ? `tel:${normalized}` : '#';
     }
 
+    function normalizeHexColor(val, fallback = '#6D1D2C') {
+      const s = String(val || '').trim();
+      return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : fallback;
+    }
+
     function encodePayloadBase64Url(obj) {
       try {
+        const mode = (obj.packMode === 'postval' || obj.mode === 'postval') ? 'postval' : 'preval';
         const slim = {
-          m: obj.packMode || obj.mode || 'preval',
+          m: mode,
           pc: obj.postcode || 'NG18 5FH',
           ag: (obj.agency || '').slice(0, 80),
-          co: obj.color || '#6D1D2C',
+          co: normalizeHexColor(obj.color),
           nm: (obj.agent || '').slice(0, 80),
           rl: (obj.role || '').slice(0, 80),
           ap: (obj.appt || '').slice(0, 80),
@@ -1110,12 +1144,13 @@
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const slim = JSON.parse(new TextDecoder().decode(bytes));
+        const mode = slim.m === 'postval' ? 'postval' : 'preval';
         return {
-          mode: slim.m || 'preval',
-          packMode: slim.m || 'preval',
+          mode,
+          packMode: mode,
           postcode: slim.pc || 'NG18 5FH',
           agency: slim.ag || '',
-          color: slim.co || '#6D1D2C',
+          color: normalizeHexColor(slim.co),
           agent: slim.nm || '',
           role: slim.rl || '',
           appt: slim.ap || '',
@@ -1623,7 +1658,7 @@
           osGrid: report.coordinates.osGrid || '',
           lsoa: report.coordinates.lsoa || ''
         } : null,
-        summaryNarrative: report.summaryNarrative || '',
+        summaryNarrative: (report.summaryNarrative || '').slice(0, 1200),
         roadProfile: report.roadProfile ? {
           type: report.roadProfile.type || '',
           lengthMeters: report.roadProfile.lengthMeters ?? null,
@@ -1636,10 +1671,10 @@
           householdType: report.indices.householdType || '',
           primaryAgeBand: report.indices.primaryAgeBand || ''
         } : null,
-        insiderNote: report.insiderNote || '',
-        schools: Array.isArray(report.schools) ? report.schools.slice(0, 12) : [],
-        transport: Array.isArray(report.transport) ? report.transport.slice(0, 12) : [],
-        recentSales: Array.isArray(report.recentSales) ? report.recentSales.slice(0, 25) : [],
+        insiderNote: (report.insiderNote || '').slice(0, 600),
+        schools: Array.isArray(report.schools) ? report.schools.slice(0, 8) : [],
+        transport: Array.isArray(report.transport) ? report.transport.slice(0, 8) : [],
+        recentSales: Array.isArray(report.recentSales) ? report.recentSales.slice(0, 15) : [],
         checks: report.checks || null
       };
     }
@@ -1648,12 +1683,13 @@
       const postcode = (document.getElementById('studioPostcodeInput')?.value.trim() || activeReport?.postcode || 'NG18 5FH')
         .toUpperCase()
         .replace(/\s+/g, '');
+      const mode = packMode === 'postval' ? 'postval' : 'preval';
       return {
-        mode: packMode === 'postval' ? 'postval' : 'preval',
-        packMode: packMode === 'postval' ? 'postval' : 'preval',
+        mode,
+        packMode: mode,
         postcode,
         agency: document.getElementById('customAgencyName')?.value.trim() || '',
-        color: document.getElementById('customBrandColor')?.value || '#6D1D2C',
+        color: normalizeHexColor(document.getElementById('customBrandColor')?.value),
         logo: customAgencyLogoDataUrl || '',
         agent: document.getElementById('pvInputName')?.value.trim() || '',
         role: document.getElementById('pvInputRole')?.value.trim() || '',
@@ -1678,15 +1714,45 @@
       if (footerTitleEl) footerTitleEl.textContent = agencyName ? `${agencyName} • HomeHunt` : 'HomeHunt';
     }
 
+    function syncBrandingLabels() {
+      const customName = document.getElementById('customAgencyName')?.value.trim() || '';
+      const badgeEl = document.getElementById('docAgencyBadge');
+      const footerEl = document.getElementById('docFooterRight');
+      const labelEl = document.getElementById('demoPreviewLabel');
+      const dotEl = document.getElementById('demoPreviewDot');
+
+      if (demoBrandingOn) {
+        const previewName = customName || 'Mayfair & Co. Estates';
+        document.documentElement.style.setProperty('--brand-accent', '#1B4332');
+        if (badgeEl) badgeEl.textContent = `${previewName} • Demo Preview`;
+        if (footerEl) footerEl.textContent = `${previewName} • Powered by HomeHunt`;
+        syncHeaderAndFooterBranding(previewName);
+        if (labelEl) labelEl.textContent = 'Exit Agency Preview';
+        if (dotEl) dotEl.style.backgroundColor = '#1B4332';
+      } else {
+        const color = normalizeHexColor(document.getElementById('customBrandColor')?.value);
+        document.documentElement.style.setProperty('--brand-accent', color);
+        if (badgeEl) badgeEl.textContent = customName || 'HomeHunt Reference Showcase';
+        if (footerEl) footerEl.textContent = customName
+          ? `${customName} • Intelligence powered by HomeHunt`
+          : 'homehuntapp.co.uk • Intelligence Report';
+        syncHeaderAndFooterBranding(customName);
+        if (labelEl) labelEl.textContent = 'Preview Agency Branding';
+        if (dotEl) dotEl.style.backgroundColor = '#B99A70';
+      }
+      updateTabIndicator();
+    }
+
     function hydratePreValPayload(p) {
       if (!p || typeof p !== 'object') return;
+      demoBrandingOn = false;
       if (p.agency && document.getElementById('customAgencyName')) {
         document.getElementById('customAgencyName').value = p.agency;
       }
       if (p.color && document.getElementById('customBrandColor')) {
-        document.getElementById('customBrandColor').value = p.color;
+        document.getElementById('customBrandColor').value = normalizeHexColor(p.color);
       }
-      applyWhiteLabel();
+      syncBrandingLabels();
 
       if (p.logo) {
         customAgencyLogoDataUrl = p.logo;
@@ -1813,7 +1879,12 @@
     function saveSlugLocally(slug, payload) {
       try {
         const map = getLocalSlugMap();
-        map[slug] = payload;
+        const slimPayload = { ...payload, reportSnapshot: null };
+        map[slug] = slimPayload;
+        const keys = Object.keys(map);
+        if (keys.length > 15) {
+          keys.slice(0, keys.length - 15).forEach(k => delete map[k]);
+        }
         safeStorageSet(localStorage, SLUG_STORAGE_KEY, JSON.stringify(map));
       } catch (_err) {}
     }
@@ -2066,22 +2137,21 @@
       box.value = buildOutreachMessage(customUrl);
     }
 
+    async function copyToClipboardFallback(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+          return;
+        } catch (_e) {}
+      }
+      prompt('Copy link:', text);
+    }
+
     async function copyCurrentOrNewSellerLink() {
       if (IS_SHARED_SELLER_LINK && (INITIAL_QS.get('p') || INITIAL_QS.get('d'))) {
         const shareUrl = window.location.href;
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: document.title, url: shareUrl });
-            return;
-          } catch (_e) {}
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl)
-            .then(() => showToast('Brief link copied — ready to forward ✓'))
-            .catch(() => prompt('Copy this brief link:', shareUrl));
-        } else {
-          prompt('Copy this brief link:', shareUrl);
-        }
+        await copyToClipboardFallback(shareUrl, 'Brief link copied — ready to forward ✓');
         return;
       }
       await copyShareablePreValLink();
@@ -2106,25 +2176,13 @@
       const { url, serverSaved } = await persistShortPreValLink();
       const msg = buildOutreachMessage(url);
       syncOutreachTemplate(url);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg)
-          .then(() => showToast(serverSaved ? 'Outreach message copied ✓' : 'Copied (fallback link) ✓'))
-          .catch(() => prompt('Copy this outreach message:', msg));
-      } else {
-        prompt('Copy this outreach message:', msg);
-      }
+      await copyToClipboardFallback(msg, serverSaved ? 'Outreach message copied ✓' : 'Copied (fallback link) ✓');
     }
 
     async function copyShareablePreValLink() {
       const { url, serverSaved } = await persistShortPreValLink();
       syncOutreachTemplate(url);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url)
-          .then(() => showToast(serverSaved ? 'Seller brief link copied ✓' : 'Fallback seller link copied ✓'))
-          .catch(() => prompt('Copy this seller brief link:', url));
-      } else {
-        prompt('Copy this seller brief link:', url);
-      }
+      await copyToClipboardFallback(url, serverSaved ? 'Seller brief link copied ✓' : 'Fallback seller link copied ✓');
     }
 
     function activateSellerScopedView(stored) {
@@ -2218,9 +2276,7 @@
 
       if (agency && document.getElementById('customAgencyName')) {
         document.getElementById('customAgencyName').value = agency;
-        document.getElementById('docAgencyBadge').textContent = agency;
-        document.getElementById('docFooterRight').textContent = `${agency} • Intelligence powered by HomeHunt`;
-        syncHeaderAndFooterBranding(agency);
+        syncBrandingLabels();
       }
 
       if (agent && document.getElementById('pvInputName')) document.getElementById('pvInputName').value = agent;
@@ -2426,35 +2482,13 @@
 
     function toggleDemoBranding() {
       demoBrandingOn = !demoBrandingOn;
-      const label = document.getElementById('demoPreviewLabel');
-      const dot = document.getElementById('demoPreviewDot');
-      if (demoBrandingOn) {
-        document.documentElement.style.setProperty('--brand-accent', '#1B4332');
-        document.getElementById('docAgencyBadge').textContent = 'Mayfair & Co. Estates • Demo Preview';
-        document.getElementById('docFooterRight').textContent = 'Mayfair & Co. Estates • Powered by HomeHunt';
-        syncHeaderAndFooterBranding('Mayfair & Co. Estates');
-        label.textContent = 'Exit Agency Preview';
-        dot.style.backgroundColor = '#1B4332';
-      } else {
-        document.documentElement.style.setProperty('--brand-accent', '#6D1D2C');
-        const customName = document.getElementById('customAgencyName')?.value.trim();
-        document.getElementById('docAgencyBadge').textContent = customName || 'HomeHunt Reference Showcase';
-        document.getElementById('docFooterRight').textContent = customName
-          ? `${customName} • Intelligence powered by HomeHunt`
-          : 'homehuntapp.co.uk • Intelligence Report';
-        syncHeaderAndFooterBranding(customName || '');
-        label.textContent = 'Preview Agency Branding';
-        dot.style.backgroundColor = '#B99A70';
-      }
-      updateTabIndicator();
+      syncBrandingLabels();
     }
 
     function copyCoords() {
       const text = document.getElementById('docCoords').textContent.trim();
-      if (!text || !navigator.clipboard) return;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast('Copied coordinates ✓');
-      }).catch(() => {});
+      if (!text) return;
+      copyToClipboardFallback(text, 'Copied coordinates ✓');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -2674,13 +2708,22 @@
 
       const doc = document.getElementById('editorialDocument');
       if (doc && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let tiltRaf = null;
         doc.addEventListener('pointermove', (e) => {
-          const rect = doc.getBoundingClientRect();
-          const x = (e.clientX - rect.left) / rect.width - 0.5;
-          const y = (e.clientY - rect.top) / rect.height - 0.5;
-          doc.style.transform = `rotateX(${(-y * 1.4).toFixed(2)}deg) rotateY(${(x * 1.4).toFixed(2)}deg)`;
+          if (e.pointerType && e.pointerType !== 'mouse') return;
+          if (tiltRaf) return;
+          const clientX = e.clientX;
+          const clientY = e.clientY;
+          tiltRaf = requestAnimationFrame(() => {
+            tiltRaf = null;
+            const rect = doc.getBoundingClientRect();
+            const x = (clientX - rect.left) / rect.width - 0.5;
+            const y = (clientY - rect.top) / rect.height - 0.5;
+            doc.style.transform = `rotateX(${(-y * 1.1).toFixed(2)}deg) rotateY(${(x * 1.1).toFixed(2)}deg)`;
+          });
         });
         doc.addEventListener('pointerleave', () => {
+          if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = null; }
           doc.style.transform = '';
         });
       }
@@ -3112,19 +3155,7 @@
 
     function applyWhiteLabel() {
       demoBrandingOn = false;
-      const name = document.getElementById('customAgencyName').value.trim();
-      const color = document.getElementById('customBrandColor').value;
-      document.documentElement.style.setProperty('--brand-accent', color);
-      if (name) {
-        document.getElementById('docAgencyBadge').textContent = name;
-        document.getElementById('docFooterRight').textContent = `${name} • Intelligence powered by HomeHunt`;
-        syncHeaderAndFooterBranding(name);
-      } else {
-        document.getElementById('docAgencyBadge').textContent = 'HomeHunt Reference Showcase';
-        document.getElementById('docFooterRight').textContent = 'homehuntapp.co.uk • Intelligence Report';
-        syncHeaderAndFooterBranding('');
-      }
-      updateTabIndicator();
+      syncBrandingLabels();
     }
 
     async function handleLogoUpload(event) {
@@ -3183,6 +3214,7 @@
 
     function openPartnerModal(customHint, action = null) {
       if (document.body.classList.contains('vendor-view')) return;
+      lastFocusedBeforeDrawer = document.activeElement;
       pendingPartnerAction = action;
       const modal = document.getElementById('partnerModal');
       const panel = document.getElementById('partnerDrawerPanel');
@@ -3211,7 +3243,9 @@
       setTimeout(() => {
         if (!modal.classList.contains('drawer-open')) modal.classList.add('hidden');
       }, 300);
-      document.getElementById('partnerBtn')?.focus();
+      const returnTarget = lastFocusedBeforeDrawer || document.getElementById('partnerBtn');
+      lastFocusedBeforeDrawer = null;
+      returnTarget?.focus();
     }
 
     function scrollToSample() {

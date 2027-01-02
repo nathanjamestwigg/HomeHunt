@@ -309,13 +309,48 @@ async function fetchFloodAlerts(lat, lng) {
   const numLat = Number(lat);
   const numLng = Number(lng);
   if (Number.isNaN(numLat) || Number.isNaN(numLng)) {
-    return { status: 'unavailable', radiusKm: 5, activeCount: 0, alerts: [], checkedAt: new Date().toISOString() };
+    return {
+      status: 'unavailable',
+      radiusKm: 5,
+      activeCount: 0,
+      alerts: [],
+      error: 'Missing coordinates for flood check.',
+      checkedAt: new Date().toISOString()
+    };
   }
 
   try {
     const url = `https://environment.data.gov.uk/flood-monitoring/id/floods?lat=${encodeURIComponent(numLat)}&long=${encodeURIComponent(numLng)}&dist=5`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) throw new Error(`EA HTTP ${res.status}`);
+    const res = await fetch(url, {
+      redirect: 'follow',
+      headers: { Accept: 'application/json', 'User-Agent': 'HomeHunt/1.0' },
+      signal: AbortSignal.timeout(7000)
+    });
+
+    // EA returns 404 when no warnings/alerts exist for a queried area
+    if (res.status === 404) {
+      return {
+        status: 'clear',
+        radiusKm: 5,
+        activeCount: 0,
+        alerts: [],
+        checkedAt: new Date().toISOString(),
+        source: 'Environment Agency Real-Time Flood Monitoring API (OGL)'
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        status: 'unavailable',
+        httpStatus: res.status,
+        radiusKm: 5,
+        activeCount: 0,
+        alerts: [],
+        error: `Environment Agency returned HTTP ${res.status}.`,
+        checkedAt: new Date().toISOString()
+      };
+    }
+
     const data = await res.json();
     const items = Array.isArray(data?.items) ? data.items : [];
     const alerts = items.slice(0, 6).map((item) => ({
@@ -337,12 +372,21 @@ async function fetchFloodAlerts(lat, lng) {
     };
   } catch (err) {
     console.warn('Flood alerts fetch failed:', err.message);
-    return { status: 'unavailable', radiusKm: 5, activeCount: 0, alerts: [], checkedAt: new Date().toISOString() };
+    return {
+      status: 'unavailable',
+      radiusKm: 5,
+      activeCount: 0,
+      alerts: [],
+      error: err?.name === 'TimeoutError' || err?.name === 'AbortError'
+        ? 'Environment Agency request timed out.'
+        : (err?.message || 'Flood feed unreachable.'),
+      checkedAt: new Date().toISOString()
+    };
   }
 }
 
 async function fetchEpcSummary(postcode) {
-  const token = process.env.EPC_API_TOKEN;
+  const token = (process.env.EPC_API_TOKEN || '').trim();
   if (!token) {
     return {
       status: 'no_token',
@@ -353,29 +397,52 @@ async function fetchEpcSummary(postcode) {
     };
   }
 
+  const cleanPostcode = String(postcode || '').trim().toUpperCase();
+  const baseUrl = (process.env.EPC_API_BASE_URL || 'https://get-energy-performance-data.communities.gov.uk/api/domestic/search')
+    .replace(/\/+$/, '');
+  const authScheme = (process.env.EPC_AUTH_SCHEME || 'Bearer').trim();
+  const authHeader = /^(Bearer|Basic)\s+/i.test(token) ? token : `${authScheme} ${token}`;
+
   try {
-    const url = `https://get-energy-performance-data.communities.gov.uk/api/domestic/search?postcode=${encodeURIComponent(postcode)}&page-size=50`;
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    const url = `${baseUrl}${sep}postcode=${encodeURIComponent(cleanPostcode)}&page-size=50`;
     const res = await fetch(url, {
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: authHeader,
         Accept: 'application/json'
       },
-      signal: AbortSignal.timeout(6000)
+      signal: AbortSignal.timeout(7000)
     });
 
     if (!res.ok) {
+      const isAuth = res.status === 401 || res.status === 403;
+      const isNotFound = res.status === 404;
       return {
-        status: res.status === 404 ? 'empty' : 'error',
+        status: 'error',
+        httpStatus: res.status,
         totalCertificates: 0,
         latestByAddress: [],
         ratingCounts: {},
-        note: res.status === 401 || res.status === 403
-          ? 'EPC_API_TOKEN was rejected by GOV.UK API. Verify the token in Render/local .env.'
-          : `GOV.UK EPC API returned HTTP ${res.status}.`
+        note: isAuth
+          ? 'EPC_API_TOKEN was rejected by GOV.UK API. Verify the token and auth scheme in Render/local .env.'
+          : isNotFound
+            ? 'GOV.UK EPC API returned HTTP 404 (check EPC_API_BASE_URL / endpoint migration).'
+            : `GOV.UK EPC API returned HTTP ${res.status}.`
       };
     }
 
-    const data = await res.json();
+    const text = await res.text();
+    if (!text.trim()) {
+      return {
+        status: 'empty',
+        totalCertificates: 0,
+        latestByAddress: [],
+        ratingCounts: {},
+        note: 'No domestic EPC certificates returned for this exact postcode (England & Wales only).'
+      };
+    }
+
+    const data = JSON.parse(text);
     const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.rows) ? data.rows : []);
     if (!rows.length) {
       return {
@@ -427,7 +494,9 @@ async function fetchEpcSummary(postcode) {
       totalCertificates: 0,
       latestByAddress: [],
       ratingCounts: {},
-      note: 'Could not reach the GOV.UK EPC API right now.'
+      note: err?.name === 'TimeoutError' || err?.name === 'AbortError'
+        ? 'GOV.UK EPC API request timed out.'
+        : 'Could not reach the GOV.UK EPC API right now.'
     };
   }
 }
